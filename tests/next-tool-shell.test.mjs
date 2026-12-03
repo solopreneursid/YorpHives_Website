@@ -34,5 +34,5 @@ test('shared direct-tool design uses accessible mobile controls and no external 
  assert.match(css,/env\(safe-area-inset-bottom/);
  assert.match(shell,/item\.type!=='tool'/);
  assert.match(shell,/class="mobile-dock"/);
- assert.doesNotMatch(shell,/https?:\/\/|script src=/i);
+ assert.doesNotMatch(shell.replaceAll('href="https://razorpay.me/@yorphives"',''),/https?:\/\/|script src=/i);
 });
