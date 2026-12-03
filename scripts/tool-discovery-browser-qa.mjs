@@ -60,6 +60,10 @@ try{
  },{mobile:true});
  await check('mobile: related links open approved static tool pages',async page=>{
   await open(page,'/tools/word-counter/');
+  const decline=page.locator('[data-analytics-choice="deny"]');
+  await decline.waitFor({state:'visible',timeout:10000});
+  await decline.click();
+  assert.equal(await page.locator('#yh-analytics-choice').isHidden(),true);
   const related=page.locator('.yh-tool-discover li a');
   assert.ok(await related.count()>=1,'No related tools');
   const href=await related.first().getAttribute('href');
