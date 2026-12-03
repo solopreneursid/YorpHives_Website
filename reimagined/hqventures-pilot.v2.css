@@ -1,0 +1,29 @@
+/* Compact public application grid, scoped to HQventures. */
+#venture-portfolio{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:16px;align-items:start;scroll-margin-top:104px}
+#venture-portfolio>.section-heading{grid-column:1/-1;margin-bottom:4px}
+#venture-portfolio:focus{outline:none}
+#venture-portfolio:focus-visible{outline:2px solid #3f8446;outline-offset:-5px}
+#venture-portfolio>#venture-products:not([hidden]){display:contents}
+#venture-portfolio>#venture-products[hidden],#venture-portfolio>#venture-products:has(> .empty-state:only-child){display:none}
+#venture-portfolio>#venture-products>.venture-item{min-width:0;height:100%;box-sizing:border-box}
+#taxpulse-public-pilot.hqv-app-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;width:100%;max-width:360px;padding:17px;border-radius:18px;background:#fffefa;color:#17382a;border:1px solid #c2d2b8;box-shadow:0 3px 0 -1px #c0d1bc,0 8px 18px -12px #16321c54}
+#taxpulse-public-pilot .hqv-app-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#taxpulse-public-pilot .hqv-app-icon{width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#102f27,#24744f);color:#d7f789}
+#taxpulse-public-pilot .hqv-app-icon svg{width:29px;height:29px;stroke:currentColor;fill:none}
+#taxpulse-public-pilot .hqv-app-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 8px;background:#e1f2c8;color:#23563b;font-size:.66rem;font-weight:750;white-space:nowrap}
+#taxpulse-public-pilot .hqv-app-badge:before{content:"";width:6px;height:6px;background:#267345;border-radius:50%;flex:none}
+#taxpulse-public-pilot h3{margin:0;color:#17382a;font-size:1.15rem;line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}
+#taxpulse-public-pilot .hqv-app-copy{display:grid;gap:5px}
+#taxpulse-public-pilot p{margin:0;line-height:1.5}
+#taxpulse-public-pilot .hqv-app-category{font-size:.76rem;font-weight:650;color:#496450}
+#taxpulse-public-pilot .hqv-app-description{font-size:.83rem;color:#405c4c;margin-top:2px}
+#taxpulse-public-pilot .hqv-app-bottom{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#taxpulse-public-pilot .hqv-app-open{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:74px;min-height:44px;padding:7px 13px;border-radius:999px;background:#173e2e;color:#f5faee;font-size:.82rem;font-weight:750;text-decoration:none}
+#taxpulse-public-pilot .hqv-app-open:hover{background:#265c42}
+#taxpulse-public-pilot .hqv-app-free{font-size:.7rem;color:#405c4c}
+#taxpulse-public-pilot .hqv-app-details{border-top:1px solid #d6e1ce;padding-top:8px;color:#405c4c;font-size:.73rem;line-height:1.45}
+#taxpulse-public-pilot summary{cursor:pointer;min-height:24px;overflow-wrap:anywhere}
+#taxpulse-public-pilot .hqv-app-details p{padding-top:7px}
+#taxpulse-public-pilot .hqv-app-details a{color:#23563b;text-decoration:underline}
+#taxpulse-public-pilot :is(a,summary):focus-visible,#venture-portfolio-link:focus-visible{outline:2px solid #3f8446;outline-offset:3px}
+@media(max-width:600px){#venture-portfolio{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;scroll-margin-top:86px}#taxpulse-public-pilot.hqv-app-card{padding:15px}}
