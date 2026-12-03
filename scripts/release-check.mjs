@@ -70,7 +70,7 @@ if(!homepage.includes('by yorphivesHQ - AI powered venture studio')||
  !homepage.includes('class="hero-art hero-system"')||
  !['Spot the signal','Test the idea','Decide &amp; create'].every(s=>homepage.includes(s))||
   homepage.includes('id="hero-quickstart-list"')||
-  !homepage.includes('class="kofi-support" id="kofi-support" type="button" disabled'))
+  !homepage.includes('class="kofi-support" id="kofi-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"'))
  fail('Home hero identity, three-stage system illustration or safe controls are missing.');
 if(!await exists('hero-system.css'))fail('Hero system artwork CSS missing.');
 const surfaces=await exists('surfaces.css')?await read('surfaces.css'):'';
@@ -117,13 +117,13 @@ for(const block of [topNav,menuNav,dockNav,directoryNav]){
  const venture=block.indexOf('ventures'),tools=block.indexOf('tools');
  if(venture<0||tools<0||venture>tools)fail('HQventures navigation must precede Free Tools everywhere.');
 }
-if(!homepage.includes('<button class="kofi-support" id="kofi-support" type="button" disabled>Support us</button>')||
- !directory.includes('<button class="directory-support" type="button" disabled>Support us</button>')||
- !homepage.includes('<button type="button" disabled><span aria-hidden="true">♡</span><small>Support us</small></button>')||
+if(!homepage.includes('<a class="kofi-support" id="kofi-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer">Support us</a>')||
+ !directory.includes('<a class="directory-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer">Support us</a>')||
+ !homepage.includes('<a href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡</span><small>Support us</small></a>')||
  !toolCss.includes('body.tool-page .site-header .tool-support')||
  !surfaces.includes('grid-template-columns:repeat(5,minmax(0,1fr))')||
  /Ko-fi support, coming soon|<small>Coming soon<\/small>/.test(homepage))
- fail('Disabled Support us control or five-way navigation is missing, reordered or carries outdated status text.');
+ fail('Razorpay Support us link or five-way navigation is missing, reordered or carries outdated status text.');
 if(!toolCss.includes('DIMENSIONAL TOOL SURFACES')||
  !directory.includes('directory-next.css')||
  !await exists('tools/directory-next.css')||
@@ -228,6 +228,7 @@ for(const item of items){
  if((html.match(/<link rel="canonical"/g)||[]).length!==1||
   !html.includes('<link rel="canonical" href="'+url+'">'))fail('Wrong or duplicate canonical: '+page);
  if(!html.includes('<meta property="og:url" content="'+url+'">'))fail('Wrong Open Graph URL: '+page);
+ if(item.type==='tool'&&(!html.includes('<a class="tool-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer">Support us</a>')||!html.includes('<a href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡</span><small>Support us</small></a>')))fail('Missing secure Razorpay support link: '+page);
  if(!/<h1\b/.test(html)||!/<title\b/.test(html))fail('Missing visible title or H1: '+page);
  if(/<script\b[^>]*src=["']https?:/i.test(html))fail('Remote script found: '+page);
  if(!html.includes('id="yorphives-discovery-schema"'))fail('Missing structured discovery data: '+page);
