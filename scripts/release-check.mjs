@@ -17,6 +17,13 @@ if(tools.length<90)fail('Expected at least the 90 established public tools.');
 if(new Set(items.map(x=>x.url)).size!==items.length)fail('Duplicate public URL.');
 const homepage=await read('index.html');
 const directory=await read('tools/index.html');
+const paymentPrivacy=await read('privacy/index.html');
+if(!paymentPrivacy.includes('id="support-payments"')||
+ !paymentPrivacy.includes('https://razorpay.com/privacy-policy/')||
+ !paymentPrivacy.includes('https://razorpay.com/buyer-privacy-notice/')||
+ !paymentPrivacy.includes('connect@yorphives.com')||
+ !paymentPrivacy.includes('mandatory consumer rights'))
+ fail('Missing support payment privacy and refund disclosure.');
 const css=await read('studio.css');
 const hqCss=await read('hqconnect.css');
 const js=await read('studio.js');
