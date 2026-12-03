@@ -16,6 +16,6 @@ if(pilot&&count&&label&&total&&host){
   if(host.hidden!==empty)host.hidden=empty;
  };
  const observer=new MutationObserver(sync);
- for(const el of [count,label,total,host])observer.observe(el,{childList:true,subtree:true,characterData:true,attributes:el===count,attributeFilter:el===count?['hidden']:undefined});
+ for(const el of [count,label,total,host])observer.observe(el,{childList:true,subtree:true,characterData:true,...(el===count?{attributes:true,attributeFilter:['hidden']}:{})});
  sync();
 }
