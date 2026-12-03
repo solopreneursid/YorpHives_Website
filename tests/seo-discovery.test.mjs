@@ -81,18 +81,18 @@ test('future web apps, desktop apps, products and services get truthful discover
  assert.equal(service['@type'],'Service');assert.equal(service.offers,undefined);
 });
 
-test('every direct-entry page keeps Ko-fi disabled in its own navigation',async()=>{
+test('every direct-entry page uses the approved hosted support destination exactly once in its header',async()=>{
  const items=JSON.parse(await read('catalog.json')).items.filter(x=>x.published!==false&&x.visibility!=='private');
  for(const item of items){
   const page=item.url.endsWith('/')?item.url+'index.html':item.url;
   const html=await read(page,dest);
   const header=html.match(/<header\b[^>]*>[\s\S]*?<\/header>/i)?.[0]||'';
-  assert.match(header,/<button class="header-kofi tool-kofi" type="button" disabled/,page);
-  assert.match(header,/<strong>Ko-fi<\/strong><small>Support us<\/small>/,page);
-  assert.doesNotMatch(header,/href="\/#support"/,page);
+  assert.match(header,/href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/,page);
+  assert.equal((header.match(/href="https:\/\/razorpay\.me\/@yorphives"/g)||[]).length,1,page);
+  assert.doesNotMatch(header,/href="\/#support"|<script[^>]*src="https?:/i,page);
  }
  const directory=await read('tools/index.html',dest);
- assert.match(directory,/<button class="header-kofi tool-kofi" type="button" disabled/);
+ assert.match(directory,/<a class="directory-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/);
 });
 
 test('all 23 legacy URLs retain both slash and slashless first-party redirects',async()=>{
