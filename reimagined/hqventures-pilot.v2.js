@@ -9,9 +9,11 @@ const host=document.getElementById('venture-products');
 if(pilot&&count&&label&&total&&host){
  const set=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
  const sync=()=>{
+  const pilotCount=document.querySelectorAll('#venture-portfolio > [data-hqv-pilot]').length||1;
+  const pilotSuffix=pilotCount===1?'pilot':'pilots';
   const hasVerified=!count.hidden&&/^[\d,]+$/.test(count.textContent.trim())&&Number(count.textContent.replaceAll(',',''))>0;
-  set(label,hasVerified?' verified launch'+(count.textContent.trim()==='1'?'':'es')+' + 1 live pilot':'1 live public application');
-  set(total,hasVerified?count.textContent.trim()+' verified + 1 live pilot':'1 live public pilot');
+  set(label,hasVerified?' verified launch'+(count.textContent.trim()==='1'?'':'es')+' + '+pilotCount+' live '+pilotSuffix:pilotCount+' live public application'+(pilotCount===1?'':'s'));
+  set(total,hasVerified?count.textContent.trim()+' verified + '+pilotCount+' live '+pilotSuffix:pilotCount+' live public '+pilotSuffix);
   const empty=host.children.length===1&&host.firstElementChild.classList.contains('empty-state');
   if(host.hidden!==empty)host.hidden=empty;
  };
