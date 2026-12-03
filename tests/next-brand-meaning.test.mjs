@@ -67,7 +67,7 @@ test('navigation and privacy controls cover mobile and desktop',async()=>{
  assert.ok(html.includes('class="desktop-nav"'));
  assert.ok(html.includes('class="mobile-menu"'));
  assert.ok(html.includes('class="mobile-dock"'));
- assert.ok(html.includes('id="kofi-support" type="button" disabled'));
+ assert.ok(html.includes('id="kofi-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"'));
  assert.ok(html.includes('id="anonymous-analytics-toggle"'));
  assert.match(js,/aria-current/);
  assert.match(js,/retiredRoutes/);

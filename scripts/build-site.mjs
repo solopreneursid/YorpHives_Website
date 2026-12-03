@@ -123,13 +123,12 @@ function injectHead(html,metadata){
 }
 
 // Add the same navigation action to every direct-entry page, including future
-// registered apps and products. Keep it disabled until a verified donation
-// destination is approved; never invent a payment URL.
+// registered apps and products. Use only the founder-supplied hosted checkout.
 function injectSiteSupport(html,page){
  const header=html.match(/<header\b[^>]*>[\s\S]*?<\/header>/i)?.[0];
  if(!header)throw Error('Public page lacks navigation header: '+page);
- if(header.includes('header-kofi'))return html;
- const action='<button class="header-kofi tool-kofi" type="button" disabled title="Donations are not open yet"><strong>Ko-fi</strong><small>Support us</small><span class="kofi-pending" aria-hidden="true">Soon</span></button>';
+ if(header.includes('header-kofi')||header.includes('directory-support')||page.startsWith('tools/'))return html;
+ const action='<a class="header-kofi tool-kofi" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer">Support us</a>';
  return html.replace(header,header.replace(/<\/header>$/i,action+'</header>'));
 }
 
@@ -437,7 +436,7 @@ async function publishReimaginedRoot(prefix=''){
     homepage.includes('name="robots" content="noindex')||
     !homepage.includes('id="home"')||
     !homepage.includes('id="yh-pulse"')||
-    !homepage.includes('type="button" disabled'))
+    !homepage.includes('href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"'))
   throw Error('Reimagined release candidate failed initial public safety gates');
  homepage=homepage.replace('</body>','<script type="module" src="/agentic-browser.mjs"></script></body>');
  await write(prefix+'index.html',homepage);

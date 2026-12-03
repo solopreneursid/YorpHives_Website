@@ -16,7 +16,7 @@ export function injectNextToolUI(html,item){
  const updated=header.replace(/<nav\b[^>]*class="tool-nav"[^>]*>[\s\S]*?<\/nav>/i,nav)
   .replace('</header>',
    '<a class="header-cta" href="../../#hqconnect">HQconnect <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M7 17 18 6M9 6h9v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>'+
-   '<button class="tool-support" type="button" disabled>Support us</button>'+
+   '<a class="tool-support" href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer">Support us</a>'+
    '<a class="tool-header-back" href="../../#tools">← All tools</a></header>');
  if(updated===header||!updated.includes('class="tool-nav"'))throw Error('Tool navigation could not be redesigned: '+item.url);
  html=html.replace(header,updated);
@@ -25,7 +25,7 @@ export function injectNextToolUI(html,item){
   '<a href="../../#ventures"><span aria-hidden="true">✳</span><small>HQventures</small></a>'+
   '<a href="../../#tools" aria-current="page"><span aria-hidden="true">▦</span><small>Tools</small></a>'+
   '<a href="../../#hqconnect"><span aria-hidden="true">↗</span><small>HQconnect</small></a>'+
-  '<button type="button" disabled><span aria-hidden="true">♡</span><small>Support us</small></button>'+
+  '<a href="https://razorpay.me/@yorphives" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡</span><small>Support us</small></a>'+
   '</nav>';
  if(!html.includes('</body>'))throw Error('Tool body is missing: '+item.url);
  return html.replace('</body>',dock+'</body>');

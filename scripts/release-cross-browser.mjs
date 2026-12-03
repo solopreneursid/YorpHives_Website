@@ -9,12 +9,41 @@ const catalog=JSON.parse(await readFile(new URL('../catalog.json',import.meta.ur
 const allTools=catalog.items.filter(x=>x.type==='tool'&&x.published!==false).map(x=>'/'+(x.url.startsWith('/')?x.url.slice(1):x.url));
 if(allTools.length<143)throw Error('Published tool inventory unexpectedly dropped below the verified 143-tool baseline.');
 const results=[];
+const supportUrl='https://razorpay.me/@yorphives';
+const supportSelector='a[href="'+supportUrl+'"]';
+async function verifySupportNavigation(page,context,link){
+ await link.waitFor({state:'visible',timeout:6000});
+ assert.equal(await link.getAttribute('target'),'_blank');
+ const rel=(await link.getAttribute('rel')||'').split(/\s+/);
+ assert.ok(rel.includes('noopener')&&rel.includes('noreferrer'),'Unsafe external link');
+ const original=page.url();
+ const [popup]=await Promise.all([
+  context.waitForEvent('page',{timeout:10000}),
+  link.click({timeout:6000})
+ ]);
+ try{
+  await popup.waitForURL(supportUrl,{timeout:10000});
+  await popup.locator('h1').waitFor({state:'visible',timeout:6000});
+  assert.equal(await popup.locator('h1').textContent(),'Intercepted payment destination');
+  assert.equal(await popup.evaluate(()=>window.opener===null),true);
+  assert.equal(page.url(),original,'Tool or studio route changed');
+ }finally{await popup.close();}
+}
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  let browser;
  try{
   browser=await engine.launch({headless:true});
   for(const width of [390,1280]){
    const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
+   let checkoutRequests=0;
+   // Intercept the destination at the browser context, including the first popup
+   // navigation. No real Razorpay page, payment request or credentials are used.
+   await context.route('https://razorpay.me/**',async route=>{
+    if(route.request().url()!==supportUrl){await route.abort();return;}
+    checkoutRequests++;
+    assert.ok(!route.request().headers().referer,'Checkout leaked referring URL');
+    await route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><h1>Intercepted payment destination</h1>'});
+   });
    const page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));
    for(const path of routes){
@@ -26,6 +55,16 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      await page.locator('h1').first().waitFor({state:'visible',timeout:12000});
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
      assert.ok(overflow<=4,'Horizontal page overflow '+overflow+'px');
+     const before=checkoutRequests;
+     assert.ok(await page.locator(supportSelector).count()>=2,'Support controls missing');
+     assert.equal(await page.locator(supportSelector+':visible').count(),1,'Expected one visible support control');
+     await verifySupportNavigation(page,context,page.locator(supportSelector+':visible'));
+     assert.equal(checkoutRequests,before+1,'Expected exactly one checkout navigation');
+     if(path==='/'&&width===390){
+      await page.locator('#menu-toggle').click();
+      await verifySupportNavigation(page,context,page.locator('#mobile-menu '+supportSelector));
+      assert.equal(checkoutRequests,before+2,'Mobile menu checkout navigation missing');
+     }
      if(path==='/tools/word-counter/'){
       await page.locator('textarea[name="text"]').fill('Alpha beta gamma');
       await page.locator('#utility-run').click();
@@ -49,6 +88,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       await page.locator('h1').first().waitFor({state:'visible',timeout:6000});
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
       assert.ok(overflow<=4,'Mobile viewport overflow '+overflow+'px');
+      const support=page.locator(supportSelector+':visible');
+      assert.equal(await support.count(),1,'Missing or duplicate visible support action');
+      assert.equal(await support.getAttribute('target'),'_blank');
+      assert.equal(await support.getAttribute('rel'),'noopener noreferrer');
       assert.deepEqual(routeErrors,[],'Browser module error');
       results.push({name:label,passed:true});
      }catch(e){results.push({name:label,passed:false,error:String(e?.message||e).slice(0,360)});}

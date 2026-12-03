@@ -38,6 +38,11 @@ for(const [engineName,engine] of Object.entries(engines)){
    page.on('request',request=>{if(new URL(request.url()).origin!==origin)external.push(request.url())});
    await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:25000});
    await page.locator('#home').waitFor({state:'visible'});
+   const decline=page.locator('[data-analytics-choice="deny"]');
+   await decline.waitFor({state:'visible',timeout:10000});
+   await decline.click();
+   assert.equal(await page.locator('#yh-analytics-choice').isHidden(),true);
+   assert.equal(await page.locator('.mobile-dock a[href="https://razorpay.me/@yorphives"]').count(),1);
    await page.locator('#featured-tools-grid .featured-tool-card').first().waitFor({timeout:15000});
    const home=await page.evaluate(()=>({
     width:document.documentElement.clientWidth,
@@ -51,7 +56,7 @@ for(const [engineName,engine] of Object.entries(engines)){
    if(home.scroll>home.width+2)problems.push(label+' homepage horizontal overflow '+home.scroll+'/'+home.width);
    if(home.featured!==6)problems.push(label+' expected six featured tools, found '+home.featured);
    if(home.nav!==3)problems.push(label+' desktop navigation count changed');
-   if(home.dock!==4)problems.push(label+' four-item mobile navigation missing');
+   if(home.dock!==5)problems.push(label+' five-item mobile navigation missing');
    if(!home.heading)problems.push(label+' homepage identity missing');
    if(await page.locator('#anonymous-analytics-toggle').count()!==1)problems.push(label+' anonymous analytics opt-out missing');
    if(mobile){
@@ -106,7 +111,8 @@ for(const [engineName,engine] of Object.entries(engines)){
    assert.match(await page.locator('#utility-output').inputValue(),/4/);
    const toolLayout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,dock:document.querySelectorAll('.mobile-dock a').length}));
    if(toolLayout.scroll>toolLayout.width+2)problems.push(label+' direct tool horizontal overflow '+JSON.stringify(toolLayout));
-   if(toolLayout.dock!==4)problems.push(label+' direct tool mobile navigation missing');
+   assert.equal(await page.locator('.mobile-dock a[href="https://razorpay.me/@yorphives"]').count(),1);
+   if(toolLayout.dock!==5)problems.push(label+' direct tool mobile navigation missing');
    if(errors.length)problems.push(label+' JS errors: '+errors.slice(0,3).join(' | '));
    if(external.length)problems.push(label+' unexpected external requests: '+external.slice(0,2).join(', '));
    if(screen==='phone'||screen==='desktop')await page.screenshot({path:'qa-fresh-'+engineName+'-'+screen+'.png',fullPage:true});
