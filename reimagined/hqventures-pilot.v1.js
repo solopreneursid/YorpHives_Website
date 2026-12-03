@@ -10,8 +10,8 @@ if(pilot&&count&&label&&total&&host){
  const set=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
  const sync=()=>{
   const hasVerified=!count.hidden&&/^[\d,]+$/.test(count.textContent.trim())&&Number(count.textContent.replaceAll(',',''))>0;
-  set(label,hasVerified?' verified launch'+(count.textContent.trim()==='1'?'':'es')+' + 1 live pilot':'1 live public application');
-  set(total,hasVerified?count.textContent.trim()+' verified + 1 live pilot':'1 live public pilot');
+  set(label,hasVerified?' verified launch'+(count.textContent.trim()==='1'?'':'es')+' + 2 live pilots':'2 live public applications');
+  set(total,hasVerified?count.textContent.trim()+' verified + 2 live pilots':'2 live public pilots');
   const empty=host.children.length===1&&host.firstElementChild.classList.contains('empty-state');
   if(host.hidden!==empty)host.hidden=empty;
  };

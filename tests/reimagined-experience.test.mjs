@@ -71,7 +71,15 @@ test('fresh root uses only local assets and first-party analytics controls',asyn
  assert.match(html,/href="studio\.css"/);
  assert.match(html,/src="studio\.js"/);
  assert.match(html,/src="\/insights-client\.mjs"/);
- assert.doesNotMatch(html,/(?:src|href)="https?:\/\//i);
+ // These three destinations are opened only when a visitor follows a pilot link.
+ const approvedPilotLinks = new Set([
+  'https://taxpulse.yorphives.com/', 'https://taxpulse-decision-lab.pages.dev/',
+  'https://globalgov.yorphives.com/'
+ ]);
+ const checkedHtml = html.replace(/<a\b[^>]*>/gi, tag =>
+  tag.replace(/\bhref="([^"]+)"/gi, (attribute, url) => approvedPilotLinks.has(url) ? '' : attribute)
+ );
+ assert.doesNotMatch(checkedHtml,/(?:src|href)="https?:\/\//i);
  assert.match(html,/id="anonymous-analytics-toggle"/);
  assert.match(client,/globalPrivacyControl/);
  assert.match(client,/navigator\.doNotTrack/);
