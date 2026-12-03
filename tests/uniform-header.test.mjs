@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {readFile} from 'node:fs/promises';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-test('homepage header has five compact pills including disabled Support us',async()=>{
+test('homepage header has five compact pills including hosted Support us',async()=>{
  const [html,css,js]=await Promise.all([read('reimagined/index.html'),read('reimagined/surfaces.css'),read('reimagined/studio.js')]);
  const nav=html.split('<nav class="desktop-nav"')[1]?.split('</nav>')[0]||'';
  for(const link of ['#home','#tools','#ventures'])assert.ok(nav.includes('href="'+link+'"'),link);
  assert.match(html,/class="header-cta" href="#hqconnect" data-nav="hqconnect"/);
- assert.match(html,/<button class="kofi-support" id="kofi-support" type="button" disabled>Support us<\/button>/);
+ assert.match(html,/<a class="kofi-support" id="kofi-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/);
  assert.match(css,/\.site-header \.header-actions \.kofi-support\{/);
  assert.match(css,/\.mobile-dock\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(css,/DIMENSIONAL UNIFORM HEADER/);
