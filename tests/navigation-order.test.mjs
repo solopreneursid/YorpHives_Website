@@ -23,8 +23,8 @@ test("desktop, mobile menu and mobile dock share the new public destinations",as
  for(const nav of [mobile,dock]){
   assert.ok(nav.includes('href="#hqconnect"'));
   const end=nav.indexOf('href="#hqconnect"');
-  assert.ok(nav.indexOf('Support us',end)>end,'Disabled Support us must follow HQconnect');
-  assert.match(nav,/<button type="button" disabled>/);
+  assert.ok(nav.indexOf('Support us',end)>end,'Support us must follow HQconnect');
+  assert.match(nav,/href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer"/);
  }
  assert.match(html,/class="header-cta" href="#hqconnect"/);
  assert.doesNotMatch(html,/href="#builders"|data-nav="builders"/);
