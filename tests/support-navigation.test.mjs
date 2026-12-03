@@ -17,13 +17,13 @@ test('header, expanded menu, and mobile dock use the same five-position order',a
  }
  assert.ok(header.indexOf('href="#hqconnect"')<header.indexOf('Support us'));
  for(const nav of [mobile,dock])assert.ok(nav.indexOf('href="#hqconnect"')<nav.indexOf('Support us'));
- assert.match(header,/<button class="kofi-support" id="kofi-support" type="button" disabled>Support us<\/button>/);
- assert.match(mobile,/<button type="button" disabled>Support us<\/button>/);
- assert.match(dock,/<button type="button" disabled>[^]*?<small>Support us<\/small><\/button>/);
+ assert.match(header,/<a class="kofi-support" id="kofi-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/);
+ assert.match(mobile,/<a href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/);
+ assert.match(dock,/<a href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡<\/span><small>Support us<\/small><\/a>/);
  for(const nav of [header,mobile,dock])assert.doesNotMatch(nav,/coming soon|payment|donate|checkout|href=[^>]*support/i);
 });
 
-test('A-Z index and every build-time tool shell preserve ordering and disabled support',async()=>{
+test('A-Z index and every build-time tool shell preserve ordering and hosted support',async()=>{
  const [dir,shell,css,toolCss,dirCss]=await Promise.all([
   read('tools/index.html'),read('scripts/next-tool-shell.mjs'),
   read('reimagined/surfaces.css'),read('tools/tool-next.css'),read('tools/directory-next.css')
@@ -31,10 +31,10 @@ test('A-Z index and every build-time tool shell preserve ordering and disabled s
  const nav=section(dir,'directory-nav'),dock=section(dir,'directory-dock');
  assert.ok(nav.indexOf('href="../#ventures"')<nav.indexOf('href="../#tools"'));
  assert.ok(dock.indexOf('href="../#ventures"')<dock.indexOf('href="./"'));
- assert.match(dir,/<button class="directory-support" type="button" disabled>Support us<\/button>/);
- assert.match(dock,/<button type="button" disabled>[^]*?<small>Support us<\/small><\/button>/);
- assert.match(shell, /class="tool-support" type="button" disabled>Support us/);
- assert.match(shell, /<button type="button" disabled>/);
+ assert.match(dir,/<a class="directory-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us<\/a>/);
+ assert.match(dock,/<a href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♡<\/span><small>Support us<\/small><\/a>/);
+ assert.match(shell, /class="tool-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer">Support us/);
+ assert.match(shell, /href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer"/);
  assert.ok(shell.indexOf("'<a href=\"../../#ventures\"")<shell.indexOf("'<a href=\"../../#tools\""));
  for(const style of [css,toolCss,dirCss]){
   assert.match(style,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
