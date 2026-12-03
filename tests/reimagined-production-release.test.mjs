@@ -14,7 +14,7 @@ test("the built root promotes the fresh experience while preview remains noindex
  assert.match(home,/by yorphivesHQ - AI powered venture studio/);
  for(const view of ['home','ventures','tools'])assert.match(home,new RegExp('<section class="view" id="'+view+'"'));
  assert.match(home,/<section class="hqconnect" id="hqconnect"/);
- assert.match(home,/class="kofi-support" id="kofi-support" type="button" disabled/);
+ assert.match(home,/class="kofi-support" id="kofi-support" href="https:\/\/razorpay\.me\/@yorphives" target="_blank" rel="noopener noreferrer"/);
  assert.match(home,/rel="canonical" href="https:\/\/yorphives\.com\//);
  assert.doesNotMatch(home,/DESIGN PREVIEW|name="robots" content="noindex/);
  assert.match(home,/id="yh-pulse"/);
