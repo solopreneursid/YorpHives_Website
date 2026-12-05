@@ -1,0 +1,44 @@
+/* Local preview-only presentation layer. Application controls retain their semantics. */
+html[data-yh-app]{--yh-ink:#17241d;--yh-paper:#f5f4ed;--yh-white:#fffefa;--yh-forest:#12251d;--yh-lime:#d8f36a;--yh-line:#cad8c3;--yh-muted:#46564b;--yh-sans:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
+.yh-tool-header{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:70;width:100%;max-width:none;margin:0 0 14px;padding:12px clamp(12px,4vw,52px);min-height:66px;border:1px solid #cad8c3;border-radius:0 0 16px 16px;background:#fffefa;color:#17241d;box-shadow:0 4px 0 -2px #c1d1bc;font:600 14px/1.4 var(--yh-sans);text-align:left}
+.yh-tool-header a{text-decoration:none;color:#17241d}
+.yh-tool-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:21px;font-weight:850;letter-spacing:-.06em}
+.yh-tool-brand img{width:36px;height:36px;object-fit:contain;border-radius:9px}
+.yh-tool-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.yh-tool-nav a{display:inline-flex;align-items:center;min-height:42px;border:1px solid #cad8c3;background:#eff4e8;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:730;white-space:nowrap}
+.yh-tool-nav a:first-child{background:#d8f36a;border-color:#d8f36a}
+.yh-tool-header a:focus-visible{outline:3px solid #327b4f;outline-offset:3px}
+@media(max-width:520px){.yh-tool-header{padding:10px;gap:6px;flex-wrap:wrap}.yh-tool-brand{font-size:18px}.yh-tool-nav a{padding:8px 10px;font-size:11px;min-height:38px}}
+/* Offline Office Toolkit: its documented theme variables, including dark preference. */
+html[data-yh-app=toolkit]{--bg:#f5f4ed;--surface:#fffefa;--text:#17241d;--muted:#46564b;--border:#cad8c3;--primary:#d8f36a;--primary-text:#12251d;--focus:#327b4f;--radius:14px;--font:var(--yh-sans)}
+html[data-yh-app=toolkit] body{background:var(--yh-paper);color:var(--yh-ink)}
+html[data-yh-app=toolkit] .card{box-shadow:0 4px 0 -2px #c1d1bc}
+html[data-yh-app=toolkit] .dropzone{background:#f0f5eb;border-color:#a5bca0}
+html[data-yh-app=toolkit] .container{max-width:1100px}
+html[data-yh-app=toolkit] header.site h1{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.04em}
+/* Unzipify uses this five-variable palette. Preserve its archive editor controls. */
+html[data-yh-app=unzipify]{--text:#17241d;--background:#f5f4ed;--card:#fffefa;--row:#e6efdb;--accent:#327b4f}
+html[data-yh-app=unzipify] body{background:#f5f4ed!important;color:#17241d!important;font-family:var(--yh-sans);max-width:1280px;margin:auto}
+html[data-yh-app=unzipify] .card{border:1px solid #cad8c3;box-shadow:0 4px 0 -2px #c1d1bc;border-radius:14px}
+html[data-yh-app=unzipify] .button{background:#d8f36a;color:#12251d}
+html[data-yh-app=unzipify] h1,html[data-yh-app=unzipify] h2{font-family:var(--yh-sans)}
+/* Invoice static template: native palette tokens. */
+html[data-yh-app=invoice]{--navy:#12251d;--navy2:#254b37;--gold:#d8f36a;--ink:#17241d;--muted:#46564b;--line:#cad8c3;--bg:#f5f4ed;--card:#fffefa}
+html[data-yh-app=invoice] body{background:#f5f4ed;font-family:var(--yh-sans)}
+html[data-yh-app=invoice] body>header:not(.yh-tool-header){padding-block:22px}
+html[data-yh-app=invoice] body>header:not(.yh-tool-header) h1{font-family:var(--yh-sans);font-size:clamp(1.8rem,4vw,2.6rem)}
+/* QR studio uses original custom properties. Retain original code preview colors. */
+html[data-yh-app=czqr]{--bg:#f5f4ed;--card:#fffefa;--input:#f0f5eb;--bdr:#cad8c3;--bdr-f:#327b4f;--p:#327b4f;--pd:#254b37;--pg:#dcebd1;--cy:#327b4f}
+html[data-yh-app=czqr] body{background:#f5f4ed;color:#17241d;font-family:var(--yh-sans)}
+html[data-yh-app=czqr] .hdr h1{color:#17241d;background:none;-webkit-text-fill-color:#17241d;font-size:clamp(1.8rem,4vw,2.8rem)}
+html[data-yh-app=czqr] a[href^="https://www.paypal.com/paypalme/"]{display:none!important}
+/* BentoPDF Tailwind utility adapter: scoped to known workspace utilities, not canvas content. */
+html[data-yh-app=bentopdf] body,html[data-yh-app=bentopdf] body.bg-gray-900{background:#f5f4ed;color:#17241d;font-family:var(--yh-sans)}
+html[data-yh-app=bentopdf] .bg-gray-900{background-color:#f0f5eb}
+html[data-yh-app=bentopdf] .bg-gray-800{background-color:#fffefa}
+html[data-yh-app=bentopdf] .bg-gray-700{background-color:#e3edd8}
+html[data-yh-app=bentopdf] .border-gray-700,html[data-yh-app=bentopdf] .border-gray-600{border-color:#cad8c3}
+html[data-yh-app=bentopdf] .text-gray-200,html[data-yh-app=bentopdf] .text-gray-300,html[data-yh-app=bentopdf] .text-gray-400,html[data-yh-app=bentopdf] .text-white{color:#17241d}
+html[data-yh-app=bentopdf] .text-indigo-400,html[data-yh-app=bentopdf] .text-indigo-300{color:#327b4f}
+html[data-yh-app=bentopdf] .bg-indigo-600,html[data-yh-app=bentopdf] .bg-indigo-500{background:#d8f36a;color:#12251d}
+html[data-yh-app=bentopdf] #uploader{padding-top:18px}
