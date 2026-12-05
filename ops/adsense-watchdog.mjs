@@ -45,7 +45,13 @@ await check('catalog',async()=>{
  const paths=tools.map(x=>x.url);
  assert.equal(paths.length,new Set(paths).size);
 });
-const batch=process.env.YH_FULL_AUDIT==='true'?tools:tools.filter((_,i)=>i%11===0);
+// Four deterministic 6-hour shards cover the catalog in approximately one day
+// of successful scheduled runs. A founder/manual or weekly audit is exhaustive.
+const full=process.env.YH_FULL_AUDIT==='true';
+const shardCount=4;
+const shardSlot=Math.floor(Date.now()/(6*60*60*1000))%shardCount;
+const batch=full?tools:tools.filter((_,i)=>i%shardCount===shardSlot);
+console.log('AUDIT_MODE '+JSON.stringify({mode:full?'full':'rotating-quarter',shardSlot:full?null:shardSlot,shardCount,scheduledApproximateCoverageHours:24}));
 await check('tool_pages_'+batch.length,async()=>{
  const errors=[];
  for(let i=0;i<batch.length;i+=7){
@@ -88,5 +94,5 @@ await check('privacy_not_an_ad_page',async()=>{
  assert.doesNotMatch(body,/<ins\s[^>]*adsbygoogle/i);
 });
 const bad=checks.filter(x=>!x.ok);
-console.log('SUMMARY '+JSON.stringify({total:checks.length,failed:bad.length,checkedTools:batch.length,results:checks}));
+console.log('SUMMARY '+JSON.stringify({total:checks.length,failed:bad.length,checkedTools:batch.length,catalogTools:tools.length,mode:full?'full':'rotating-quarter',shardSlot:full?null:shardSlot,results:checks}));
 if(bad.length)process.exitCode=1;
