@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-05",
+  "status": "source-acquisition-only",
+  "productionApproved": false,
+  "paidLicenseApproved": false,
+  "upstreams": [
+    {
+      "id": "bentopdf",
+      "repository": "alam00000/bentopdf",
+      "sha": "f1d685bcf607c904f0c6fb385e8048974a2bc8b0",
+      "license": "AGPL-3.0",
+      "scope": "PDF organization, conversion, OCR and editing; commercial license not purchased; separate WASM licenses and remote dependencies require review."
+    },
+    {
+      "id": "24picture",
+      "repository": "ZihangDong/24picture",
+      "sha": "6e7122c5ba1aa23ee9fec8aa283b5cd91a9c3a02",
+      "license": "MIT",
+      "scope": "Image conversion, resize, compression and batch processing; audit external requests, embedded assets and dependencies."
+    },
+    {
+      "id": "squoosh",
+      "repository": "GoogleChromeLabs/squoosh",
+      "sha": "e8d35e0fb66eb16eff6fe8fc773eabcbb7128de3",
+      "license": "Apache-2.0",
+      "scope": "Image optimization codecs; older default-branch revision, legacy build and upstream analytics require review."
+    },
+    {
+      "id": "vert",
+      "repository": "VERT-sh/VERT",
+      "sha": "5f014fb6fc9fadf17ac226741dd25058a6092c96",
+      "license": "AGPL-3.0",
+      "scope": "Local file conversion only; disable server-video processing and third-party endpoints until independently qualified."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+name: Freemium upstream source acquisition
+on:
+  push:
+    branches: [lab/freemium-upstream-clones-20261205]
+    paths: ['freemium-lab/**', '.github/workflows/freemium-source-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: freemium-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Acquire and hash pinned upstream sources
+        run: python3 freemium-lab/acquire.py
+      - name: Retain source snapshots and provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: freemium-upstream-source-snapshots
+          path: freemium-lab/source-snapshots/
+          if-no-files-found: error
+          retention-days: 30
