@@ -29,6 +29,7 @@ for p in sorted(site.rglob("*.html")):
     if rel=="review.html" or rel.startswith(("license-evidence/","notices/","__engine_parts/","yh-ui/")):continue
     s=p.read_text(encoding="utf-8")
     if not re.search(r"</head>",s,re.I) or not re.search(r"<body\b",s,re.I):continue
+    original_scripts=re.findall(r"<script\b[^>]*>[\s\S]*?</script>",s,flags=re.I)
     label=title_for(p)
     notice="/review.html"
     if app=="toolkit":notice="/notices/neonsig.txt" if "neonsig" in p.parts else "/notices/office.txt"
@@ -41,12 +42,20 @@ for p in sorted(site.rglob("*.html")):
     if app=="czqr":
         s=re.sub(r'<a\b[^>]*href=["\']https://www\.paypal\.com/paypalme/[^"\']+["\'][^>]*>[\s\S]*?</a>',"",s,flags=re.I)
         s=s.replace("CZQR — QR GENERATOR &amp; READER","QR &amp; BARCODE STUDIO")
+        # Replace visible copy only. Preserve the QR engine and original scripts.
+        s=s.replace("czQR — QR Generator & Reader","QR &amp; Barcode Studio").replace("czQR Scanner","QR Code Scanner")
+        s=re.sub(r'(?i)(<textarea\b[^>]*>)https://github\.com/cyberzilla/czQR(</textarea>)',r'\g<1>https://example.com\g<2>',s)
+        s=re.sub(r'(<footer class="footer">)[\s\S]*?(</footer>)',r'\g<1>Browser-based code tools · <a href="/review.html">Source, credits &amp; licenses</a>\g<2>',s,count=1)
     # For hydrated applications, add shell as an independent sibling after startup.
     assets='<link rel="icon" href="/yh-ui/brand-icon.webp" type="image/webp"><link rel="stylesheet" href="/yh-ui/tool-shell.css"><meta name="yh-tool-app" content="'+html.escape(app)+'"><meta name="yh-tool-name" content="'+html.escape(label)+'"><meta name="yh-tool-notice" content="'+html.escape(notice)+'"><meta name="yh-tool-hub" content="'+hub+'"><script defer src="/yh-ui/tool-shell.js"></script>'
     s=re.sub(r"</head>",lambda _:assets+"</head>",s,count=1,flags=re.I)
+    adapter_script='<script defer src="/yh-ui/tool-shell.js"></script>'
+    current_scripts=re.findall(r"<script\b[^>]*>[\s\S]*?</script>",s,flags=re.I)
+    assert current_scripts.count(adapter_script)==1
+    assert [x for x in current_scripts if x!=adapter_script]==original_scripts,rel
     p.write_text(s,encoding="utf-8")
     count+=1
 assert count>0
 assert protect_hashes()==before,"Processing engine changed"
-(site/"yh-ui"/"identity.json").write_text(json.dumps({"schema":1,"app":app,"name":name,"pages":count,"processingAssetsPreserved":True,"nonHtmlFilesPreserved":True,"previewOnly":True},indent=2))
+(site/"yh-ui"/"identity.json").write_text(json.dumps({"schema":2,"app":app,"name":name,"pages":count,"processingAssetsPreserved":True,"nonHtmlFilesPreserved":True,"previewOnly":True},indent=2))
 print("BRAND ADAPTER READY",app,count,flush=True)

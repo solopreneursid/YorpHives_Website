@@ -56,3 +56,21 @@ html[data-yh-app=bentopdf] .text-gray-500{color:#52634f}
 html[data-yh-app=bentopdf] .bg-indigo-600.text-white,html[data-yh-app=bentopdf] .bg-indigo-500.text-white{color:#12251d}
 html[data-yh-app=bentopdf] .hover\\:bg-gray-700:hover{background:#e3edd8}
 @media(max-width:520px){html[data-yh-app=bentopdf] #uploader{padding-inline:10px}}
+
+/* Scanner landing workspace; preserve scanner modal and canvas. */
+html[data-yh-app=doc-scanner] body{box-sizing:border-box;max-width:none;margin:0;padding:0 0 40px;background:#f5f4ed;color:#17241d;font-family:var(--yh-sans)}
+html[data-yh-app=doc-scanner] #root{box-sizing:border-box;width:min(960px,calc(100% - 32px));margin:28px auto;background:#fffefa;border:1px solid #cad8c3;border-radius:18px;padding:clamp(20px,4vw,42px);box-shadow:0 4px 0 -2px #c1d1bc}
+html[data-yh-app=doc-scanner] #root>h1{font-size:clamp(1.8rem,4vw,2.65rem);letter-spacing:-.045em;margin:0 0 12px}
+html[data-yh-app=doc-scanner] #root>p{color:#46564b;line-height:1.6}
+html[data-yh-app=doc-scanner] #root>p>button{min-height:46px;border-radius:999px;border-color:#cad8c3;font-weight:750}
+html[data-yh-app=doc-scanner] #root>p>button.primary{background:#d8f36a;color:#12251d;border-color:#d8f36a;padding-inline:24px}
+html[data-yh-app=doc-scanner] #root>p>a{display:inline-flex;min-height:44px;align-items:center;color:#285d37;margin-inline:10px}
+html[data-yh-app=czqr]{--t1:#17241d;--t2:#46564b;--t3:#52634f;--r:12px;--rx:18px}
+html[data-yh-app=czqr] .hdr{margin-bottom:22px}
+html[data-yh-app=czqr] .hdr .badge{margin-bottom:10px;border-color:#cad8c3}
+html[data-yh-app=czqr] .tab.active{background:#d8f36a;color:#12251d;box-shadow:none}
+html[data-yh-app=czqr] .tabs{background:#e6eddf;border:1px solid #cad8c3}
+html[data-yh-app=czqr] .footer{position:static;background:#fffefa;color:#46564b;border-top:1px solid #cad8c3;backdrop-filter:none;margin-top:24px;font-size:12px}
+html[data-yh-app=czqr] .footer a{color:#285d37;text-decoration:underline}
+html[data-yh-app=czqr] .gh-fab[hidden],html[data-yh-app] aside[hidden]{display:none!important}
+@media(max-width:520px){html[data-yh-app=doc-scanner] #root{margin:16px auto;padding:20px}}

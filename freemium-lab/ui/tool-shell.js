@@ -4,7 +4,7 @@ const meta=k=>document.querySelector('meta[name="yh-tool-'+k+'"]')?.content;
 const app=meta('app'),title=meta('name'),hub=meta('hub'),notice=meta('notice');
 if(!app||!title||!hub||!notice)return;
 document.documentElement.dataset.yhApp=app;
-const aliases={bentopdf:['YorpHives PDF Lab','BentoPDF'],squoosh:['Squoosh'],vert:['VERT'],toolkit:['Offline Office Toolkit','NeonSig'],invoice:['Invoice PDF Solo'],czqr:['czQR','CZQR'],unzipify:['Unzipify'],checksum:['File Integrity Checker'],certificate:['Certificate Generator'],renamer:['Batch File Renamer'],omnitools:['OmniTools'], 'it-tools':['IT-Tools','IT Tools'],'doc-scanner':['Doc Scanner'],cloakimg:['CloakIMG'], 'data-cleaner':['Data Cleaner Tool']};
+const aliases={bentopdf:['YorpHives PDF Lab','BentoPDF'],squoosh:['Squoosh'],vert:['VERT'],toolkit:['Offline Office Toolkit','NeonSig'],invoice:['Invoice PDF Solo'],czqr:['czQR','CZQR'],unzipify:['Unzipify'],checksum:['File Integrity Checker'],certificate:['Certificate Generator'],renamer:['Batch File Renamer'],omnitools:['OmniTools'], 'it-tools':['IT-Tools','IT Tools'],'doc-scanner':['Doc Scanner','doc-scanner'],cloakimg:['CloakIMG'], 'data-cleaner':['Data Cleaner Tool']};
 const create=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 function install(){
  if(!document.body||document.querySelector('[data-yh-shell]'))return;
@@ -32,10 +32,19 @@ function normalizeTitle(){
  const desired=title+' | YorpHives';
  if(document.title!==desired)document.title=desired;
 }
-const titleNode=document.querySelector('title');
-if(titleNode)new MutationObserver(normalizeTitle).observe(titleNode,{childList:true,characterData:true,subtree:true});
+if(document.head)new MutationObserver(normalizeTitle).observe(document.head,{childList:true,characterData:true,subtree:true});
 normalizeTitle();
 function nativeLabels(){
+ for(const a of document.querySelectorAll('aside > a[href="/review.html"]')){
+  if(a.textContent.trim()==='Preview · source & license'||a.textContent.trim()==='Review · source & license')a.parentElement.hidden=true;
+ }
+ if(app==='doc-scanner'){
+  const heading=document.querySelector('#root > h1');
+  if(heading&&heading.textContent.trim()==='doc-scanner')heading.textContent='Document Scanner';
+ }
+ if(app==='czqr'){
+  for(const a of document.querySelectorAll('a.gh-fab[href="https://github.com/cyberzilla/czQR"]'))a.hidden=true;
+ }
  if(app==='bentopdf'){
   const logo=document.getElementById('nav-logo');
   const brand=document.querySelector('#nav-brand a');
