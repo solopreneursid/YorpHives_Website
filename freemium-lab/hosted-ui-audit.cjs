@@ -37,6 +37,7 @@ async function main(){
     try{
      for(const vp of [{width:1440,height:900},{width:390,height:844}]){
       await page.setViewportSize(vp);
+      await page.goto('about:blank');
       const res=await page.goto(item.url,{waitUntil:'domcontentloaded',timeout:20000});
       if(!res?.ok()){row.issues.push({viewport:vp.width,kind:'HTTP',status:res?.status()});break;}
       await page.waitForTimeout(1400);
@@ -47,20 +48,20 @@ async function main(){
        while(n=walker.nextNode())if(isVisible(n.parentElement)&&!n.parentElement.closest('script,style,textarea,input,[contenteditable]')&&n.textContent.trim())fragments.push(n.textContent.trim().slice(0,300));
        const images=[...document.images].filter(isVisible).map(e=>({alt:e.alt,src:e.getAttribute('src')||''}));
        const links=[...document.querySelectorAll('a[href]')].filter(isVisible).map(e=>({text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,150),href:e.getAttribute('href')}));
-       return {title:document.title,fragments,images,links,overflow:document.documentElement.scrollWidth>innerWidth+3,empty:document.body.innerText.trim().length<35};
+       return {title:document.title,fragments,images,links,overflow:document.documentElement.scrollWidth>innerWidth+3,overflowElements:[...document.querySelectorAll('body *')].filter(e=>isVisible(e)&&e.getBoundingClientRect().right>innerWidth+3).slice(0,12).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className).slice(0,120),right:Math.round(e.getBoundingClientRect().right)})),empty:document.body.innerText.trim().length<35};
       });
       const findings=[...new Set([p.title,...p.fragments,...p.images.map(x=>x.alt),...p.links.map(x=>x.text)].filter(x=>brand.test(x)))].slice(0,30);
       if(findings.length)row.issues.push({viewport:vp.width,kind:'visible upstream identity',findings});
       const promo=p.links.filter(x=>/discord\.gg|discord\.com\/invite|paypal\.com\/paypalme|github\.com\/(?:VERT-sh\/VERT|cyberzilla\/czQR|aamirtechs|Dinoosauro\/Unzipify)/i.test(x.href||''));
       if(promo.length)row.issues.push({viewport:vp.width,kind:'upstream navigation or promotional link',links:promo});
-      if(p.overflow)row.issues.push({viewport:vp.width,kind:'horizontal overflow'});
+      if(p.overflow)row.issues.push({viewport:vp.width,kind:'horizontal overflow',elements:p.overflowElements});
       if(p.empty)row.issues.push({viewport:vp.width,kind:'empty page'});
       const i=results.length+Math.random().toString(36).slice(2,8);
       if(row.issues.length)await page.screenshot({path:path.join(out,'finding-'+i+'-'+vp.width+'.png'),fullPage:false,timeout:10000}).catch(()=>{});
       row.viewports.push(vp.width);
      }
     }catch(e){row.issues.push({kind:'navigation failure',error:String(e).slice(0,400)});}
-    results.push(row);console.log('UI AUDIT',row.issues.length?'FINDINGS':'PASS',item.url,row.issues.length);
+    results.push(row);console.log('UI AUDIT',row.issues.length?'FINDINGS':'PASS',item.url,row.issues.length);if(row.issues.length)console.log('UI AUDIT DETAILS',JSON.stringify(row.issues));
    }}finally{await context.close();}
   }
   await Promise.all(Array.from({length:4},worker));

@@ -104,6 +104,55 @@ function polish(){
  if(app==='invoice'){
   for(const f of document.querySelectorAll('footer:not(.yh-legal-footer)'))if(f.querySelector('a[href*="aamirtechs"]'))f.hidden=true;
  }
+
+ // Exact, audit-observed presentation strings. Never modify user-entered text,
+ // output content, document previews, or license pages.
+ const copy={
+  bentopdf:[
+   [/^YorpHives PDF Lab$/,'PDF Studio'],
+   [/^YorpHives evaluation • Based on BentoPDF$/,'Preview workspace'],
+   [/^XFA \(XML Forms Architecture\) is a legacy format that's only supported by certain PDF viewers like BentoPDF and Firefox\./,'XFA (XML Forms Architecture) is a legacy format supported by some PDF viewers, including this form filler and Firefox.'],
+   [/use Firefox or BentoPDF/,'use Firefox or this form filler']
+  ],
+  squoosh:[
+   [/^Smaller images mean faster load times\. Squoosh can reduce file size and maintain high quality\.$/,'Smaller images mean faster load times. Reduce file size while balancing image quality.'],
+   [/^Worried about privacy\? Images never leave your device since Squoosh does all the work locally\.$/,'Image processing runs locally in your browser.'],
+   [/^Squoosh$/,'Advanced Image Compressor']
+  ],
+  toolkit:[[/^NeonSig$/,'File Inspector'],[/^NeonSig — 100% client-side\. No uploads, no tracking\.$/,'File inspection runs locally. No uploads, no tracking.']],
+  omnitools:[[/^OmniTools$/,'Utility Studio'],[/^Boost your productivity with OmniTools, the ultimate toolkit for getting things done quickly! Access thousands of user-friendly utilities for editing images, text, lists, and data, all directly from your browser\.$/,'Browse utilities for images, text, lists and data, directly in your browser.']],
+  'it-tools':[[/^IT-Tools$/,'Developer Studio'],[/^IT-Tools GitHub repository$/,'Original source repository'],[/^IT Tools X account$/,'Original project social account']],
+  cloakimg:[[/^CloakIMG v$/,'Image Editor · v'],[/^CloakIMG$/,'Image Editor']],
+  vert:[[/^Why VERT\?$/,'About this converter'],[/^If you would like to contact the VERT team, please use the email found on the "Resources" card\.$/,'Original project contact information is available under Legal & credits.'],[/^We'd like to thank these people for their major contributions to VERT\.$/,'Credits to the contributors of the original software.'],[/^Clear all site data including settings and cached files, resetting VERT to its default state and reloading the page\.$/,'Clear all site data, including settings and cached files, and reload with default settings.'],[/^Select your preferred language for the VERT interface\.$/,'Select your preferred interface language.']]
+ };
+ const rules=copy[app]||[];
+ if(rules.length){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const edits=[];let n;
+  while(n=walker.nextNode()){
+   const el=n.parentElement;
+   if(!el||el.closest('[data-yh-shell],.yh-legal-footer,script,style,textarea,input,[contenteditable],canvas,svg,pre,code,[role="dialog"]'))continue;
+   const raw=n.textContent.trim();let next=raw;
+   for(const [pattern,label] of rules)next=next.replace(pattern,label);
+   if(next!==raw)edits.push([n,n.textContent.replace(raw,next)]);
+  }
+  for(const [node,value] of edits)node.textContent=value;
+ }
+ if(app==='bentopdf'){
+  for(const img of document.querySelectorAll('img[alt="YorpHives PDF Lab Logo"]')){
+   if(img.closest('header,nav,footer')||img.id==='nav-logo'||img.id==='footer-logo')img.hidden=true;
+  }
+ }
+ if(app==='it-tools'){
+  for(const a of document.querySelectorAll('a[href]')){
+   const label=(a.innerText||a.getAttribute('aria-label')||a.getAttribute('title')||'').trim();
+   if(/^(IT-Tools GitHub repository|IT Tools X account|Original source repository|Original project social account)$/.test(label))a.hidden=true;
+  }
+ }
+ if(app==='vert'&&location.pathname.replace(/\/$/,'')==='/about'){
+  for(const a of document.querySelectorAll('a[href="https://github.com/VERT-sh/VERT"],a[href^="https://discord.gg/"]'))a.hidden=true;
+ }
+
  // Keep a single compact legal entry. Upstream copyright and original review
  // pages remain available from it; retain application language/settings controls.
  for(const a of document.querySelectorAll('aside > a[href="/review.html"]'))if(/^(Preview|Review)\s*·\s*source/i.test(a.textContent.trim()))a.parentElement.hidden=true;

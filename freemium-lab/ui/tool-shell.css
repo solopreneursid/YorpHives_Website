@@ -83,3 +83,29 @@ html[data-yh-app=bentopdf] footer[data-simple-footer=true]{margin-top:16px;paddi
 html[data-yh-app=vert] .bg-accent,html[data-yh-app=vert] .bg-accent-pink,html[data-yh-app=vert] .yh-vert-brand{background-color:#d8f36a!important;color:#12251d!important}
 html[data-yh-app=vert] .text-accent{color:#327b4f}
 html[data-yh-app=vert].dark .text-accent{color:#d8f36a}
+
+/* Targeted mobile layout corrections for the five overflowing workspaces. */
+html[data-yh-app] .yh-tool-header[hidden],html[data-yh-app] img[hidden],html[data-yh-app] a[hidden]{display:none!important}
+@media(max-width:600px){
+ html[data-yh-app=invoice] .row,html[data-yh-app=data-cleaner] .grid,html[data-yh-app=czqr] .grid{grid-template-columns:minmax(0,1fr)}
+ html[data-yh-app=invoice] main,html[data-yh-app=invoice] .row>*,html[data-yh-app=data-cleaner] .grid>*,html[data-yh-app=czqr] .grid>*{min-width:0;max-width:100%;box-sizing:border-box}
+ html[data-yh-app=invoice] input,html[data-yh-app=invoice] select,html[data-yh-app=invoice] textarea{min-width:0;max-width:100%;box-sizing:border-box}
+ html[data-yh-app=data-cleaner] body{padding:12px}
+ html[data-yh-app=data-cleaner] .wrap,html[data-yh-app=data-cleaner] .filerow{min-width:0;max-width:100%}
+ html[data-yh-app=data-cleaner] .filerow>*{max-width:100%;min-width:0}
+ html[data-yh-app=checksum] .header{padding:12px;flex-wrap:wrap}
+ html[data-yh-app=checksum] .content{padding:12px}
+ html[data-yh-app=checksum] .field .path-display{min-width:0;max-width:100%}
+ html[data-yh-app=checksum] .btn-row>*{max-width:100%;white-space:normal}
+ html[data-yh-app=unzipify] body{padding:10px;box-sizing:border-box}
+ html[data-yh-app=unzipify] #introduction{margin-right:0!important;max-width:100%;box-sizing:border-box}
+ html[data-yh-app=unzipify] #introduction .card{float:none!important;width:100%;max-width:100%;box-sizing:border-box;margin:10px 0}
+ html[data-yh-app=unzipify] #introduction .button{min-width:0;overflow-wrap:anywhere}
+ html[data-yh-app=czqr] .wrap{padding:18px 12px 28px}
+ html[data-yh-app=czqr] .r2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ html[data-yh-app=czqr] .r2>*{min-width:0}
+ html[data-yh-app=czqr] .tabs{display:flex;flex-wrap:wrap}
+ html[data-yh-app=czqr] .tab{flex:1 1 40%;min-width:0}
+ html[data-yh-app=czqr] .qrf{box-sizing:border-box;max-width:100%;padding:12px}
+ html[data-yh-app=czqr] .qrf canvas,html[data-yh-app=czqr] .qrf svg,html[data-yh-app=czqr] .qrf img{max-width:100%;height:auto}
+}
