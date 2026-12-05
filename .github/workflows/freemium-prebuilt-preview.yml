@@ -1,0 +1,191 @@
+name: Free Tools prebuilt preview pipeline
+on:
+  push:
+    branches: [lab/freemium-upstream-clones-20261205]
+    paths:
+      - '.github/workflows/freemium-prebuilt-preview.yml'
+      - 'freemium-lab/build-replacement.py'
+      - 'freemium-lab/preview-smoke.cjs'
+      - 'freemium-lab/preview-package.py'
+      - 'freemium-lab/preview-targets.json'
+      - 'freemium-lab/replacement-upstreams.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: freemium-preview-prebuilt
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        app: [invoice, czqr, checksum, data-cleaner, unzipify, certificate, renamer, omnitools, it-tools, doc-scanner, cloakimg]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Compile pinned upstream (no deployment credentials)
+        env:
+          CF_PAGES_BRANCH: review-extra-${{ matrix.app }}
+          CF_PAGES_COMMIT_SHA: ${{ github.sha }}
+        run: python3 freemium-lab/build-replacement.py '${{ matrix.app }}'
+      - name: Install isolated browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview-qa" --no-save --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/preview-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser startup and local asset smoke check
+        env:
+          NODE_PATH: ${{ runner.temp }}/preview-qa/node_modules
+        run: node freemium-lab/preview-smoke.cjs freemium-lab/hosted-preview '${{ matrix.app }}'
+      - name: Package validated static output
+        run: python3 freemium-lab/preview-package.py pack freemium-lab/hosted-preview "$RUNNER_TEMP/bundle" '${{ matrix.app }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-${{ matrix.app }}
+          path: ${{ runner.temp }}/bundle/
+          if-no-files-found: error
+          retention-days: 7
+  credential:
+    if: github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: yorphives-free-tools-preview
+    steps:
+      - name: Require dedicated preview credentials, never a production token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Configure the dedicated preview environment token and account ID. Compilation is independent; verified artifacts remain available."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os,json,urllib.request
+          base="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/pages/projects/"
+          for name,production in [("yorphives-freemium-review","lab/freemium-upstream-clones-20261205"),("yorphives-v1-review","yorphives-frontend")]:
+              req=urllib.request.Request(base+name,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=20) as r: p=json.load(r)["result"]
+              assert p["name"]==name and p["production_branch"]==production
+              if name=="yorphives-freemium-review":
+                  assert p["source"]["config"]["production_deployments_enabled"] is False
+                  assert p["source"]["config"]["preview_deployment_setting"]=="none"
+              print("Verified deployment target",name)
+          PY
+  publish-apps:
+    needs: [compile, credential]
+    if: ${{ !cancelled() && needs.credential.result == 'success' && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: yorphives-free-tools-preview
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        app: [invoice, czqr, checksum, data-cleaner, unzipify, certificate, renamer, omnitools, it-tools, doc-scanner, cloakimg]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: preview-${{ matrix.app }}
+          path: ${{ runner.temp }}/bundle
+      - name: Verify archive and unpack in clean directory
+        run: python3 freemium-lab/preview-package.py unpack "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/site" '${{ matrix.app }}'
+      - name: Install pinned uploader without deployment credentials
+        run: npm install --prefix "$RUNNER_TEMP/uploader" --no-save --no-audit --no-fund wrangler@4.68.0
+      - name: Upload prebuilt application to explicit preview branch
+        working-directory: ${{ runner.temp }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          "$RUNNER_TEMP/uploader/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/site" --project-name=yorphives-freemium-review --branch='review-extra-${{ matrix.app }}' --commit-hash='${{ github.sha }}'
+      - name: Confirm hosted source identity
+        run: python3 freemium-lab/preview-package.py verify-host '${{ matrix.app }}' freemium-lab/replacement-upstreams.json
+  compile-directory:
+    needs: [publish-apps]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d23594e34cb358028cb4ef0423a1e3cb328ea252
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Build and test latest website preview source
+        env:
+          CF_PAGES: '1'
+          CF_PAGES_BRANCH: preview/borrowed-tool-integration-20261205
+          YORPHIVES_SOURCE_SHA: d23594e34cb358028cb4ef0423a1e3cb328ea252
+        run: |
+          node scripts/build-site.mjs --target=preview
+          node --test --test-reporter=dot tests/*.test.mjs
+          node scripts/release-check.mjs dist
+      - name: Package exact verified website output
+        run: |
+          mkdir -p "$RUNNER_TEMP/website-bundle"
+          tar -czf "$RUNNER_TEMP/website-bundle/website.tar.gz" -C dist .
+          (cd "$RUNNER_TEMP/website-bundle" && sha256sum website.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-website-directory
+          path: ${{ runner.temp }}/website-bundle/
+          if-no-files-found: error
+          retention-days: 7
+  publish-directory:
+    needs: [compile-directory, credential]
+    if: ${{ !cancelled() && needs.compile-directory.result == 'success' && needs.credential.result == 'success' && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: yorphives-free-tools-preview
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d23594e34cb358028cb4ef0423a1e3cb328ea252
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: preview-website-directory
+          path: ${{ runner.temp }}/website-bundle
+      - name: Validate and unpack verified website output
+        run: |
+          (cd "$RUNNER_TEMP/website-bundle" && sha256sum -c SHA256SUMS)
+          mkdir dist
+          python3 - <<'PY'
+          import os,tarfile
+          with tarfile.open(os.environ["RUNNER_TEMP"]+"/website-bundle/website.tar.gz") as t:
+              t.extractall("dist",filter="data")
+          PY
+      - name: Install pinned uploader without deployment credentials
+        run: npm install --prefix "$RUNNER_TEMP/uploader" --no-save --no-audit --no-fund wrangler@4.68.0
+      - name: Deploy only the isolated website preview (includes existing Pages Functions)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          "$RUNNER_TEMP/uploader/node_modules/.bin/wrangler" pages deploy dist --project-name=yorphives-v1-review --branch=preview/borrowed-tool-integration-20261205 --commit-hash=d23594e34cb358028cb4ef0423a1e3cb328ea252
+      - name: Verify preview directory is reachable
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --max-time 30 'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/freemium-preview/replacements.html' -o "$RUNNER_TEMP/directory.html"
+          grep -q 'Free Tools — replacement preview' "$RUNNER_TEMP/directory.html"
