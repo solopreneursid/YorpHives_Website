@@ -1,0 +1,92 @@
+[
+  {
+    "id": "omnitools",
+    "repository": "iib0011/omni-tools",
+    "sha": "9244e02923d99cde143ddd5b8d761d9ed0997da4",
+    "license": "MIT"
+  },
+  {
+    "id": "it-tools",
+    "repository": "CorentinTh/it-tools",
+    "sha": "d505845f918e946ec300af7b36efc107e2f66e9e",
+    "license": "GPL-3.0"
+  },
+  {
+    "id": "office",
+    "repository": "stevensalve/offline-office-toolkit",
+    "sha": "d232101f95dec670d74dd58ea702272005a2640a",
+    "license": "MIT"
+  },
+  {
+    "id": "cloakimg",
+    "repository": "cloakyard/cloakimg",
+    "sha": "59cd7ff7ea7eeed531467e9cf590e715e509e949",
+    "license": "MIT"
+  },
+  {
+    "id": "doc-scanner",
+    "repository": "quannqit/doc-scanner",
+    "sha": "ab0ae0547fdbc4e923a5123883059b3291e0a296",
+    "license": "MIT"
+  },
+  {
+    "id": "invoice",
+    "repository": "aamirtechs/invoice-pdf-solo",
+    "sha": "e6e82c38a62e97bad6ea881683884946ca82cfd2",
+    "license": "MIT"
+  },
+  {
+    "id": "certificate",
+    "repository": "jere-mie/Certificate-Generator",
+    "sha": "bde1b5cbdbe0088f65ce3710cbab6db75375bb94",
+    "license": "MIT"
+  },
+  {
+    "id": "renamer",
+    "repository": "BerndHagen/Batch-File-Renamer",
+    "sha": "bdda7f95c45185d10f0f25432da2cf2afc8f0714",
+    "license": "MIT"
+  },
+  {
+    "id": "czqr",
+    "repository": "cyberzilla/czQR",
+    "sha": "5ad0a1ab83c3b7a4447849ec78f96119752c65ec",
+    "license": "MIT"
+  },
+  {
+    "id": "unzipify",
+    "repository": "dinoosauro/Unzipify",
+    "sha": "d01bfeaa638a80b02bff2eb6d225fd3a5c0f9116",
+    "license": "MIT"
+  },
+  {
+    "id": "data-cleaner",
+    "repository": "GhravenLabs/Data-Cleaner-Tool",
+    "sha": "4d09d48fa444efd98ccbded886c22844f50c7360",
+    "license": "MIT"
+  },
+  {
+    "id": "csv-cleaner",
+    "repository": "ashankgupta/csv_cleaner",
+    "sha": "6327af8f324763a544e08c0cecb95433468e1535",
+    "license": "MIT"
+  },
+  {
+    "id": "checksum",
+    "repository": "tongyi24/file-integrity-checker",
+    "sha": "5103d313fb87d338c0d3c4ed06860876545daef3",
+    "license": "MIT"
+  },
+  {
+    "id": "neonsig",
+    "repository": "atahan99/NeonSig",
+    "sha": "6d5410c0d6fa324248dca8472540a2e78112f0b2",
+    "license": "MIT"
+  },
+  {
+    "id": "compresso",
+    "repository": "iziuqo/compresso",
+    "sha": "3aea150f1e88a32af7d0083ce162179764d21826",
+    "license": "MIT"
+  }
+]
