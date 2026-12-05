@@ -269,11 +269,10 @@ for(const item of published){
   'Do not submit private files or credentials to public APIs. For privacy, use browser-local tools where available.\n';
  await write(mdPath,md);
 }
-// A directory stays crawlable and provides standard links to every item.
+// Curated directory: unlisted tools retain their direct public routes and sitemap entries.
 
 function buildToolDirectory(items){
- // All public tools remain linked in static HTML, including the ones
- // not initially shown in the JS-enhanced homepage library.
+ // Only curated tools are linked in this directory.
  const groups=new Map();
  for(const tool of items.filter(x=>x.type==='tool')){
   const category=String(tool.category||'Other').trim()||'Other';
@@ -301,7 +300,7 @@ for(const directory of candidateDirectories)
 for(const directory of directories){
  const path=directory+'index.html';
  if(!await exists(path))continue;
- const url=origin+directory,inside=published.filter(x=>x.url.startsWith(directory));
+ const url=origin+directory,inside=published.filter(x=>x.url.startsWith(directory)&&(directory!=='tools/'||x.directoryHidden!==true));
  let html=await output(path);
  if(directory==='tools/'){
   const start='<!-- TOOL_DIRECTORY_START -->';
@@ -310,6 +309,7 @@ for(const directory of directories){
   if(at<0||after<at)throw Error('Tool directory missing stable category markers.');
   const generated=buildToolDirectory(inside);
   html=html.slice(0,at)+start+generated+end+html.slice(after+end.length);
+  html=html.replace('<span id="directory-total">—</span>','<span id="directory-total">'+inside.length+'</span>');
  }
  const graph=[
   {'@type':'CollectionPage','@id':url+'#webpage',url,name:directory==='tools/'?'Free tools directory | YorpHives':'YorpHives '+directory.slice(0,-1),
