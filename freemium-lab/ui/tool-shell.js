@@ -4,13 +4,13 @@ const meta=k=>document.querySelector('meta[name="yh-tool-'+k+'"]')?.content;
 const app=meta('app'),title=meta('name'),hub=meta('hub'),notice=meta('notice');
 if(!app||!title||!hub||!notice)return;
 document.documentElement.dataset.yhApp=app;
-const aliases={bentopdf:['YorpHives PDF Lab','BentoPDF'],squoosh:['Squoosh'],vert:['VERT'],toolkit:['Offline Office Toolkit','NeonSig'],invoice:['Invoice PDF Solo'],czqr:['czQR','CZQR'],unzipify:['Unzipify'],checksum:['File Integrity Checker'],certificate:['Certificate Generator'],renamer:['Batch File Renamer'],omnitools:['OmniTools'], 'it-tools':['IT-Tools','IT Tools'],'doc-scanner':['Doc Scanner','doc-scanner'],cloakimg:['CloakIMG'], 'data-cleaner':['Data Cleaner Tool']};
+const aliases={bentopdf:['YorpHives PDF Lab','BentoPDF'],squoosh:['Squoosh'],vert:['VERT','VERT supports...','VERT supports…'],toolkit:['Offline Office Toolkit','NeonSig'],invoice:['Invoice PDF Solo'],czqr:['czQR','CZQR'],unzipify:['Unzipify'],checksum:['File Integrity Checker'],certificate:['Certificate Generator'],renamer:['Batch File Renamer'],omnitools:['OmniTools'], 'it-tools':['IT-Tools','IT Tools'],'doc-scanner':['Doc Scanner','doc-scanner'],cloakimg:['CloakIMG'], 'data-cleaner':['Data Cleaner Tool']};
 const create=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 function install(){
  if(!document.body||document.querySelector('[data-yh-shell]'))return;
  const header=create('header','yh-tool-header');header.dataset.yhShell='1';header.setAttribute('aria-label','Product navigation');
  const brand=create('a','yh-tool-brand');brand.href=hub;const logo=create('img');logo.src='/yh-ui/brand-icon.webp';logo.alt='';logo.width=36;logo.height=36;brand.append(logo,create('span','','yorpHives'));
- const nav=create('nav','yh-tool-nav');nav.setAttribute('aria-label','Tool navigation');const back=create('a','','← Free Tools');back.href=hub;const source=create('a','','Source & licenses');source.href=notice;nav.append(back,source);
+ const nav=create('nav','yh-tool-nav');nav.setAttribute('aria-label','Tool navigation');const back=create('a','','← Free Tools');back.href=hub;nav.append(back);
  header.append(brand,nav);
  document.body.prepend(header);
  document.title=title+' | YorpHives';
@@ -62,4 +62,63 @@ function nativeLabels(){
 }
 nativeLabels();setTimeout(nativeLabels,700);setTimeout(nativeLabels,1800);
 setTimeout(refresh,700);setTimeout(refresh,1800);
+
+function polish(){
+ const legal=document.querySelector('meta[name="yh-tool-legal"]')?.content||'/yh-ui/legal.html';
+ const replacements={
+  bentopdf:[[/\bYorpHives PDF Lab\b/g,'PDF Studio'],[/\bBento\s?PDF\b/gi,'PDF Studio']],
+  vert:[[/\bVERT supports(?:\.{3}|…)?/gi,'Supported formats'],[/^VERT$/i,'File Converter']],
+  toolkit:[[/^Offline Office Toolkit$/i,'Data & Text Studio'],[/^NeonSig$/i,'File Inspector']],
+  invoice:[[/Invoice PDF Solo/gi,'Invoice & Quotation Maker']],
+  czqr:[[/czQR\s*[—-]\s*QR Generator & Reader/gi,'QR & Barcode Studio'],[/^czQR$/i,'QR & Barcode Studio']],
+  unzipify:[[/^Unzipify$/i,'Archive Manager']],
+  checksum:[[/^File Integrity Checker$/i,'Checksum Tool']],
+  certificate:[[/^Certificate Generator$/i,'Certificate Maker']],
+  omnitools:[[/^OmniTools$/i,'Utility Studio']],
+  'it-tools':[[/^IT[- ]Tools$/i,'Developer Studio']],
+  'doc-scanner':[[/^doc-scanner$/i,'Document Scanner']],
+  cloakimg:[[/^CloakIMG$/i,'Image Editor']],
+  squoosh:[[/^Squoosh$/i,'Advanced Image Compressor']]
+ };
+ // Presentation text only: never traverse file previews, output, editable fields or dialogs.
+ for(const el of document.querySelectorAll('h1,h2,h3,header a,header span,header strong,nav a,nav button')){
+  if(el.closest('[data-yh-shell],footer,[role="dialog"],[contenteditable],canvas,svg'))continue;
+  for(const n of el.childNodes){if(n.nodeType!==3)continue;let next=n.textContent;for(const [pattern,label] of replacements[app]||[])next=next.replace(pattern,label);if(next!==n.textContent)n.textContent=next;}
+ }
+ if(app==='bentopdf'){
+  for(const id of ['footer-logo','footer-brand','footer-copyright','app-version']){
+   const e=document.getElementById(id);if(e)e.hidden=true;
+  }
+  const version=document.getElementById('app-version');if(version?.parentElement)version.parentElement.hidden=true;
+ }
+ if(app==='vert'){
+  for(const f of document.querySelectorAll('footer:not(.yh-legal-footer)'))if(f.querySelector('a[href*="github.com/VERT-sh/VERT"]')||/\bVERT\b/.test(f.textContent))f.hidden=true;
+  for(const h of document.querySelectorAll('h2'))if(/^VERT supports(?:\.{3}|…)?$/i.test(h.textContent.trim()))h.textContent='Supported formats';
+ }
+ if(app==='unzipify'){
+  const img=document.querySelector('img[data-fetch="logo"]');if(img)img.hidden=true;
+  for(const link of document.querySelectorAll('.btnPrivacy a[href*="github.com/Dinoosauro/Unzipify"],.btnPrivacy a[href*="github.com/dinoosauro/Unzipify"]')){
+   const row=link.closest('.btnPrivacy');if(row)row.hidden=true;
+  }
+ }
+ if(app==='invoice'){
+  for(const f of document.querySelectorAll('footer:not(.yh-legal-footer)'))if(f.querySelector('a[href*="aamirtechs"]'))f.hidden=true;
+ }
+ // Keep a single compact legal entry. Upstream copyright and original review
+ // pages remain available from it; retain application language/settings controls.
+ for(const a of document.querySelectorAll('aside > a[href="/review.html"]'))if(/^(Preview|Review)\s*·\s*source/i.test(a.textContent.trim()))a.parentElement.hidden=true;
+ if(!document.querySelector('.yh-legal-footer')){
+  const f=create('footer','yh-legal-footer');f.setAttribute('aria-label','Legal information');
+  const back=create('a','','Free Tools');back.href=hub;
+  const link=create('a','','Legal & credits');link.href=legal;
+  f.append(back,link);
+  if(app==='vert'){const p=create('a','','Privacy');p.href='/privacy';f.append(p);}
+  document.body.append(f);
+ }
+}
+polish();setTimeout(polish,700);setTimeout(polish,2000);
+// Catch asynchronous framework navigation and translations without modifying application data.
+let scheduled=false;
+new MutationObserver(()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;polish();});}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
 })();

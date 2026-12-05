@@ -74,3 +74,12 @@ html[data-yh-app=czqr] .footer{position:static;background:#fffefa;color:#46564b;
 html[data-yh-app=czqr] .footer a{color:#285d37;text-decoration:underline}
 html[data-yh-app=czqr] .gh-fab[hidden],html[data-yh-app] aside[hidden]{display:none!important}
 @media(max-width:520px){html[data-yh-app=doc-scanner] #root{margin:16px auto;padding:20px}}
+
+/* Compact legal navigation; no duplicate source badges in the working area. */
+html[data-yh-app] .yh-legal-footer{position:relative!important;inset:auto!important;display:flex!important;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 22px;width:min(1120px,calc(100% - 28px));margin:28px auto 12px;padding:12px 0;border-top:1px solid #cad8c3;background:transparent;color:inherit;font:600 12px/1.5 var(--yh-sans);z-index:1}
+html[data-yh-app] .yh-legal-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:8px}
+html[data-yh-app] footer[hidden],html[data-yh-app] #footer-logo[hidden],html[data-yh-app] #footer-brand[hidden],html[data-yh-app] #footer-copyright[hidden],html[data-yh-app] aside[hidden],html[data-yh-app] img[data-fetch=logo][hidden],html[data-yh-app] .btnPrivacy[hidden]{display:none!important}
+html[data-yh-app=bentopdf] footer[data-simple-footer=true]{margin-top:16px;padding-block:10px}
+html[data-yh-app=vert] .bg-accent,html[data-yh-app=vert] .bg-accent-pink,html[data-yh-app=vert] .yh-vert-brand{background-color:#d8f36a!important;color:#12251d!important}
+html[data-yh-app=vert] .text-accent{color:#327b4f}
+html[data-yh-app=vert].dark .text-accent{color:#d8f36a}
