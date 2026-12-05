@@ -1,8 +1,5 @@
 name: Complete workspace branding audit and polish
 on:
-  push:
-    branches: [lab/freemium-upstream-clones-20261205]
-    paths: ['freemium-lab/polish-preview.py', 'freemium-lab/ui/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -238,7 +235,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7b745e737a0d4ae9045c20edac114d91f908bf58
+          ref: f2d4fc3814d681c2e61823b1adf63d086f087f04
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -249,7 +246,7 @@ jobs:
         env:
           CF_PAGES: '1'
           CF_PAGES_BRANCH: preview/borrowed-tool-integration-20261205
-          YORPHIVES_SOURCE_SHA: 7b745e737a0d4ae9045c20edac114d91f908bf58
+          YORPHIVES_SOURCE_SHA: f2d4fc3814d681c2e61823b1adf63d086f087f04
         run: |
           node scripts/build-site.mjs --target=preview
           node --test --test-reporter=dot tests/*.test.mjs
@@ -283,7 +280,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7b745e737a0d4ae9045c20edac114d91f908bf58
+          ref: f2d4fc3814d681c2e61823b1adf63d086f087f04
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -309,7 +306,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
-          "$RUNNER_TEMP/uploader/node_modules/.bin/wrangler" pages deploy dist --project-name=yorphives-v1-review --branch=preview/borrowed-tool-integration-20261205 --commit-hash=7b745e737a0d4ae9045c20edac114d91f908bf58
+          "$RUNNER_TEMP/uploader/node_modules/.bin/wrangler" pages deploy dist --project-name=yorphives-v1-review --branch=preview/borrowed-tool-integration-20261205 --commit-hash=f2d4fc3814d681c2e61823b1adf63d086f087f04
       - name: Verify preview directory is reachable
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --max-time 30 'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/freemium-preview/replacements.html' -o "$RUNNER_TEMP/directory.html"
