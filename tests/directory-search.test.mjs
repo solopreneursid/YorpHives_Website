@@ -55,10 +55,11 @@ test('built tool directory remains crawlable and fully linked without JavaScript
  assert.match(page,/id="directory-search-status" role="status"/);
  assert.match(page,/src="directory-search\.mjs"/);
  for(const tool of tools){
-  assert.ok(page.includes('href="../'+tool.url+'"'),tool.url);
+  assert.equal(page.includes('href="../'+tool.url+'"'),tool.directoryHidden!==true,tool.url);
  }
  const cards=page.match(/class="directory-card"/g)||[];
- assert.equal(cards.length,143);
+ assert.equal(cards.length,tools.filter(x=>x.directoryHidden!==true).length);
+ assert.equal(cards.length,63);
  const script=await readFile(resolve(root,'dist/tools/directory-search.mjs'),'utf8');
  assert.match(script,/history\.replaceState/);
  assert.doesNotMatch(script,/(?:fetch\(|sendBeacon|XMLHttpRequest|sessionStorage)/);

@@ -27,7 +27,7 @@ export async function refreshCatalog({force=false}={}){
   lastChecked=Date.now();
   if(raw!==body){
    raw=body;
-   items=parsed.items;
+   items=parsed.items.filter(item=>item?.type!=='tool'||item.directoryHidden!==true);
    for(const listener of listeners){
     try{listener(items);}catch(error){console.error('YorpHives catalog update failed',error)}
    }

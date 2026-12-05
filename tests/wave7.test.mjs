@@ -21,7 +21,7 @@ test('All eight Wave 7 public pages and secure engines are present',async()=>{
   assert.match(html,/<h1>/);assert.match(html,/wave7\.css/);
   assert.match(html,/wave7-page\.mjs/);assert.match(html,/role="status"/);
   assert.doesNotMatch(html,/<script[^>]*src="https?:/);
-  assert.match(dir,new RegExp('tools/'+id+'/'));
+  assert.equal(dir.includes('href="../tools/'+id+'/"'),item.directoryHidden!==true,id);
   const mod=await stat(resolve(root,item.module.url));assert.ok(mod.size>500);
  }
 });

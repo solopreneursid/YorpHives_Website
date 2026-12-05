@@ -16,6 +16,6 @@ test('all catalog entries have unique, existing local tool pages and modules', a
     assert.match(item.url, /^tools\/[a-z0-9-]+\/$/);
     await access(resolve(root, item.url, 'index.html'));
     if (item.module) await access(resolve(root, item.module.url));
-    assert.ok(directory.includes(`../${item.url}`));
+    assert.equal(directory.includes(`href="../${item.url}"`),item.directoryHidden!==true,item.url);
   }
 });

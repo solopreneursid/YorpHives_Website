@@ -199,7 +199,11 @@ if(!directory.includes('id="directory-search"')||!directory.includes('id="direct
  !directory.includes('id="directory-saved-only"')||!directory.includes('TOOL_DIRECTORY_START')||
  !directory.includes('TOOL_DIRECTORY_END'))
  fail('The A–Z directory is missing search, saved tools or generated category markers.');
-for(const item of tools)if(!directory.includes('../'+item.url))fail('Missing crawlable directory link: '+item.url);
+for(const item of tools){
+ const linked=directory.includes('href="../'+item.url+'"');
+ if(item.directoryHidden===true&&linked)fail('Unlisted tool leaked into directory: '+item.url);
+ if(item.directoryHidden!==true&&!linked)fail('Missing crawlable directory link: '+item.url);
+}
 if(!headers.includes("connect-src 'self'")||!headers.includes("script-src 'self'")||
  !headers.includes('X-Content-Type-Options: nosniff'))
  fail('Privacy-first security headers are incomplete.');

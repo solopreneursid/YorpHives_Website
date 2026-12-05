@@ -22,7 +22,7 @@ test('Eight new Wave 6 pages and modules are registered without duplicates',asyn
   const html=await readFile(resolve(root,item.url,'index.html'),'utf8');
   assert.match(html,/<h1>/);assert.match(html,/wave6\.css/);
   assert.match(html,/role="status"/);assert.doesNotMatch(html,/<script[^>]*src="https?:/);
-  assert.ok(directory.includes('../tools/'+id+'/'));
+  assert.equal(directory.includes('href="../tools/'+id+'/"'),item.directoryHidden!==true,id);
   await stat(resolve(root,item.module.url));
  }
 });

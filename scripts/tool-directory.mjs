@@ -3,7 +3,7 @@
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function renderToolSections(items){
  const groups=new Map();
- for(const tool of items.filter(x=>x.type==='tool')){
+ for(const tool of items.filter(x=>x.type==='tool'&&x.directoryHidden!==true)){
   const category=String(tool.category||'Other').trim()||'Other';
   if(!groups.has(category))groups.set(category,[]);
   groups.get(category).push(tool);
