@@ -37,7 +37,7 @@ export async function addReplacementDirectory(root,dest){
  for(const row of rows.filter(x=>x.replacement)){
   const path=resolve(dest,row.original.slice(1),'index.html');
   const content=await readFile(path,'utf8');
-  const banner='<aside style="margin:16px auto;padding:16px;max-width:900px;border:1px solid #bbd7cc;background:#edf7f1;color:#17382b;border-radius:10px" aria-label="Replacement preview"><strong>Copied tool preview: '+esc(row.replacement.name)+'</strong> <a style="color:#125f45;text-decoration:underline" href="'+esc(row.replacement.url)+'">Open replacement →</a><p style="margin:5px 0">The original tool below is retained for comparison.</p></aside>';
+  const banner='<aside style="margin:16px auto;padding:16px;max-width:900px;border:1px solid #bbd7cc;background:#edf7f1;color:#17382b;border-radius:10px" aria-label="Replacement preview"><strong>Alternative workspace</strong> <a style="color:#125f45;text-decoration:underline" href="'+esc(row.replacement.url)+'">Open workspace →</a><p style="margin:5px 0">The existing workspace remains available below.</p></aside>';
   if(!/<body\b[^>]*>/i.test(content))throw Error('Missing body: '+row.slug);
   await writeFile(path,content.replace(/<body\b[^>]*>/i,m=>m+banner));
  }
