@@ -42,3 +42,17 @@ html[data-yh-app=bentopdf] .text-gray-200,html[data-yh-app=bentopdf] .text-gray-
 html[data-yh-app=bentopdf] .text-indigo-400,html[data-yh-app=bentopdf] .text-indigo-300{color:#327b4f}
 html[data-yh-app=bentopdf] .bg-indigo-600,html[data-yh-app=bentopdf] .bg-indigo-500{background:#d8f36a;color:#12251d}
 html[data-yh-app=bentopdf] #uploader{padding-top:18px}
+
+/* VERT: map its native theme tokens, retaining its existing light/dark toggle. */
+html[data-yh-app=vert]{--font-body:var(--yh-sans);--font-display:var(--yh-sans);--accent-pink:#d8f36a;--accent-pink-alt:#327b4f;--accent-pink-muted:#285d37;--accent:#d8f36a;--accent-alt:#327b4f;--fg:#17241d;--fg-muted:#46564b;--fg-on-accent:#12251d;--fg-on-badge:#12251d;--fg-accent:#327b4f;--bg:#f5f4ed;--bg-panel:#fffefa;--bg-panel-highlight:#e4eddc;--bg-input:#edf3e8;--bg-badge:#d8f36a;--bg-separator:#cad8c3;--bg-gradient-from:#dfead8;--bg-gradient-to:transparent;--bg-gradient-pink-from:#dfead8;--bg-gradient-pink-to:transparent;--bg-gradient-pink-alt-from:#d8f36a;--bg-gradient-pink-alt-to:#f0f5eb;--bg-gradient-image-from:#f5f4ed80;--bg-gradient-image-to:#f5f4ed;--shadow-panel:0 4px 0 -2px #c1d1bc}
+html[data-yh-app=vert].dark{color-scheme:dark;--fg:#f5f4ed;--fg-muted:#c6d6c2;--fg-accent:#d8f36a;--bg:#12251d;--bg-panel:#20392c;--bg-panel-highlight:#304b3b;--bg-input:#294437;--bg-separator:#47634e;--bg-gradient-from:#294437;--bg-gradient-pink-from:#294437;--bg-gradient-image-from:#12251d80;--bg-gradient-image-to:#12251d;--shadow-panel:0 2px 4px #101b14}
+html[data-yh-app=vert] .yh-vert-brand>div{display:none}
+html[data-yh-app=vert] .yh-vert-label{font-size:13px;font-weight:800;white-space:nowrap;color:#12251d}
+html[data-yh-app=bentopdf] nav[data-simple-nav=true]{display:none}
+html[data-yh-app=bentopdf] #uploader{min-height:auto;padding-bottom:28px}
+html[data-yh-app=bentopdf] #uploader>div{max-width:1120px;margin-inline:auto}
+html[data-yh-app=bentopdf] #uploader .border-dashed{border-color:#9ab697;background:#f0f5eb}
+html[data-yh-app=bentopdf] .text-gray-500{color:#52634f}
+html[data-yh-app=bentopdf] .bg-indigo-600.text-white,html[data-yh-app=bentopdf] .bg-indigo-500.text-white{color:#12251d}
+html[data-yh-app=bentopdf] .hover\\:bg-gray-700:hover{background:#e3edd8}
+@media(max-width:520px){html[data-yh-app=bentopdf] #uploader{padding-inline:10px}}

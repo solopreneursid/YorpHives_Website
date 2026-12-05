@@ -28,5 +28,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 // Framework-rendered headings may mount shortly after DOMContentLoaded. Apply
 // only to exact, known presentation labels; leave the application DOM structure intact.
 function refresh(){document.title=title+' | YorpHives';for(const e of document.querySelectorAll('h1,nav a,nav button,header a,header strong')){if(e.closest('[data-yh-shell],footer,[role="dialog"],[contenteditable]'))continue;for(const n of e.childNodes)if(n.nodeType===3&&(aliases[app]||[]).includes(n.textContent.trim()))n.textContent=title;}}
+function normalizeTitle(){
+ const desired=title+' | YorpHives';
+ if(document.title!==desired)document.title=desired;
+}
+const titleNode=document.querySelector('title');
+if(titleNode)new MutationObserver(normalizeTitle).observe(titleNode,{childList:true,characterData:true,subtree:true});
+normalizeTitle();
+function nativeLabels(){
+ if(app==='bentopdf'){
+  const logo=document.getElementById('nav-logo');
+  const brand=document.querySelector('#nav-brand a');
+  if(logo){logo.hidden=true;logo.style.display='none';}
+  if(brand&&brand.textContent.trim()!=='PDF Studio')brand.textContent='PDF Studio';
+ }
+ if(app==='vert'){
+  for(const a of document.querySelectorAll('a.bg-accent[href="/"]')){
+   if(a.closest('[data-yh-shell]')||!a.querySelector('svg'))continue;
+   a.classList.add('yh-vert-brand');
+   if(!a.querySelector('.yh-vert-label'))a.append(create('span','yh-vert-label','Converter'));
+   a.setAttribute('aria-label','File Converter');
+  }
+ }
+}
+nativeLabels();setTimeout(nativeLabels,700);setTimeout(nativeLabels,1800);
 setTimeout(refresh,700);setTimeout(refresh,1800);
 })();

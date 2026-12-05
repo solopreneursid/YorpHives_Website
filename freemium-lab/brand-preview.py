@@ -21,7 +21,7 @@ def title_for(p):
     if app=="czqr" and p.stem=="reader":return "QR Code Scanner"
     return name
 def protect_hashes():
-    return {str(p.relative_to(site)):hashlib.file_digest(p.open("rb"),"sha256").hexdigest() for p in site.rglob("*") if p.is_file() and (p.suffix in {".wasm",".gz",".bin",".onnx"} or p.name in {"_worker.js","_routes.json","preview-engine-manifest.json"})}
+    return {str(p.relative_to(site)):hashlib.file_digest(p.open("rb"),"sha256").hexdigest() for p in site.rglob("*") if p.is_file() and p.suffix.lower()!=".html" and not p.is_relative_to(shared)}
 before=protect_hashes()
 count=0
 for p in sorted(site.rglob("*.html")):
@@ -48,5 +48,5 @@ for p in sorted(site.rglob("*.html")):
     count+=1
 assert count>0
 assert protect_hashes()==before,"Processing engine changed"
-(site/"yh-ui"/"identity.json").write_text(json.dumps({"schema":1,"app":app,"name":name,"pages":count,"processingAssetsPreserved":True,"previewOnly":True},indent=2))
+(site/"yh-ui"/"identity.json").write_text(json.dumps({"schema":1,"app":app,"name":name,"pages":count,"processingAssetsPreserved":True,"nonHtmlFilesPreserved":True,"previewOnly":True},indent=2))
 print("BRAND ADAPTER READY",app,count,flush=True)
