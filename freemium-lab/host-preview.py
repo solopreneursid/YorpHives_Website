@@ -9,8 +9,8 @@ name = names[branch]
 subprocess.run([sys.executable, str(root / "qualify.py"), name], check=True)
 q = root / "qualification" / name
 report = json.loads((q / "report.json").read_text())
-if report["build"] != "passed" or report["assetsOver25MiB"]:
-    raise SystemExit("Cloudflare static asset limit or build failure: " + json.dumps(report))
+if report["build"] != "passed":
+    raise SystemExit("Upstream build failure: " + json.dumps(report))
 site = root / "hosted-preview"
 if site.exists():
     shutil.rmtree(site)
@@ -36,7 +36,8 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
 """,encoding="utf-8")
 (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n",encoding="utf-8")
-(site / "_routes.json").write_text('{"version":1,"include":["/*"],"exclude":["/*"]}\n',encoding="utf-8")
+from engine_assets import prepare_engines
+prepare_engines(site, report, os.environ.get("CF_PAGES_COMMIT_SHA", ""))
 # Visible source/review link on entry page without altering application engines.
 index = site / "index.html"
 text = index.read_text(encoding="utf-8")
