@@ -19,7 +19,7 @@ test('new tools are independently registered and have local entry pages',async()
   const html=await readFile(resolve(root,'tools',id,'index.html'),'utf8');
   assert.match(html,/<h1>/);assert.match(html,/wave2-page\.mjs/);
   assert.match(html,/id="wave2-form"/);assert.doesNotMatch(html,/src="https?:/);
-  assert.ok(directory.includes('../tools/'+id+'/'));
+  assert.equal(directory.includes('href="../tools/'+id+'/"'),item.directoryHidden!==true,id);
  }
 });
 test('CSV cleaner preserves quoted newlines while cleaning duplicate rows',async()=>{

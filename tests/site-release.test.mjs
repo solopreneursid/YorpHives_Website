@@ -64,7 +64,7 @@ test('A–Z source and built directory are fully crawlable and category-based',a
    read('tools/index.html'),
    read('tools/directory-next.css')
  ]);
- const items=JSON.parse(await read('catalog.json')).items.filter(x=>x.type==='tool'&&x.published!==false&&x.visibility!=='private');
+ const items=JSON.parse(await read('catalog.json')).items.filter(x=>x.type==='tool'&&x.published!==false&&x.visibility!=='private'&&x.directoryHidden!==true);
  assert.match(source,/<!-- TOOL_DIRECTORY_START -->/);
  assert.match(source,/<!-- TOOL_DIRECTORY_END -->/);
  assert.equal((html.match(/<details class="directory-section">/g)||[]).length,new Set(items.map(x=>x.category||'Other')).size);
@@ -75,7 +75,7 @@ test('A–Z source and built directory are fully crawlable and category-based',a
 });
 test('directory categories and tool counts are derived from public catalog on every build',async()=>{
  const catalog=JSON.parse(await read('catalog.json'));
- const items=catalog.items.filter(x=>x.type==='tool'&&x.published!==false&&x.visibility!=='private');
+ const items=catalog.items.filter(x=>x.type==='tool'&&x.published!==false&&x.visibility!=='private'&&x.directoryHidden!==true);
  const html=await read('tools/index.html',resolve(root,'dist'));
  const headings=[...html.matchAll(/<details class="directory-section"><summary><span>([^<]+)<\/span><small>(\d+) tools?<\/small>/g)];
  const categories=[...new Set(items.map(x=>x.category||'Other'))].sort((a,b)=>a.localeCompare(b));
