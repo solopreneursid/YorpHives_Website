@@ -1,0 +1,165 @@
+[
+  {
+    "id": "invoice",
+    "name": "Invoice PDF Solo",
+    "origin": "https://review-extra-invoice.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "invoice",
+      "repository": "aamirtechs/invoice-pdf-solo",
+      "sha": "e6e82c38a62e97bad6ea881683884946ca82cfd2",
+      "license": "MIT"
+    },
+    "routes": {
+      "invoice-generator": "/",
+      "quotation-generator": "/"
+    }
+  },
+  {
+    "id": "czqr",
+    "name": "czQR",
+    "origin": "https://review-extra-czqr.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "czqr",
+      "repository": "cyberzilla/czQR",
+      "sha": "5ad0a1ab83c3b7a4447849ec78f96119752c65ec",
+      "license": "MIT"
+    },
+    "routes": {
+      "qr-code-generator": "/",
+      "qr-code-scanner": "/reader.html",
+      "barcode-generator": "/"
+    }
+  },
+  {
+    "id": "checksum",
+    "name": "File Integrity Checker",
+    "origin": "https://review-extra-checksum.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "checksum",
+      "repository": "tongyi24/file-integrity-checker",
+      "sha": "5103d313fb87d338c0d3c4ed06860876545daef3",
+      "license": "MIT"
+    },
+    "routes": {
+      "file-sha256": "/"
+    }
+  },
+  {
+    "id": "data-cleaner",
+    "name": "Data Cleaner",
+    "origin": "https://review-extra-data-cleaner.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "data-cleaner",
+      "repository": "GhravenLabs/Data-Cleaner-Tool",
+      "sha": "4d09d48fa444efd98ccbded886c22844f50c7360",
+      "license": "MIT"
+    },
+    "routes": {
+      "csv-cleaner": "/"
+    }
+  },
+  {
+    "id": "unzipify",
+    "name": "Unzipify",
+    "origin": "https://review-extra-unzipify.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "unzipify",
+      "repository": "dinoosauro/Unzipify",
+      "sha": "d01bfeaa638a80b02bff2eb6d225fd3a5c0f9116",
+      "license": "MIT"
+    },
+    "routes": {
+      "zip-file-creator": "/",
+      "zip-contents-viewer": "/",
+      "zip-extractor": "/"
+    }
+  },
+  {
+    "id": "certificate",
+    "name": "Certificate Generator",
+    "origin": "https://review-extra-certificate.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "certificate",
+      "repository": "jere-mie/Certificate-Generator",
+      "sha": "bde1b5cbdbe0088f65ce3710cbab6db75375bb94",
+      "license": "MIT"
+    },
+    "routes": {
+      "certificate-generator": "/"
+    }
+  },
+  {
+    "id": "renamer",
+    "name": "Batch File Renamer",
+    "origin": "https://review-extra-renamer.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "renamer",
+      "repository": "BerndHagen/Batch-File-Renamer",
+      "sha": "bdda7f95c45185d10f0f25432da2cf2afc8f0714",
+      "license": "MIT"
+    },
+    "routes": {
+      "batch-file-renamer": "/"
+    }
+  },
+  {
+    "id": "omnitools",
+    "name": "OmniTools",
+    "origin": "https://review-extra-omnitools.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "omnitools",
+      "repository": "iib0011/omni-tools",
+      "sha": "9244e02923d99cde143ddd5b8d761d9ed0997da4",
+      "license": "MIT"
+    },
+    "routes": {}
+  },
+  {
+    "id": "it-tools",
+    "name": "IT-Tools",
+    "origin": "https://review-extra-it-tools.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "it-tools",
+      "repository": "CorentinTh/it-tools",
+      "sha": "d505845f918e946ec300af7b36efc107e2f66e9e",
+      "license": "GPL-3.0"
+    },
+    "routes": {
+      "json-formatter": "/json-prettify",
+      "regex-tester": "/regex-tester"
+    }
+  },
+  {
+    "id": "doc-scanner",
+    "name": "Doc Scanner",
+    "origin": "https://review-extra-doc-scanner.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "doc-scanner",
+      "repository": "quannqit/doc-scanner",
+      "sha": "ab0ae0547fdbc4e923a5123883059b3291e0a296",
+      "license": "MIT"
+    },
+    "routes": {
+      "document-scanner": "/"
+    }
+  },
+  {
+    "id": "cloakimg",
+    "name": "CloakIMG",
+    "origin": "https://review-extra-cloakimg.yorphives-freemium-review.pages.dev",
+    "source": {
+      "id": "cloakimg",
+      "repository": "cloakyard/cloakimg",
+      "sha": "59cd7ff7ea7eeed531467e9cf590e715e509e949",
+      "license": "MIT"
+    },
+    "routes": {
+      "image-cropper": "/",
+      "image-rotate-flip": "/",
+      "image-watermark": "/",
+      "image-metadata-cleaner": "/",
+      "passport-photo-maker": "/",
+      "image-privacy-redactor": "/"
+    }
+  }
+]
