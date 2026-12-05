@@ -126,7 +126,7 @@ async function firstPartyActivity(){
     ' tracked Free Tools pageviews and zero browser-reported completions. Inspect an actual success flow before assuming zero usage.':
    '- Completion-measurement assessment: insufficient tool-specific evidence to flag a problem. Missing events do not prove zero usage.';
   return ['## First-party usage snapshot',
-   '- Sitewide browser-reported pageviews (7 days): '+c.recent7dPageViews+' (previous 7 days: '+c.previous7dPageViews+')',
+   '- Consented browser-reported pageviews on tracked main-site routes (7 days): '+c.recent7dPageViews+' (previous 7 days: '+c.previous7dPageViews+')',
    '- Browser-reported tool completions (7 days): '+c.recent7dCompletedActions+' (previous 7 days: '+c.previous7dCompletedActions+')',
    '- Tool-level completion rankings: '+(Array.isArray(x.ranked)?x.ranked.filter(t=>String(t.url||'').startsWith('tools/')).length:0)+' reported entries',
    '- Free Tools with tracked pageviews (7 days): '+(Array.isArray(x.toolPageViews)&&x.toolPageViews.length?
@@ -136,7 +136,8 @@ async function firstPartyActivity(){
       'Not yet observed individually; historical views cannot be assigned to tools.'),
    '- Verified unique visitors: not connected. Ad impressions: not connected. AdSense earnings: not connected.',
    '- Evidence: https://yorphives.com/api/insights/growth · Updated '+String(x.generatedAt).slice(0,25),
-   '- Scope: pageviews are **sitewide**, not Free Tools-only; actions are anonymous browser events, not verified humans.',
+   '- Scope: events require an explicit analytics choice and are limited to tracked homepage routes and individual tool pages. This is **not** a sitewide total or a count of unique people.',
+   '- Cloudflare edge traffic can include monitoring, scripted tests and other bots. Do not use unfiltered Cloudflare Visits or Pageviews as verified human demand.',
    qualityNote,
    ''].join('\n');
  }catch{return ['## First-party usage snapshot',
