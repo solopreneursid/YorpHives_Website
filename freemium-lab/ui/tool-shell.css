@@ -118,3 +118,27 @@ html[data-yh-app=squoosh] .yh-compressor-title{display:block;max-width:100%;font
  html[data-yh-app=checksum] #tabbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;align-items:stretch;max-width:100%;box-sizing:border-box}
  html[data-yh-app=checksum] #tabbar .tab{flex:1 1 100px;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:12px 8px;min-height:44px}
 }
+
+/* Checksum: keep each active panel within the viewport, including verification options. */
+@media(max-width:600px){
+ html[data-yh-app=checksum] #panels,
+ html[data-yh-app=checksum] #panels .panel,
+ html[data-yh-app=checksum] #panels .card{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ html[data-yh-app=checksum] #panels .card{padding:16px}
+ html[data-yh-app=checksum] #panels .field{display:flex;flex-wrap:wrap;min-width:0;max-width:100%;gap:8px}
+ html[data-yh-app=checksum] #panels .field>label{flex:0 1 100%;width:100%!important;max-width:100%;min-width:0;overflow-wrap:anywhere}
+ html[data-yh-app=checksum] #panels .field>label:empty{display:none}
+ html[data-yh-app=checksum] #panels .field>label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:8px}
+ html[data-yh-app=checksum] #panels .field>label>span{min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere}
+ html[data-yh-app=checksum] #panels .field>label>input[type=checkbox]{flex:0 0 auto;margin-top:3px}
+ html[data-yh-app=checksum] #panels .field>.path-display,
+ html[data-yh-app=checksum] #panels .field>input:not([type=checkbox]){flex:1 1 100%;width:100%;min-width:0!important;max-width:100%;box-sizing:border-box}
+ html[data-yh-app=checksum] #panels .card>.btn-row,
+ html[data-yh-app=checksum] #panels .card>.filter-bar{max-width:100%;min-width:0;flex-wrap:wrap}
+ html[data-yh-app=checksum] #panels .btn{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ html[data-yh-app=checksum] #panels .results-wrap,
+ html[data-yh-app=checksum] #panels .tree-wrap{max-width:100%;min-width:0;overflow-x:auto}
+ html[data-yh-app=checksum] #panels td,
+ html[data-yh-app=checksum] #panels .hint{overflow-wrap:anywhere}
+ html[data-yh-app=checksum] #panels .card>div:has(>#cmp-view-toggle){flex-wrap:wrap;gap:8px}
+}

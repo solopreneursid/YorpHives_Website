@@ -10,7 +10,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  try{
  browser=await chromium.launch({headless:true});
  const paths=name==='toolkit'?['/tools/file-converter/','/tools/text-toolkit/','/neonsig/']:name==='bentopdf'?['/','/merge-pdf.html','/extract-pages.html','/compress-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
- for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+ for(const viewport of (name==='checksum'?[{width:1440,height:900},{width:390,height:844},{width:320,height:800}]:[{width:1440,height:900},{width:390,height:844}])){
  const page=await browser.newPage({viewport,serviceWorkers:'block'});const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));await page.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
  for(const p of paths){const response=await page.goto(origin+p,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response?.ok(),p);await page.locator('[data-yh-shell]').waitFor({state:'visible',timeout:20000});assert.equal(await page.locator('[data-yh-shell]').count(),1);assert.ok(await page.locator('[data-yh-shell] img').evaluate(e=>e.complete&&e.naturalWidth>0));await page.waitForFunction(()=>document.title.endsWith(' | YorpHives'),{},{timeout:5000});assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Free Tools'}).getAttribute('href'),'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/tools/');await page.waitForTimeout(1800);
@@ -33,8 +33,11 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
    const box=await tab.boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=viewport.width+1,'Checksum tab outside viewport');
    await tab.click();assert.ok((await tab.getAttribute('class')).split(/\s+/).includes('active'));
    assert.equal(await page.locator('.panel.active').count(),1);
+   const layout=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#panels .panel.active *,#tabbar *, .header *')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().right>innerWidth+3).slice(0,20).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className),right:Math.round(e.getBoundingClientRect().right),text:e.innerText?.slice(0,80)}))}));
+   const tabName=await tab.getAttribute('data-id');
+   console.log('CHECKSUM PANEL LAYOUT',viewport.width,tabName,JSON.stringify(layout));
+   assert.ok(layout.scrollWidth<=layout.width+3,'Checksum panel '+tabName+' overflows at '+viewport.width+': '+JSON.stringify(layout));
   }
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Checksum page overflows');
  }
  assert.ok(await page.evaluate(()=>document.body.innerText.length>60));console.log('BRANDED STARTUP PASSED',name,p,viewport.width);}
  assert.deepEqual(errors,[]);await page.close();}

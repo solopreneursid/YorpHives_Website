@@ -41,6 +41,6 @@ for p in site.rglob("*.html"):
     count+=1
 assert count>0
 assert digest()==before,"Existing scripts or non-HTML assets changed"
-identity.update(schema=3,uiRevision="audit-remediation-2",legalPage="/yh-ui/legal.html",presentationOnly=True,htmlScriptsPreserved=True)
+identity.update(schema=3,uiRevision="audit-remediation-3",legalPage="/yh-ui/legal.html",presentationOnly=True,htmlScriptsPreserved=True)
 (ui/"identity.json").write_text(json.dumps(identity,indent=2))
 print("UI POLISH READY",app,count,"pages; existing scripts and non-HTML assets verified",flush=True)
