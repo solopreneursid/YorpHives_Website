@@ -40,6 +40,10 @@ try:
             # Keep original application and license for internal testing.
             report["dependencyAudit"] = "vendored libraries require manual license and vulnerability inventory"
         elif name == "vert":
+            env.update({"PUB_HOSTNAME": "localhost:8765", "PUB_PLAUSIBLE_URL": "",
+                        "PUB_ENV": "development", "PUB_VERTD_URL": "https://disabled.invalid",
+                        "PUB_DISABLE_ALL_EXTERNAL_REQUESTS": "true", "PUB_DISABLE_FAILURE_BLOCKS": "true",
+                        "PUB_DONATION_URL": "https://disabled.invalid", "PUB_STRIPE_KEY": ""})
             run(["npm", "exec", "--yes", "--package=bun@1.3.5", "--", "bun", "install", "--frozen-lockfile"], src, env=env)
             run(["npm", "exec", "--yes", "--package=bun@1.3.5", "--", "bun", "run", "build"], src, env=env)
             output = src / "build"
@@ -54,7 +58,7 @@ try:
                             "VITE_FOOTER_TEXT": "YorpHives evaluation • Based on BentoPDF",
                             "SITE_URL": "https://preview.invalid", "ALLOW_INDEXING": "false"})
             run(["npm", "run", "build"], src, env=env)
-            output = src / ("dist" if name == "bentopdf" else ".tmp/build/static")
+            output = src / ("dist" if name == "bentopdf" else "build")
         if not (output / "index.html").is_file():
             raise RuntimeError("Build produced no index.html: " + str(output))
         shutil.copytree(output, dest / "site", ignore=shutil.ignore_patterns("*.php", ".git", "api") if name == "24picture" else None)

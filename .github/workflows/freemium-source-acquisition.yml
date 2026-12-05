@@ -2,7 +2,7 @@ name: Freemium upstream source acquisition
 on:
   push:
     branches: [lab/freemium-upstream-clones-20261205]
-    paths: ['freemium-lab/**', '.github/workflows/freemium-source-acquisition.yml']
+    paths: ['freemium-lab/acquire.py', 'freemium-lab/upstreams.json', '.github/workflows/freemium-source-acquisition.yml']
   workflow_dispatch:
 permissions:
   contents: read
