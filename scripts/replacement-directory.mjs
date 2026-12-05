@@ -13,7 +13,7 @@ export async function addReplacementDirectory(root,dest){
  // not a claim of equivalent functionality or a production approval.
  for(const c of availability.filter(x=>x.available)){
   for(const [slug,path] of Object.entries(c.routes)){
-   if(known.has(slug)&&c.routesReady[path]){
+   if(known.has(slug)&&c.routesReady[path]&&!(config.replacements[slug]?.name==='24Picture')){
     config.replacements[slug]={name:c.name,url:new URL(path,c.origin).href};
     config.notes[slug]='Hosted preview verified; compare output with the original before replacing permanently.';
    }
@@ -48,5 +48,7 @@ export async function addReplacementDirectory(root,dest){
   if(!content.includes(anchor))throw Error('Missing replacement directory anchor: '+p);
   await writeFile(path,content.replace(anchor,p==='freemium-preview/index.html'?anchor+link:link+anchor));
  }
+ const {addStudioDirectory}=await import('./studio-directory.mjs');
+ await addStudioDirectory(root,dest,rows);
  console.log('PREVIEW REPLACEMENTS:',count,'copied entry points;',rows.length-count,'existing retained');
 }

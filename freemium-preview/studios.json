@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "groups": [
+    {
+      "id": "pdf",
+      "title": "PDF Studio",
+      "description": "Work with documents, pages and scanned files.",
+      "icon": "PDF",
+      "cards": [
+        {
+          "id": "merge-pdf",
+          "title": "Merge PDF",
+          "description": "Combine multiple PDF files.",
+          "operations": [
+            "pdf-merge"
+          ]
+        },
+        {
+          "id": "organize-pdf",
+          "title": "Organize PDF",
+          "description": "Extract, delete, rotate, count or reorder pages.",
+          "operations": [
+            "pdf-extract-pages",
+            "pdf-remove-pages",
+            "pdf-rotate-pages",
+            "pdf-page-counter",
+            "pdf-rearrange-pages"
+          ]
+        },
+        {
+          "id": "compress-pdf",
+          "title": "Compress PDF",
+          "description": "Reduce PDF file size.",
+          "operations": [
+            "pdf-compressor"
+          ]
+        },
+        {
+          "id": "convert-pdf",
+          "title": "Convert PDF",
+          "description": "Convert documents, images and text.",
+          "operations": [
+            "pdf-to-images",
+            "images-to-pdf",
+            "pdf-to-text"
+          ]
+        },
+        {
+          "id": "annotate-sign",
+          "title": "Annotate & sign PDF",
+          "description": "Add watermarks, page numbers or signatures.",
+          "operations": [
+            "pdf-watermark",
+            "pdf-page-numbers",
+            "pdf-visual-signature"
+          ]
+        },
+        {
+          "id": "pdf-forms",
+          "title": "PDF forms",
+          "description": "Fill and flatten PDF forms.",
+          "operations": [
+            "pdf-form-filler",
+            "pdf-flatten"
+          ]
+        },
+        {
+          "id": "scan-ocr",
+          "title": "Scan & OCR",
+          "description": "Scan photos and make scanned PDFs searchable.",
+          "operations": [
+            "document-scanner",
+            "scanned-pdf-to-searchable-pdf"
+          ]
+        },
+        {
+          "id": "redact-pdf",
+          "title": "Redact PDF",
+          "description": "Remove sensitive content from documents.",
+          "operations": [
+            "pdf-redaction"
+          ]
+        },
+        {
+          "id": "compare-pdf",
+          "title": "Compare PDF",
+          "description": "Identify differences between documents.",
+          "operations": [
+            "pdf-compare"
+          ]
+        },
+        {
+          "id": "pdf-info",
+          "title": "PDF information",
+          "description": "Inspect and clean PDF metadata.",
+          "operations": [
+            "pdf-metadata-cleaner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "images",
+      "title": "Image Studio",
+      "description": "Prepare images for work, web and documents.",
+      "icon": "IMG",
+      "cards": [
+        {
+          "id": "compress-resize",
+          "title": "Compress & resize",
+          "description": "Resize, compress or target a specific file size.",
+          "operations": [
+            "image-resizer",
+            "image-size-target"
+          ]
+        },
+        {
+          "id": "crop-rotate",
+          "title": "Crop, rotate & flip",
+          "description": "Adjust image shape and orientation.",
+          "operations": [
+            "image-cropper",
+            "image-rotate-flip"
+          ]
+        },
+        {
+          "id": "watermark-image",
+          "title": "Watermark image",
+          "description": "Add text to photos and graphics.",
+          "operations": [
+            "image-watermark"
+          ]
+        },
+        {
+          "id": "image-privacy",
+          "title": "Image privacy",
+          "description": "Remove metadata or obscure private details.",
+          "operations": [
+            "image-metadata-cleaner",
+            "image-privacy-redactor"
+          ]
+        },
+        {
+          "id": "passport-photo",
+          "title": "Passport photo maker",
+          "description": "Prepare photos to required dimensions.",
+          "operations": [
+            "passport-photo-maker"
+          ]
+        },
+        {
+          "id": "image-converter",
+          "title": "Image converter",
+          "description": "Convert SVG, HEIC and batches of images.",
+          "operations": [
+            "svg-to-png",
+            "heic-to-jpg",
+            "batch-image-converter"
+          ]
+        },
+        {
+          "id": "image-text",
+          "title": "Image to text",
+          "description": "Extract text using OCR.",
+          "operations": [
+            "image-ocr"
+          ]
+        },
+        {
+          "id": "background-remover",
+          "title": "Background remover",
+          "description": "Remove image backgrounds.",
+          "operations": [
+            "ai-background-remover"
+          ]
+        },
+        {
+          "id": "publishing-pack",
+          "title": "Image publishing pack",
+          "description": "Prepare a coordinated set of images.",
+          "operations": [
+            "image-publishing-pack"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Spreadsheet & Data Studio",
+      "description": "Convert, clean and combine structured data.",
+      "icon": "CSV",
+      "cards": [
+        {
+          "id": "data-converter",
+          "title": "Data converter",
+          "description": "Convert between CSV, Excel and JSON.",
+          "operations": [
+            "json-to-csv",
+            "csv-to-json",
+            "csv-file-to-xlsx",
+            "xlsx-file-to-csv",
+            "xlsx-file-to-json"
+          ]
+        },
+        {
+          "id": "data-cleaner",
+          "title": "Data cleaner",
+          "description": "Clean CSV data and extract columns.",
+          "operations": [
+            "csv-cleaner",
+            "csv-column-extractor"
+          ]
+        },
+        {
+          "id": "spreadsheet-merger",
+          "title": "Spreadsheet merger",
+          "description": "Combine Excel and CSV files.",
+          "operations": [
+            "spreadsheet-merger"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "title": "File Studio",
+      "description": "Manage files and archives with less manual work.",
+      "icon": "ZIP",
+      "cards": [
+        {
+          "id": "archive-manager",
+          "title": "Archive manager",
+          "description": "Create, inspect and extract ZIP archives.",
+          "operations": [
+            "zip-file-creator",
+            "zip-contents-viewer",
+            "zip-extractor"
+          ]
+        },
+        {
+          "id": "file-inspector",
+          "title": "File inspector",
+          "description": "Identify file types and verify checksums.",
+          "operations": [
+            "file-format-inspector",
+            "file-sha256"
+          ]
+        },
+        {
+          "id": "batch-rename",
+          "title": "Batch file renamer",
+          "description": "Rename multiple files at once.",
+          "operations": [
+            "batch-file-renamer"
+          ]
+        },
+        {
+          "id": "duplicate-files",
+          "title": "Duplicate file finder",
+          "description": "Find duplicate files.",
+          "operations": [
+            "duplicate-file-finder"
+          ]
+        },
+        {
+          "id": "batch-replace",
+          "title": "Batch text replacement",
+          "description": "Find and replace text across files.",
+          "operations": [
+            "batch-find-replace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "title": "Business Studio",
+      "description": "Create professional documents.",
+      "icon": "DOC",
+      "cards": [
+        {
+          "id": "invoice-quotation",
+          "title": "Invoice & quotation maker",
+          "description": "Prepare invoices and quotations.",
+          "operations": [
+            "invoice-generator",
+            "quotation-generator"
+          ]
+        },
+        {
+          "id": "certificate-maker",
+          "title": "Certificate maker",
+          "description": "Create certificates.",
+          "operations": [
+            "certificate-generator"
+          ]
+        },
+        {
+          "id": "proposal-maker",
+          "title": "Business proposal maker",
+          "description": "Prepare business proposals.",
+          "operations": [
+            "business-proposal-generator"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "title": "Text & Developer Studio",
+      "description": "Edit text and work with structured code.",
+      "icon": "{ }",
+      "cards": [
+        {
+          "id": "text-toolkit",
+          "title": "Text editor toolkit",
+          "description": "Count, change case, replace and compare text.",
+          "operations": [
+            "word-counter",
+            "case-converter",
+            "text-find-replace",
+            "text-diff"
+          ]
+        },
+        {
+          "id": "json-toolkit",
+          "title": "JSON toolkit",
+          "description": "Format and validate JSON.",
+          "operations": [
+            "json-formatter"
+          ]
+        },
+        {
+          "id": "regex",
+          "title": "Regex tester",
+          "description": "Test regular expressions.",
+          "operations": [
+            "regex-tester"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "codes",
+      "title": "QR & Barcode Studio",
+      "description": "Generate or read machine-readable codes.",
+      "icon": "QR",
+      "cards": [
+        {
+          "id": "qr-barcode",
+          "title": "QR & barcode toolkit",
+          "description": "Create QR codes and barcodes, or scan QR images.",
+          "operations": [
+            "qr-code-generator",
+            "qr-code-scanner",
+            "barcode-generator"
+          ]
+        }
+      ]
+    }
+  ]
+}
