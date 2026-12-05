@@ -153,6 +153,15 @@ function polish(){
   for(const a of document.querySelectorAll('a[href="https://github.com/VERT-sh/VERT"],a[href^="https://discord.gg/"]'))a.hidden=true;
  }
 
+ if(app==='squoosh'){
+  // The pinned upstream renders its wordmark as an embedded image, including after hydration.
+  for(const img of document.querySelectorAll('h1 img._logo_vzxu7_36[alt="Squoosh"]')){
+   img.hidden=true;
+   const heading=img.closest('h1');
+   if(heading&&!heading.querySelector('.yh-compressor-title'))heading.append(create('span','yh-compressor-title','Advanced Image Compressor'));
+  }
+ }
+
  // Keep a single compact legal entry. Upstream copyright and original review
  // pages remain available from it; retain application language/settings controls.
  for(const a of document.querySelectorAll('aside > a[href="/review.html"]'))if(/^(Preview|Review)\s*·\s*source/i.test(a.textContent.trim()))a.parentElement.hidden=true;

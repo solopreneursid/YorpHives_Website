@@ -21,6 +21,21 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Source & licenses'}).count(),0);
  if(name==='bentopdf'){assert.equal(await page.locator('#footer-logo:visible,#footer-brand:visible,#footer-copyright:visible').count(),0);}
  if(name==='vert'){assert.equal(await page.locator('h2').filter({hasText:/VERT supports/i}).count(),0);assert.equal(await page.locator('footer:visible').filter({hasText:/©.*VERT/}).count(),0);}
+ if(name==='squoosh'){
+  assert.equal(await page.locator('img[alt="Squoosh"]:visible').count(),0);
+  assert.equal(await page.locator('.yh-compressor-title:visible').count(),1);
+  assert.equal(await page.locator('.yh-compressor-title').innerText(),'Advanced Image Compressor');
+ }
+ if(name==='checksum'){
+  const tabs=page.locator('#tabbar .tab');
+  assert.equal(await tabs.count(),5);
+  for(const tab of await tabs.all()){
+   const box=await tab.boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=viewport.width+1,'Checksum tab outside viewport');
+   await tab.click();assert.ok((await tab.getAttribute('class')).split(/\s+/).includes('active'));
+   assert.equal(await page.locator('.panel.active').count(),1);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Checksum page overflows');
+ }
  assert.ok(await page.evaluate(()=>document.body.innerText.length>60));console.log('BRANDED STARTUP PASSED',name,p,viewport.width);}
  assert.deepEqual(errors,[]);await page.close();}
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

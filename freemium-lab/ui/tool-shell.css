@@ -109,3 +109,12 @@ html[data-yh-app] .yh-tool-header[hidden],html[data-yh-app] img[hidden],html[dat
  html[data-yh-app=czqr] .qrf{box-sizing:border-box;max-width:100%;padding:12px}
  html[data-yh-app=czqr] .qrf canvas,html[data-yh-app=czqr] .qrf svg,html[data-yh-app=czqr] .qrf img{max-width:100%;height:auto}
 }
+
+/* Replace the upstream wordmark with a concise, accessible tool heading. */
+html[data-yh-app=squoosh] h1 img._logo_vzxu7_36[hidden]{display:none!important}
+html[data-yh-app=squoosh] .yh-compressor-title{display:block;max-width:100%;font:800 clamp(24px,4vw,40px)/1.12 var(--yh-sans);letter-spacing:-.045em;color:#17241d;text-align:center;padding:0 16px}
+/* Keep all checksum tabs visible and selectable, without clipping or horizontal scrolling. */
+@media(max-width:600px){
+ html[data-yh-app=checksum] #tabbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;align-items:stretch;max-width:100%;box-sizing:border-box}
+ html[data-yh-app=checksum] #tabbar .tab{flex:1 1 100px;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:12px 8px;min-height:44px}
+}
