@@ -9,14 +9,19 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  let browser;
  try{
  browser=await chromium.launch({headless:true});
- const paths=name==='toolkit'?['/tools/file-converter/','/tools/text-toolkit/','/neonsig/']:name==='bentopdf'?['/','/merge-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
+ const paths=name==='toolkit'?['/tools/file-converter/','/tools/text-toolkit/','/neonsig/']:name==='bentopdf'?['/','/merge-pdf.html','/extract-pages.html','/compress-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
  const page=await browser.newPage({viewport,serviceWorkers:'block'});const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));await page.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
  for(const p of paths){const response=await page.goto(origin+p,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response?.ok(),p);await page.locator('[data-yh-shell]').waitFor({state:'visible',timeout:20000});assert.equal(await page.locator('[data-yh-shell]').count(),1);assert.ok(await page.locator('[data-yh-shell] img').evaluate(e=>e.complete&&e.naturalWidth>0));await page.waitForFunction(()=>document.title.endsWith(' | YorpHives'),{},{timeout:5000});assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Free Tools'}).getAttribute('href'),'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/tools/');await page.waitForTimeout(1800);
  if(name==='doc-scanner'){assert.equal(await page.locator('#root > h1').innerText(),'Document Scanner');assert.ok(await page.locator('#root > p > button.primary').isVisible());}
  if(name==='czqr'){assert.ok(!/czqr/i.test(await page.locator('.hdr .badge').innerText()));assert.equal(await page.locator('.footer').evaluate(e=>getComputedStyle(e).position),'static');assert.ok(!await page.locator('.gh-fab').isVisible());}
- assert.ok((await page.title()).endsWith(' | YorpHives'));assert.ok(await page.evaluate(()=>document.body.innerText.length>60));console.log('BRANDED STARTUP PASSED',name,p,viewport.width);}
+ assert.ok((await page.title()).endsWith(' | YorpHives'));
+ assert.equal(await page.locator('.yh-legal-footer').count(),1);
+ assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Source & licenses'}).count(),0);
+ if(name==='bentopdf'){assert.equal(await page.locator('#footer-logo:visible,#footer-brand:visible,#footer-copyright:visible').count(),0);}
+ if(name==='vert'){assert.equal(await page.locator('h2').filter({hasText:/VERT supports/i}).count(),0);assert.equal(await page.locator('footer:visible').filter({hasText:/©.*VERT/}).count(),0);}
+ assert.ok(await page.evaluate(()=>document.body.innerText.length>60));console.log('BRANDED STARTUP PASSED',name,p,viewport.width);}
  assert.deepEqual(errors,[]);await page.close();}
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

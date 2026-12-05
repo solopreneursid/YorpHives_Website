@@ -226,3 +226,116 @@ jobs:
         run: |
           curl -fsS --retry 3 --max-time 30 "https://${{ matrix.branch }}.yorphives-freemium-review.pages.dev/yh-ui/identity.json" -o "$RUNNER_TEMP/identity.json"
           python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["app"]==sys.argv[2] and m["processingAssetsPreserved"] and m["schema"]==3; print("HOSTED BRAND VERIFIED",m["name"])' "$RUNNER_TEMP/identity.json" '${{ matrix.app }}'
+
+  compile-directory:
+    needs: [publish-brand]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7b745e737a0d4ae9045c20edac114d91f908bf58
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned website dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and test latest website preview source
+        env:
+          CF_PAGES: '1'
+          CF_PAGES_BRANCH: preview/borrowed-tool-integration-20261205
+          YORPHIVES_SOURCE_SHA: 7b745e737a0d4ae9045c20edac114d91f908bf58
+        run: |
+          node scripts/build-site.mjs --target=preview
+          node --test --test-reporter=dot tests/*.test.mjs
+          node scripts/release-check.mjs dist
+      - name: Verify responsive studio navigation in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/studio-qa" --no-save --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/studio-qa/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/studio-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/freemium-preview/studio-manifest.json >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/studio-qa/node_modules" node scripts/studio-directory-qa.cjs
+      - name: Package exact verified website output
+        run: |
+          mkdir -p "$RUNNER_TEMP/website-bundle"
+          tar -czf "$RUNNER_TEMP/website-bundle/website.tar.gz" -C dist .
+          (cd "$RUNNER_TEMP/website-bundle" && sha256sum website.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-website-directory
+          path: ${{ runner.temp }}/website-bundle/
+          if-no-files-found: error
+          retention-days: 7
+  publish-directory:
+    needs: [compile-directory, credential]
+    if: ${{ !cancelled() && needs.compile-directory.result == 'success' && needs.credential.result == 'success' && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: yorphives-free-tools-preview
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7b745e737a0d4ae9045c20edac114d91f908bf58
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: preview-website-directory
+          path: ${{ runner.temp }}/website-bundle
+      - name: Validate and unpack verified website output
+        run: |
+          (cd "$RUNNER_TEMP/website-bundle" && sha256sum -c SHA256SUMS)
+          mkdir dist
+          python3 - <<'PY'
+          import os,tarfile
+          with tarfile.open(os.environ["RUNNER_TEMP"]+"/website-bundle/website.tar.gz") as t:
+              t.extractall("dist",filter="data")
+          PY
+      - name: Install pinned uploader without deployment credentials
+        run: npm install --prefix "$RUNNER_TEMP/uploader" --no-save --no-audit --no-fund wrangler@4.68.0
+      - name: Deploy only the isolated website preview (includes existing Pages Functions)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          "$RUNNER_TEMP/uploader/node_modules/.bin/wrangler" pages deploy dist --project-name=yorphives-v1-review --branch=preview/borrowed-tool-integration-20261205 --commit-hash=7b745e737a0d4ae9045c20edac114d91f908bf58
+      - name: Verify preview directory is reachable
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --max-time 30 'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/freemium-preview/replacements.html' -o "$RUNNER_TEMP/directory.html"
+          grep -q 'data-yh-studios' "$RUNNER_TEMP/directory.html"
+          curl -fsS 'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/freemium-preview/studio-manifest.json' -o "$RUNNER_TEMP/manifest.json"
+          python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["cardCount"]==34 and m["operationCount"]==63; print("HOSTED STUDIO MANIFEST VERIFIED",m["copiedOperations"])' "$RUNNER_TEMP/manifest.json"
+
+  audit-all-tools:
+    needs: [publish-brand, publish-directory]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/lab/freemium-upstream-clones-20261205' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install browser audit tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/audit" --no-save --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/audit/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Audit every current and fallback tool route
+        run: NODE_PATH="$RUNNER_TEMP/audit/node_modules" node freemium-lab/hosted-ui-audit.cjs "$RUNNER_TEMP/ui-audit"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: comprehensive-tool-ui-audit
+          path: ${{ runner.temp }}/ui-audit/
+          if-no-files-found: error
+          retention-days: 14
