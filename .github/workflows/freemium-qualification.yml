@@ -1,0 +1,53 @@
+name: Freemium upstream qualification
+on:
+  push:
+    branches: [lab/freemium-upstream-clones-20261205]
+    paths: ['freemium-lab/qualify.py', 'freemium-lab/image-smoke.cjs', '.github/workflows/freemium-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: freemium-qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        upstream: [24picture, bentopdf, squoosh, vert]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and inventory exact upstream
+        run: python3 freemium-lab/qualify.py "${{ matrix.upstream }}"
+      - name: Exercise image compression with synthetic data
+        if: matrix.upstream == '24picture'
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser-qa"
+          cp freemium-lab/image-smoke.cjs "$RUNNER_TEMP/browser-qa/"
+          cd "$RUNNER_TEMP/browser-qa"
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node image-smoke.cjs "$GITHUB_WORKSPACE/freemium-lab/qualification/24picture/site" "$GITHUB_WORKSPACE/freemium-lab/qualification/24picture/browser.json"
+      - name: Retain qualification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qualification-${{ matrix.upstream }}
+          path: |
+            freemium-lab/qualification/${{ matrix.upstream }}/report.json
+            freemium-lab/qualification/${{ matrix.upstream }}/browser.json
+            freemium-lab/qualification/${{ matrix.upstream }}/license-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Retain static candidate for independent review
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: static-candidate-${{ matrix.upstream }}
+          path: freemium-lab/qualification/${{ matrix.upstream }}/site/
+          if-no-files-found: error
+          retention-days: 14
