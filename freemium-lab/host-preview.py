@@ -3,6 +3,9 @@ import html, json, os, pathlib, shutil, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent
 names = {"review-bentopdf": "bentopdf", "review-squoosh": "squoosh", "review-vert": "vert"}
 branch = os.environ.get("CF_PAGES_BRANCH", "")
+if branch.startswith("review-extra-"):
+    subprocess.run([sys.executable, str(root / "build-replacement.py"), branch.removeprefix("review-extra-")], check=True)
+    raise SystemExit(0)
 if branch == "review-toolkit":
     subprocess.run([sys.executable, str(root / "copy-replacements.py")], check=True)
     raise SystemExit(0)
