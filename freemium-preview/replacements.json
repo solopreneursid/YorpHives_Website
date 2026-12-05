@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "previewOnly": true,
+  "replacements": {
+    "pdf-merge": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/merge-pdf.html"
+    },
+    "pdf-extract-pages": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/extract-pages.html"
+    },
+    "pdf-remove-pages": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/delete-pages.html"
+    },
+    "pdf-rotate-pages": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/rotate-pdf.html"
+    },
+    "pdf-compressor": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/compress-pdf.html"
+    },
+    "pdf-to-images": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/pdf-to-jpg.html"
+    },
+    "pdf-page-numbers": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/page-numbers.html"
+    },
+    "pdf-watermark": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/add-watermark.html"
+    },
+    "pdf-visual-signature": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/sign-pdf.html"
+    },
+    "pdf-rearrange-pages": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/organize-pdf.html"
+    },
+    "pdf-to-text": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/pdf-to-text.html"
+    },
+    "pdf-form-filler": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/form-filler.html"
+    },
+    "pdf-flatten": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/flatten-pdf.html"
+    },
+    "scanned-pdf-to-searchable-pdf": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/ocr-pdf.html"
+    },
+    "pdf-compare": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/compare-pdfs.html"
+    },
+    "pdf-metadata-cleaner": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/remove-metadata.html"
+    },
+    "images-to-pdf": {
+      "name": "BentoPDF",
+      "url": "https://review-bentopdf.yorphives-freemium-review.pages.dev/image-to-pdf.html"
+    },
+    "word-counter": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/text-toolkit/"
+    },
+    "case-converter": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/text-toolkit/"
+    },
+    "text-find-replace": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/text-toolkit/"
+    },
+    "text-diff": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/text-toolkit/"
+    },
+    "json-to-csv": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/file-converter/"
+    },
+    "csv-to-json": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/file-converter/"
+    },
+    "csv-file-to-xlsx": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/file-converter/"
+    },
+    "xlsx-file-to-csv": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/file-converter/"
+    },
+    "xlsx-file-to-json": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/file-converter/"
+    },
+    "csv-cleaner": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/sheet-cleaner/"
+    },
+    "qr-code-generator": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/qr-barcode-maker/"
+    },
+    "barcode-generator": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/qr-barcode-maker/"
+    },
+    "invoice-generator": {
+      "name": "Offline Office Toolkit",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/tools/doc-generator/"
+    },
+    "image-resizer": {
+      "name": "24Picture",
+      "url": "/freemium-preview/resize-image.html"
+    },
+    "batch-image-converter": {
+      "name": "24Picture",
+      "url": "/freemium-preview/batch-convert.html"
+    },
+    "file-format-inspector": {
+      "name": "NeonSig",
+      "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/neonsig/"
+    }
+  },
+  "notes": {
+    "pdf-to-images": "JPG entry; PNG is available separately in BentoPDF.",
+    "pdf-metadata-cleaner": "Metadata removal entry; inspection remains in BentoPDF.",
+    "image-resizer": "Resizing entry; Squoosh and cloned compressor remain in the launcher.",
+    "csv-cleaner": "Sheet-cleaning workspace."
+  }
+}

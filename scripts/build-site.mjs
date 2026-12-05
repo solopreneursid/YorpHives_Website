@@ -479,6 +479,8 @@ if(target==='preview')await publishReimaginedRoot('release-candidate/');
 if(target==='preview'){
  const {addFreemiumPreview}=await import('./freemium-preview.mjs');
  await addFreemiumPreview(root,dest);
+ const {addReplacementDirectory}=await import('./replacement-directory.mjs');
+ await addReplacementDirectory(root,dest);
 }
 // Bind source revision and build mode to the output served to visitors.
 const {writeReleaseIdentity}=await import('./release-identity.mjs');
