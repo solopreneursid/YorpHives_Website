@@ -476,6 +476,10 @@ await publishReimaginedRoot();
 // Preserve the historic path for existing preview bookmarks, without a second UI.
 // This is an alias to the exact same source, not a separate release candidate.
 if(target==='preview')await publishReimaginedRoot('release-candidate/');
+if(target==='preview'){
+ const {addFreemiumPreview}=await import('./freemium-preview.mjs');
+ await addFreemiumPreview(root,dest);
+}
 // Bind source revision and build mode to the output served to visitors.
 const {writeReleaseIdentity}=await import('./release-identity.mjs');
 const release=await writeReleaseIdentity({

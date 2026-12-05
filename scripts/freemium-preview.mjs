@@ -1,0 +1,51 @@
+// Preview-only reuse of selected 24Picture workspaces. Original sources are preserved.
+import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+import {Script} from 'node:vm';
+export async function addFreemiumPreview(root,dest){
+ const src=resolve(root,'freemium-preview/upstream'),lab=resolve(dest,'freemium-preview'),prefix='/freemium-preview/';
+ const read=p=>readFile(resolve(src,p),'utf8');
+ const write=async(p,s)=>{const f=resolve(lab,p);await mkdir(dirname(f),{recursive:true});await writeFile(f,s);};
+ const tools=[['image-compress','Image Compressor','Compress JPG, PNG and WebP.'],['resize-image','Image Resizer','Change image width and height.'],['batch-convert','Batch Image Converter','Convert multiple images to JPG, PNG or WebP.']];
+ const head=title=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+title+' | YorpHives preview</title><link rel="stylesheet" href="'+prefix+'main-new.css"><link rel="stylesheet" href="'+prefix+'tool-page.css"><link rel="stylesheet" href="'+prefix+'preview.css"></head><body>';
+ const nav='<nav class="lab-nav"><a href="/#tools">← Free Tools</a><a href="'+prefix+'">Image tool previews</a></nav>';
+ const foot='<footer class="lab-footer">Evaluation only — use non-sensitive test files. Based on 24Picture by Toolknit (MIT). <a href="'+prefix+'LICENSE.txt">License</a> · <a href="'+prefix+'credits.html">Source and notices</a></footer>';
+ await mkdir(lab,{recursive:true});await write('LICENSE.txt',await read('LICENSE'));
+ await cp(resolve(root,'freemium-preview/notices'),resolve(lab,'notices'),{recursive:true});
+ for(const name of ['main-new.css','tool-page.css'])await write(name,await read('public/assets/css/'+name));
+ for(const [from,to] of [['browser-image-compression/browser-image-compression.js','browser-image-compression.js'],['jszip/jszip.min.js','jszip.min.js']])await write(to,await read('public/assets/vendor/'+from));
+ for(const name of ['tool-page.js','resize-tool.js']){
+  const original=await read('public/assets/js/'+name);
+  const lines=original.split('\n');
+  // Exact pinned revision: remove cosmetic GSAP calls, not processing functions.
+  const ranges=name==='tool-page.js'?[[423,428],[436,436],[785,788],[854,854],[878,878],[892,895],[905,908],[935,lines.length]]:[[320,320],[330,330],[340,340],[396,396],[401,401],[406,406],[495,lines.length]];
+  let code=lines.filter((_,i)=>!ranges.some(([a,b])=>i+1>=a&&i+1<=b)).join('\n')+'\n'+(name==='resize-tool.js'?'  updateRatioState();\n  updateConvertState();\n':'')+'})();\n';
+  if(/\bgsap\.|ScrollTrigger\./.test(code))throw Error('Unremoved animation: '+name);
+  code=code.replace("libURL: '/assets/vendor/browser-image-compression/browser-image-compression.js'","libURL: '/freemium-preview/browser-image-compression.js'");
+  code=code.replaceAll('class="btn-download-single"','class="btn-download-single" aria-label="Download file"').replaceAll('class="file-item-remove"','class="file-item-remove" aria-label="Remove file"');
+  code=code.replace("batch: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff', '.tif']","batch: ['.jpg', '.jpeg', '.png', '.webp']").replace("case 'batch': return ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/tiff'];","case 'batch': return ['image/jpeg', 'image/png', 'image/webp'];");
+  new Script(code,{filename:name});
+  await write(name,'// Adapted for YorpHives preview: cosmetic animation removed, local asset URL.\n'+code);
+ }
+ await write('preview.css',`body{font-family:system-ui,sans-serif;background:#f7f7f3;color:#182923;min-height:100vh}.lab-nav{display:flex;gap:20px;flex-wrap:wrap;padding:20px max(20px,calc((100vw - 1000px)/2));background:#fff;border-bottom:1px solid #d5ded8}.lab-nav a,.lab-footer a{color:#14664c;text-decoration:underline}.lab-heading{max-width:900px;margin:36px auto 18px;padding:0 20px}.lab-heading h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:8px 0}.lab-heading p{max-width:680px}.lab-footer{padding:24px;max-width:900px;margin:32px auto;color:#42564d;background:none}.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:900px;margin:auto;padding:20px}.lab-card{display:block;background:#fff;border:1px solid #cbd8cf;border-radius:14px;padding:22px;color:#183f31}.lab-card strong{font-size:21px;display:block;margin-bottom:9px}.lab-card p{margin-bottom:0}.upload-zone,.file-list,.download-zone{opacity:1!important;transform:none!important}.upload-icon:before{content:'↑';font-size:30px}.btn-download-single:after{content:'Download';font-size:12px}.file-item-remove:after{content:'×';font-size:20px}.btn-download-single,.file-item-remove{width:auto!important;padding:8px!important}.lab-badge{font-size:12px;font-weight:700;color:#14664c;letter-spacing:.08em}.tool-workspace{padding-top:10px!important}`);
+ for(const [slug,title,description] of tools){
+  const original=await read('public/tools/'+slug+'.html');
+  const match=original.match(/<main class="tool-workspace">[\s\S]*?<\/main>/);
+  if(!match)throw Error('Missing upstream workspace: '+slug);
+  const workspace=match[0].replace('Supports JPG, PNG, WebP, GIF, BMP, TIFF • Max 10MB per file','Supports JPG, PNG, WebP • Max 10MB per file').replace('accept=".jpg,.jpeg,.png,.webp,.gif,.bmp,.tiff,.tif"','accept=".jpg,.jpeg,.png,.webp"');
+  const dep=slug==='image-compress'?'browser-image-compression.js':slug==='batch-convert'?'jszip.min.js':null;
+  const scripts=(dep?'<script src="'+prefix+dep+'"></script>':'')+'<script src="'+prefix+(slug==='resize-image'?'resize-tool.js':'tool-page.js')+'"></script>';
+  await write(slug+'.html',head(title)+nav+'<div class="lab-heading"><span class="lab-badge">YORPHIVES • CLONED TOOL PREVIEW</span><h1>'+title+'</h1><p>'+description+' Evaluation only; no paid plan active.</p></div>'+workspace+foot+scripts+'</body></html>');
+ }
+ await write('index.html',head('Image tools')+nav+'<div class="lab-heading"><span class="lab-badge">YORPHIVES • EVALUATION</span><h1>Image processing previews</h1><p>Three original 24Picture workspaces, using copied upstream processing code.</p></div><main class="lab-grid">'+tools.map(([slug,title,description])=>'<a class="lab-card" href="'+prefix+slug+'.html"><strong>'+title+'</strong><p>'+description+'</p></a>').join('')+'</main>'+foot+'</body></html>');
+ await write('credits.html',head('Credits')+nav+'<main class="lab-heading"><h1>Source and notices</h1><p>24Picture by Toolknit, MIT, revision 6e7122c5ba1aa23ee9fec8aa283b5cd91a9c3a02. <a href="https://github.com/ZihangDong/24picture/tree/6e7122c5ba1aa23ee9fec8aa283b5cd91a9c3a02">Original source</a>. <a href="https://github.com/solopreneursid/YorpHives_Website/tree/preview/borrowed-tool-integration-20261205/freemium-preview">Copied source and adaptation</a>.</p><p><a href="LICENSE.txt">24Picture MIT</a> · <a href="notices/browser-image-compression.txt">browser-image-compression</a> · <a href="notices/jszip.txt">JSZip</a> · <a href="notices/pako.txt">Pako</a>. Full bundled-dependency review remains necessary before general release.</p></main>'+foot+'</body></html>');
+ const panel='<div class="directory-callout"><div><strong>Try cloned image tools (preview)</strong><p>Compression, resizing and batch conversion. Existing tools remain available.</p></div><a class="button button-primary" href="/freemium-preview/">Open image previews</a></div>';
+ for(const path of ['index.html','release-candidate/index.html']){
+  const filename=resolve(dest,path),html=await readFile(filename,'utf8'),anchor='<div class="tool-category-row">';
+  if(!html.includes(anchor))throw Error('Missing Free Tools anchor');await writeFile(filename,html.replace(anchor,panel+anchor));
+ }
+ const dir=resolve(dest,'tools/index.html'),html=await readFile(dir,'utf8'),anchor='<section class="directory-finder"';
+ if(!html.includes(anchor))throw Error('Missing directory anchor');
+ await writeFile(dir,html.replace(anchor,'<div class="directory-bottom-card"><div><strong>Cloned image tool previews</strong><p>Compression, resizing and batch conversion.</p></div><a href="/freemium-preview/">Open image previews →</a></div>'+anchor));
+ console.log('FREEMIUM PREVIEW: 3 copied upstream image workspaces integrated');
+}
