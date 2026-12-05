@@ -1,0 +1,19 @@
+const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const root=path.resolve(process.argv[2]),name=process.argv[3];
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{
+ const headers={};for(const line of (await fs.readFile(path.join(root,'_headers'),'utf8')).split('\n'))if(/^\s+[\w-]+:/.test(line)){const i=line.indexOf(':');headers[line.slice(0,i).trim()]=line.slice(i+1).trim();}
+ const server=http.createServer(async(req,res)=>{try{let f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();}let stat=await fs.stat(f).catch(()=>null);if(stat?.isDirectory()){f=path.join(f,'index.html');stat=await fs.stat(f).catch(()=>null);}if(!stat?.isFile()){res.writeHead(404);return res.end();}res.writeHead(200,{...headers,'Content-Type':mime[path.extname(f)]||'application/octet-stream'});res.end(await fs.readFile(f));}catch{res.writeHead(500);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ try{
+ browser=await chromium.launch({headless:true});
+ const paths=name==='toolkit'?['/tools/file-converter/','/tools/text-toolkit/','/neonsig/']:name==='bentopdf'?['/','/merge-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+ const page=await browser.newPage({viewport,serviceWorkers:'block'});const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));await page.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+ for(const p of paths){const response=await page.goto(origin+p,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response?.ok(),p);await page.locator('[data-yh-shell]').waitFor({state:'visible',timeout:20000});assert.equal(await page.locator('[data-yh-shell]').count(),1);assert.ok(await page.locator('[data-yh-shell] img').evaluate(e=>e.complete&&e.naturalWidth>0));assert.ok((await page.title()).endsWith(' | YorpHives'));assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Free Tools'}).getAttribute('href'),'https://preview-borrowed-tool-integr.yorphives-v1-review.pages.dev/tools/');await page.waitForTimeout(1800);assert.ok(await page.evaluate(()=>document.body.innerText.length>60));console.log('BRANDED STARTUP PASSED',name,p,viewport.width);}
+ assert.deepEqual(errors,[]);await page.close();}
+ }finally{await browser?.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
