@@ -1,0 +1,17 @@
+name: Freemium preview delivery verification
+on:
+  push:
+    branches: [lab/freemium-upstream-clones-20261205]
+    paths: ['freemium-lab/verify-hosted-preview.py', '.github/workflows/freemium-preview-delivery.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify preview HTTP, range and binary integrity
+        run: python3 freemium-lab/verify-hosted-preview.py
