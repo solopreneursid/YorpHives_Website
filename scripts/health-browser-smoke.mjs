@@ -94,6 +94,13 @@ async function exercisePdfEditor(page,{family,fields={},widths}){
 try{
  await scenario('Word Counter executes in browser',async page=>{
   await open(page,'/tools/word-counter/');
+  // Capture the public, content-free success event. Analytics remains opted out
+  // and every synthetic POST is blocked by the existing QA network guard.
+  await page.evaluate(()=>{
+   window.__qaCompleted=0;
+   window.addEventListener('yorphives:tool-completed',()=>{window.__qaCompleted++;});
+  });
+
   await page.locator('textarea[name="text"]').fill('Alpha beta gamma.');
   await page.locator('#utility-run').waitFor({state:'visible'});
   await page.waitForFunction(()=>!document.querySelector('#utility-run').disabled,{timeout:15000});
@@ -101,6 +108,8 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#utility-result').hidden,{timeout:15000});
   const value=await page.locator('#utility-output').inputValue();
   assert.match(value,/3/,'Word counter did not return a three-word count');
+  await page.waitForFunction(()=>window.__qaCompleted===1,null,{timeout:5000});
+  assert.equal(await page.evaluate(()=>window.__qaCompleted),1,'Successful tool action must publish one content-free completion signal');
  });
  await scenario('Word Counter segments Hindi text correctly',async page=>{
   await open(page,'/tools/word-counter/');
@@ -189,14 +198,30 @@ try{
  });
  await scenario('JSON Formatter parses and formats locally',async page=>{
   await open(page,'/tools/json-formatter/');
+  // Capture the public, content-free success event. Analytics remains opted out
+  // and every synthetic POST is blocked by the existing QA network guard.
+  await page.evaluate(()=>{
+   window.__qaCompleted=0;
+   window.addEventListener('yorphives:tool-completed',()=>{window.__qaCompleted++;});
+  });
+
   await page.locator('#json-input').fill('{"name":"YorpHives","active":true}');
   await page.locator('#json-format').click();
   await page.waitForFunction(()=>!!document.querySelector('#json-output').value,{timeout:15000});
   const value=await page.locator('#json-output').inputValue();
   assert.deepEqual(JSON.parse(value),{name:'YorpHives',active:true});
+  await page.waitForFunction(()=>window.__qaCompleted===1,null,{timeout:5000});
+  assert.equal(await page.evaluate(()=>window.__qaCompleted),1,'Successful tool action must publish one content-free completion signal');
  });
  await scenario('Image Resizer creates downloadable output locally',async page=>{
   await open(page,'/tools/image-resizer/');
+  // Capture the public, content-free success event. Analytics remains opted out
+  // and every synthetic POST is blocked by the existing QA network guard.
+  await page.evaluate(()=>{
+   window.__qaCompleted=0;
+   window.addEventListener('yorphives:tool-completed',()=>{window.__qaCompleted++;});
+  });
+
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WlI6asAAAAASUVORK5CYII=','base64');
   await page.locator('#image-file').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});
   await page.waitForFunction(()=>!document.querySelector('#image-convert').disabled,{timeout:15000});
@@ -205,6 +230,8 @@ try{
    const a=document.querySelector('#image-download');
    return a&&!a.hidden&&a.getAttribute('href')?.startsWith('blob:');
   },{timeout:20000});
+  await page.waitForFunction(()=>window.__qaCompleted===1,null,{timeout:5000});
+  assert.equal(await page.evaluate(()=>window.__qaCompleted),1,'Successful tool action must publish one content-free completion signal');
  });
  await scenario('Spreadsheet CSV to XLSX preserves Unicode, commas and leading zeroes',async page=>{
   await open(page,'/tools/csv-file-to-xlsx/');
