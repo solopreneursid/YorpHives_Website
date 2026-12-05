@@ -57,7 +57,13 @@ try:
                 env.update({"SIMPLE_MODE": "true", "VITE_BRAND_NAME": "YorpHives PDF Lab",
                             "VITE_FOOTER_TEXT": "YorpHives evaluation • Based on BentoPDF",
                             "SITE_URL": "https://preview.invalid", "ALLOW_INDEXING": "false"})
-            run(["npm", "run", "build"], src, env=env)
+            if name == "bentopdf" and os.environ.get("CF_PAGES_BRANCH") == "review-bentopdf":
+                # English review only: skip the costly multilingual SEO/static generation.
+                run(["npm", "run", "predev"], src, env=env)
+                run(["npm", "exec", "--", "tsc"], src, env=env)
+                run(["npm", "run", "build:docker"], src, env=env)
+            else:
+                run(["npm", "run", "build"], src, env=env)
             output = src / ("dist" if name == "bentopdf" else "build")
         if not (output / "index.html").is_file():
             raise RuntimeError("Build produced no index.html: " + str(output))
