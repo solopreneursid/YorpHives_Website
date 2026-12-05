@@ -133,12 +133,32 @@
     "file-format-inspector": {
       "name": "NeonSig",
       "url": "https://review-toolkit.yorphives-freemium-review.pages.dev/neonsig/"
+    },
+    "image-cropper": {
+      "name": "24Picture",
+      "url": "/freemium-preview/crop-image.html"
+    },
+    "image-rotate-flip": {
+      "name": "24Picture",
+      "url": "/freemium-preview/rotate-image.html"
+    },
+    "image-watermark": {
+      "name": "24Picture",
+      "url": "/freemium-preview/add-watermark.html"
+    },
+    "svg-to-png": {
+      "name": "24Picture",
+      "url": "/freemium-preview/svg-to-png.html"
     }
   },
   "notes": {
     "pdf-to-images": "JPG entry; PNG is available separately in BentoPDF.",
     "pdf-metadata-cleaner": "Metadata removal entry; inspection remains in BentoPDF.",
     "image-resizer": "Resizing entry; Squoosh and cloned compressor remain in the launcher.",
-    "csv-cleaner": "Sheet-cleaning workspace."
+    "csv-cleaner": "Sheet-cleaning workspace.",
+    "image-cropper": "Copied upstream workspace; processing equivalence still requires browser tests.",
+    "image-rotate-flip": "Copied upstream workspace; processing equivalence still requires browser tests.",
+    "image-watermark": "Copied upstream workspace; processing equivalence still requires browser tests.",
+    "svg-to-png": "Copied upstream workspace; processing equivalence still requires browser tests."
   }
 }

@@ -1,0 +1,536 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rotate Image Online - Free Image Rotator & Flipper | 24Picture</title>
+  <meta name="description" content="Rotate or flip images online for free. Rotate by 90掳, 180掳, or mirror horizontally and vertically. No upload needed — 100% browser-based, fast and private.">
+  <link rel="canonical" href="https://24picture.com/tools/rotate-image.html">
+
+              <link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<meta name="theme-color" content="#ffffff">
+<!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://24picture.com/tools/rotate-image.html">
+    <meta property="og:title" content="Rotate Image Online - Free Image Rotator & Flipper">
+    <meta property="og:description" content="Rotate or flip images online for free. Rotate by 90掳, 180掳, or mirror horizontally and vertically. No upload needed — 100% browser-based, fast and private.">
+    <meta property="og:site_name" content="24Picture">
+  <meta property="og:image" content="https://24picture.com/web-app-manifest-512x512.png">
+
+  <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://24picture.com/web-app-manifest-512x512.png">
+    <meta name="twitter:title" content="Rotate Image Online - Free Image Rotator & Flipper">
+    <meta name="twitter:description" content="Rotate or flip images online for free. Rotate by 90掳, 180掳, or mirror horizontally and vertically. No upload needed — 100% browser-based, fast and private.">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Rotate & Flip Image",
+        "alternateName": "Rotate Image Online",
+        "url": "https://24picture.com/tools/rotate-image.html",
+        "description": "Rotate or flip images online for free. Rotate by 90掳, 180掳, or mirror horizontally and vertically. Browser-based, fast and private.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "inLanguage": ["en", "zh", "ja", "es", "pt"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": ["Rotate 90掳 left", "Rotate 90掳 right", "Rotate 180掳", "Flip horizontally", "Flip vertically"],
+        "isPartOf": { "@type": "WebSite", "name": "24Picture", "url": "https://24picture.com" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I rotate an image online?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Just drag your image into the upload zone (or click to browse), then use the Rotate Left, Rotate Right, or Rotate 180掳 buttons. You can also mirror the image horizontally or vertically. Click Apply & Download to save the result."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I rotate by custom angles like 45掳?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "This tool focuses on 90掳, 180掳, 270掳, and horizontal or vertical flips, which are the most common needs. Free-angle rotation like 45掳 often introduces transparent corners and lower edge quality, so we keep it inside the full Image Editor instead of this fast page."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does rotation reduce image quality?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Rotating by 90掳, 180掳, or 270掳 is mathematically lossless — pixels are only repositioned, not recalculated. The exported file is re-encoded in the same format as the original to preserve transparency on PNG and WebP. JPG output uses high-quality encoding."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my images uploaded to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Everything happens inside your browser. Your photo never leaves your device, and we do not store or share it. That makes this tool safe for personal photos, ID documents, and work-related screenshots."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between rotating and flipping?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Rotating turns the image around its center (90掳, 180掳, 270掳), so a left-pointing arrow becomes an up-pointing one. Flipping mirrors the image: horizontal flip swaps left and right, vertical flip swaps top and bottom. Use rotate to reorient a sideways photo, and flip to mirror selfies or design assets."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://24picture.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Tools",
+            "item": "https://24picture.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Edit",
+            "item": "https://24picture.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Rotate & Flip Image",
+            "item": "https://24picture.com/tools/rotate-image.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="/assets/fonts/nunito.css">
+  <link rel="stylesheet" href="/assets/vendor/phosphor/phosphor.css">
+  <script src="/assets/vendor/gsap/gsap.min.js"></script>
+  <script src="/assets/vendor/gsap/ScrollTrigger.min.js"></script>
+
+  <link rel="stylesheet" href="/assets/css/main-new.css?v=1.8.9">
+  <link rel="stylesheet" href="/assets/css/tool-page.css">
+  <link rel="stylesheet" href="/assets/css/rotate-tool.css?v=1.8.9">
+</head>
+<body>
+  <!-- Video Background -->
+  <div class="video-background">
+    <video autoplay muted loop playsinline preload="none" aria-hidden="true">
+      <source data-src="/assets/videos/background.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="video-overlay"></div>
+
+  <!-- Header -->
+  <header>
+    <a href="/" class="logo">24picture</a>
+
+    <nav class="nav-capsule">
+      <div class="nav-indicator"></div>
+      <a href="/#tools" data-i18n="nav.tools">Tools</a>
+      <a href="/blog/" data-i18n="nav.blog" data-blog-link="/blog/">Blog</a>
+      <a href="/#about" data-i18n="nav.about">About</a>
+    </nav>
+
+    <div class="header-actions">
+      <div class="language-switcher">
+        <button class="language-btn">EN</button>
+                <div class="language-menu">
+          <a href="/tools/rotate-image.html?lang=en" data-lang="en" class="active">English</a>
+          <a href="/tools/rotate-image.html?lang=zh" data-lang="zh">简体中文</a>
+          <a href="/tools/rotate-image.html?lang=ja" data-lang="ja">日本語</a>
+          <a href="/tools/rotate-image.html?lang=es" data-lang="es">Español</a>
+          <a href="/tools/rotate-image.html?lang=pt" data-lang="pt">Português</a>
+        </div>
+      </div>
+      <button class="subscribe-btn" id="openSubscribeModal"><i class="ph ph-envelope-simple"></i> <span data-i18n="nav.subscribe">Subscribe</span></button>
+    </div>
+  </header>
+
+  <!-- Tool Hero -->
+  <section class="tool-hero">
+    <div class="tool-hero-inner">
+      <div class="tool-hero-icon">
+        <i class="ph ph-arrows-clockwise"></i>
+      </div>
+      <h1 class="tool-hero-title" data-i18n="tool.rotate">Rotate & Flip Image</h1>
+      <p class="tool-hero-desc" data-i18n="tp.rotate.desc">Rotate your images by 90掳, 180掳, or mirror them horizontally and vertically. Transparency preserved. Fast, free, and 100% private.</p>
+      <!-- Breadcrumb -->
+      <nav class="tool-breadcrumb">
+        <a href="/" data-i18n="tp.home">Home</a>
+        <i class="ph ph-caret-right"></i>
+        <a href="/#tools" data-i18n="nav.tools">Tools</a>
+        <i class="ph ph-caret-right"></i>
+        <a href="/#tools" data-i18n="cat.edit">Edit</a>
+        <i class="ph ph-caret-right"></i>
+        <span data-i18n="tool.rotate">Rotate & Flip Image</span>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Tool Workspace -->
+  <main class="tool-workspace">
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-zone-content">
+        <div class="upload-icon">
+          <i class="ph ph-cloud-arrow-up"></i>
+        </div>
+        <h3 class="upload-title" data-i18n="tp.upload.title">Drop your image here</h3>
+        <p class="upload-subtitle" data-i18n="tp.upload.subtitle">or click to browse files</p>
+        <div class="upload-formats">
+          <span data-i18n="tp.rotate.formats">Supports JPG, PNG, WebP • Max 10MB</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp" hidden>
+    </div>
+
+    <!-- Rotate Editor -->
+    <div class="rotate-editor" id="rotateEditor" style="display:none;">
+      <div class="rotate-toolbar">
+        <div class="rotate-actions-group">
+          <button class="rotate-action-btn" id="rotateLeftBtn" data-action="left" title="Rotate left 90掳">
+            <i class="ph ph-arrow-counter-clockwise"></i>
+            <span data-i18n="tp.rotate.left">Rotate Left</span>
+          </button>
+          <button class="rotate-action-btn" id="rotateRightBtn" data-action="right" title="Rotate right 90掳">
+            <i class="ph ph-arrow-clockwise"></i>
+            <span data-i18n="tp.rotate.right">Rotate Right</span>
+          </button>
+          <button class="rotate-action-btn" id="rotate180Btn" data-action="180" title="Rotate 180掳">
+            <i class="ph ph-arrows-clockwise"></i>
+            <span data-i18n="tp.rotate.180">Rotate 180掳</span>
+          </button>
+          <button class="rotate-action-btn" id="flipHBtn" data-action="flipH" title="Flip horizontal">
+            <i class="ph ph-flip-horizontal"></i>
+            <span data-i18n="tp.rotate.flipH">Flip Horizontal</span>
+          </button>
+          <button class="rotate-action-btn" id="flipVBtn" data-action="flipV" title="Flip vertical">
+            <i class="ph ph-flip-vertical"></i>
+            <span data-i18n="tp.rotate.flipV">Flip Vertical</span>
+          </button>
+        </div>
+        <div class="rotate-state">
+          <span class="rotate-state-label" data-i18n="tp.rotate.state">State:</span>
+          <span class="rotate-state-value" id="rotateStateValue">0掳</span>
+          <span class="rotate-dimensions" id="rotateDimensions">0 × 0</span>
+        </div>
+      </div>
+      <div class="rotate-canvas-container">
+        <canvas id="rotateCanvas"></canvas>
+      </div>
+      <div class="rotate-controls">
+        <button class="btn-rotate-reset" id="rotateResetBtn">
+          <i class="ph ph-arrow-u-up-left"></i>
+          <span data-i18n="tp.rotate.reset">Reset</span>
+        </button>
+        <button class="btn-convert" id="rotateApplyBtn">
+          <i class="ph ph-download-simple"></i>
+          <span data-i18n="tp.rotate.apply">Apply & Download</span>
+        </button>
+        <button class="btn-clear" id="rotateNewBtn">
+          <i class="ph ph-image-square"></i>
+          <span data-i18n="tp.rotate.new">New Image</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Download Zone -->
+    <div class="download-zone" id="downloadZone" style="display:none;">
+      <div class="download-header">
+        <div class="download-success-icon">
+          <i class="ph ph-check-circle"></i>
+        </div>
+        <h3 class="download-title" data-i18n="tp.rotate.done.title">Rotation Complete!</h3>
+        <p class="download-subtitle" data-i18n="tp.rotate.done.subtitle">Your rotated image is ready</p>
+      </div>
+      <div class="download-items" id="downloadItems"></div>
+      <div class="download-actions">
+        <button class="btn-download-all" id="downloadBtn">
+          <i class="ph ph-download-simple"></i>
+          <span data-i18n="tp.done.download">Download</span>
+        </button>
+        <button class="btn-convert-more" id="rotateMoreBtn">
+          <i class="ph ph-arrow-counter-clockwise"></i>
+          <span data-i18n="tp.rotate.more">Rotate Another</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Features -->
+  <section class="tool-features">
+    <div class="tool-features-inner">
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ph ph-arrows-clockwise"></i></div>
+        <h4 data-i18n="tp.rotate.feat.fast">One-Click Rotate</h4>
+        <p data-i18n="tp.rotate.feat.fast.desc">Rotate left, right, 180掳, or flip in any direction with a single click. No drag, no math.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ph ph-shield-check"></i></div>
+        <h4 data-i18n="tp.feat.safe">100% Private</h4>
+        <p data-i18n="tp.feat.safe.desc">All processing happens locally. Your files never leave your device.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ph ph-image-square"></i></div>
+        <h4 data-i18n="tp.rotate.feat.lossless">Transparency Safe</h4>
+        <p data-i18n="tp.rotate.feat.lossless.desc">PNG and WebP keep their transparency. JPG keeps its original quality.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="tool-faq">
+    <div class="tool-faq-inner">
+      <h2 class="tool-section-title" data-i18n="tp.faq.title">Frequently Asked Questions</h2>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-question">
+            <span data-i18n="tp.rotate.faq.q1">How do I rotate an image online?</span>
+            <i class="ph ph-caret-down faq-arrow"></i>
+          </button>
+          <div class="faq-answer">
+            <p data-i18n="tp.rotate.faq.a1">Just drag your image into the upload zone (or click to browse), then use the Rotate Left, Rotate Right, or Rotate 180掳 buttons. You can also mirror the image horizontally or vertically. Click Apply & Download to save the result.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span data-i18n="tp.rotate.faq.q2">Can I rotate by custom angles like 45掳?</span>
+            <i class="ph ph-caret-down faq-arrow"></i>
+          </button>
+          <div class="faq-answer">
+            <p data-i18n="tp.rotate.faq.a2">This tool focuses on 90掳, 180掳, 270掳, and horizontal/vertical flips, which are the most common needs. Free-angle rotation (like 45掳) often introduces transparent corners and lower edge quality, so we keep it inside the full Image Editor instead of this fast page.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span data-i18n="tp.rotate.faq.q3">Does rotation reduce image quality?</span>
+            <i class="ph ph-caret-down faq-arrow"></i>
+          </button>
+          <div class="faq-answer">
+            <p data-i18n="tp.rotate.faq.a3">Rotating by 90掳, 180掳, or 270掳 is mathematically lossless — pixels are only repositioned, not recalculated. The exported file is re-encoded in the same format as the original to preserve transparency on PNG and WebP. JPG output uses high-quality encoding.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span data-i18n="tp.rotate.faq.q4">Are my images uploaded to a server?</span>
+            <i class="ph ph-caret-down faq-arrow"></i>
+          </button>
+          <div class="faq-answer">
+            <p data-i18n="tp.rotate.faq.a4">No. Everything happens inside your browser. Your photo never leaves your device, and we do not store or share it. That makes this tool safe for personal photos, ID documents, and work-related screenshots.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span data-i18n="tp.rotate.faq.q5">What is the difference between rotating and flipping?</span>
+            <i class="ph ph-caret-down faq-arrow"></i>
+          </button>
+          <div class="faq-answer">
+            <p data-i18n="tp.rotate.faq.a5">Rotating turns the image around its center (90掳, 180掳, 270掳), so a left-pointing arrow becomes an up-pointing one. Flipping mirrors the image: horizontal flip swaps left and right, vertical flip swaps top and bottom. Use rotate to reorient a sideways photo, and flip to mirror selfies or design assets.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Related Blog -->
+  <section class="tool-blog">
+    <div class="tool-blog-inner">
+      <h2 class="tool-section-title" data-i18n="tp.blog.title">Related Articles</h2>
+
+      <div class="tool-blog-grid">
+        <article class="tool-blog-card">
+          <div class="tool-blog-card-image">
+            <img src="/assets/images/blog/image-resize-guide.webp" alt="Rotate &amp; Flip Images Guide" loading="lazy">
+          </div>
+          <div class="tool-blog-card-content">
+            <div class="tool-blog-meta">May 25, 2026</div>
+            <h3 data-i18n="tp.rotate.blog.post1.title">Rotate &amp; Flip Images Online: Quick Fixes for Sideways Photos and Mirror Effects</h3>
+            <p data-i18n="tp.rotate.blog.post1.excerpt">Learn when to rotate or flip an image, fix sideways photos, and mirror selfies without leaving your browser.</p>
+            <a href="/blog/rotate-image-guide.html" class="tool-blog-link" data-blog-link="/blog/rotate-image-guide.html"><span data-i18n="blog.readmore">Read More</span> <i class="ph ph-arrow-right"></i></a>
+          </div>
+        </article>
+
+        <article class="tool-blog-card">
+          <div class="tool-blog-card-image blog-anim blog-anim-crop">
+            <span class="ba ba-1"></span><span class="ba ba-2"></span><span class="ba ba-3"></span><span class="ba ba-4"></span><span class="ba ba-5"></span>
+            <i class="ph ph-crop"></i>
+          </div>
+          <div class="tool-blog-card-content">
+            <div class="tool-blog-meta">May 15, 2026</div>
+            <h3 data-i18n="tp.rotate.blog.post2.title">Image Cropping Tips for Better Composition</h3>
+            <p data-i18n="tp.rotate.blog.post2.excerpt">Pair rotating and cropping to fix tilted horizons and recompose photos like a pro.</p>
+            <a href="/blog/image-cropping-tips.html" class="tool-blog-link" data-blog-link="/blog/image-cropping-tips.html"><span data-i18n="blog.readmore">Read More</span> <i class="ph ph-arrow-right"></i></a>
+          </div>
+        </article>
+
+        <article class="tool-blog-card">
+          <div class="tool-blog-card-image blog-anim blog-anim-editing">
+            <span class="ba ba-1"></span><span class="ba ba-2"></span><span class="ba ba-3"></span><span class="ba ba-4"></span><span class="ba ba-5"></span>
+            <i class="ph ph-pencil-simple-line"></i>
+          </div>
+          <div class="tool-blog-card-content">
+            <div class="tool-blog-meta">May 18, 2026</div>
+            <h3 data-i18n="tp.rotate.blog.post3.title">Online Image Editing: What You Can Do Without Installing Anything</h3>
+            <p data-i18n="tp.rotate.blog.post3.excerpt">Modern browsers can rotate, crop, compress, and watermark images. Here is what to use them for.</p>
+            <a href="/blog/online-image-editing.html" class="tool-blog-link" data-blog-link="/blog/online-image-editing.html"><span data-i18n="blog.readmore">Read More</span> <i class="ph ph-arrow-right"></i></a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand-block">
+        <div class="footer-brand">24picture</div>
+        <p class="footer-tagline" data-i18n-html="footer.tagline">Every image tool you need.<br>Fast, free, and built for the world.</p>
+      </div>
+      <a href="/#tools" class="footer-cta">
+        <span data-i18n="footer.cta">Start Creating</span>
+        <i class="ph ph-arrow-up-right"></i>
+      </a>
+    </div>
+
+    <div class="footer-nav">
+      <div class="footer-section">
+        <h4 data-i18n="footer.tools">Tools</h4>
+        <ul class="footer-links">
+          <li><a href="/#tools" data-i18n="footer.convert">Convert</a></li>
+          <li><a href="/#tools" data-i18n="footer.compress">Compress</a></li>
+          <li><a href="/tools/resize-image.html" data-i18n="footer.resize">Resize</a></li>
+          <li><a href="/tools/gif-maker.html" data-i18n="footer.gifmaker">GIF Maker</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h4 data-i18n="footer.company">Company</h4>
+        <ul class="footer-links">
+          <li><a href="/#about" data-i18n="footer.about">About</a></li>
+          <li><a href="/blog/" data-i18n="footer.blog" data-blog-link="/blog/">Blog</a></li>
+          <li><a href="/changelog.html" data-i18n="footer.changelog">Changelog</a></li>
+          <li><a href="mailto:support@24picture.com" data-i18n="footer.contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h4 data-i18n="footer.legal">Legal</h4>
+        <ul class="footer-links">
+          <li><a href="/privacy-policy.html" data-i18n="footer.privacy">Privacy Policy</a></li>
+          <li><a href="/terms-of-service.html" data-i18n="footer.terms">Terms of Service</a></li>
+          <li><a href="/cookie-policy.html" data-i18n="footer.cookies">Cookie Policy</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-section">
+        <h4 data-i18n="footer.listedOn">Listed On</h4>
+        <div class="footer-badges">
+          <a class="footer-badge" href="https://sellwithboost.com" target="_blank" rel="noopener noreferrer">
+            <img src="https://sellwithboost.com/badge/listing-dark.svg" alt="Listed on Sell With Boost" loading="lazy" style="height: 40px; width: auto;">
+          </a>
+          <a class="footer-badge" href="https://toolfame.com/item/24picture" target="_blank" rel="noopener noreferrer">
+            <img src="https://toolfame.com/badge-dark.svg" alt="Featured on Toolfame" loading="lazy" style="height: 54px; width: auto;">
+          </a>
+          <a class="footer-badge footer-badge-gh" href="https://github.com/2645149786-dotcom/24picture" target="_blank" rel="noopener noreferrer" aria-label="View 24Picture on GitHub">
+            <i class="ph ph-github-logo"></i>
+            <span data-i18n="footer.viewOnGitHub">View on GitHub</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="footer-updates">
+      <h4 data-i18n="footer.recentUpdates">Recent Updates</h4>
+      <div class="footer-updates-list" id="footer-updates-list"></div>
+      <a href="/changelog.html" class="footer-updates-all" data-i18n="footer.viewAll">View all updates →</a>
+    </div>
+
+    <div class="footer-bottom">
+      <p data-i18n="footer.copyright">&copy; 2026 24Picture. All rights reserved.</p>
+      <div class="footer-bottom-links">
+        <a href="/status.html" data-i18n="footer.status">Status</a>
+        <a href="/changelog.html" data-i18n="footer.changelog">Changelog</a>
+        <a href="/pwa-guide.html" data-i18n="footer.installApp" data-pwa-install>Install App</a>
+      </div>
+    </div>
+  </footer>
+
+    <script src="/assets/js/changelog-data.js?v=1.8.23"></script>
+  <script src="/assets/js/changelog-render.js?v=1.8.7"></script>
+  <script src="/assets/js/i18n.js?v=1.8.14"></script>
+  <script>
+  function refreshFooterUpdates(lang) {
+    if (typeof renderFooterUpdates !== 'function') return;
+    renderFooterUpdates(lang, 3);
+    var clUrl = lang === 'en' ? '/changelog.html' : '/changelog/' + lang + '.html';
+    document.querySelectorAll('.footer-update-item').forEach(function(a) {
+      var h = a.getAttribute('href');
+      if (h && h.indexOf('#') === 0) a.href = clUrl + h;
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+      var lang = typeof currentLang !== 'undefined' ? currentLang : ((document.documentElement.lang||'en').split('-')[0]);
+      refreshFooterUpdates(lang);
+    }, 100);
+  });
+  window.addEventListener('languageChanged', function(e) {
+    var lang = e.detail && e.detail.lang || 'en';
+    refreshFooterUpdates(lang);
+  });
+  </script>
+
+  <script src="/assets/js/rotate-tool.js?v=1.8.9"></script>
+  <script src="/assets/js/pwa-install.js?v=1.8.14" defer></script>
+
+  <!-- Subscribe Modal -->
+  <div class="subscribe-modal-overlay" id="subscribeModal">
+    <div class="subscribe-modal">
+      <button class="subscribe-modal-close" id="closeSubscribeModal" aria-label="Close subscribe modal"><i class="ph ph-x"></i></button>
+      <div class="subscribe-modal-icon"><i class="ph ph-bell-ringing"></i></div>
+      <h2 class="subscribe-modal-title" data-i18n="subscribe.title">Stay in the Loop</h2>
+      <p class="subscribe-modal-desc" data-i18n="subscribe.desc">Get notified when we launch new tools and features. No spam, unsubscribe anytime.</p>
+      <form class="subscribe-form" id="subscribeForm">
+        <div class="subscribe-input-group">
+          <input type="email" class="subscribe-input" id="subscribeEmail" placeholder="your@email.com" required>
+          <button type="submit" class="subscribe-submit" data-i18n="subscribe.btn">Subscribe</button>
+        </div>
+        <p class="subscribe-privacy" data-i18n-html="subscribe.privacy">We respect your privacy. Read our <a href="/privacy-policy.html">Privacy Policy</a>.</p>
+      </form>
+      <div class="subscribe-success" id="subscribeSuccess" style="display:none;">
+        <i class="ph ph-check-circle"></i>
+        <p data-i18n="subscribe.success">You're subscribed! We'll notify you about new features.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/js/main-enhanced.js"></script>
+  <script src="/assets/js/visit-tracker.js"></script>
+</body>
+</html>
+
