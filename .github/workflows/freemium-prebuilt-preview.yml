@@ -3,7 +3,6 @@ on:
   push:
     branches: [lab/freemium-upstream-clones-20261205]
     paths:
-      - '.github/workflows/freemium-prebuilt-preview.yml'
       - 'freemium-lab/build-replacement.py'
       - 'freemium-lab/preview-smoke.cjs'
       - 'freemium-lab/preview-package.py'
@@ -31,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: ${{ matrix.app == 'cloakimg' && '24' || '22' }}
       - name: Compile pinned upstream (no deployment credentials)
         env:
           CF_PAGES_BRANCH: review-extra-${{ matrix.app }}
@@ -129,6 +128,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Install pinned website dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build and test latest website preview source
         env:
           CF_PAGES: '1'
