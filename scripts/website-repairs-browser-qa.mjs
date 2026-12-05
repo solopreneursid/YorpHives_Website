@@ -32,7 +32,7 @@ try{
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
    await page.locator('#home .hero-actions a[href="#tools"]').click();
    await page.locator('#tool-search').waitFor({state:'visible'});
-   await page.waitForFunction(()=>document.querySelector('#tools-count-big')?.textContent==='143');
+   await page.waitForFunction(()=>document.querySelector('#tools-count-big')?.textContent==='63');
    for(const [query,name] of [['compress pdf','PDF Compressor'],['pdf compress','PDF Compressor'],['reduce pdf size','PDF Compressor'],['combine pdfs','Merge PDF Files'],['pdf compresor','PDF Compressor'],['word counter','Word & Character Counter'],['convert jpg to pdf','Images to PDF'],['pdf to jpg','PDF to JPG or PNG'],['split pdf','Extract PDF Pages']]){
     await page.locator('#tool-search').fill(query);
     assert.ok(await page.locator('#tool-results .tool-card h3').filter({hasText:name}).first().isVisible(),query+' at '+width+'px');
@@ -42,7 +42,7 @@ try{
    assert.ok(await page.locator('#tool-results .tool-card h3').filter({hasText:'Word & Character Counter'}).first().isVisible());
    await page.locator('#reset-tool-filters').click();
    assert.equal(await page.locator('#tool-search').inputValue(),'');
-   assert.match(await page.locator('#tool-results-count').innerText(),/143 results/);
+   assert.match(await page.locator('#tool-results-count').innerText(),/63 results/);
    await page.locator('#tool-search').fill('pdf unicorn');
    assert.ok(await page.locator('#tool-suggestions a').first().isVisible(),'Partial matches should suggest an actual tool');
    await page.goto(origin+'/tools/');
