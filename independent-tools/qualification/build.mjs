@@ -5,8 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
-const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','exceljs','docx','fflate','papaparse','ajv'];
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','exceljs','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
 const records=[];
 for(const name of packageNames){
  const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
@@ -43,6 +43,25 @@ for(const f of await readdir(core))if(/\.wasm(?:\.js)?$/.test(f))await cp(join(c
 const eng=(await walk(join(modules,'@tesseract.js-data/eng'))).filter(p=>p.endsWith('eng.traineddata.gz'));
 if(!eng.length)throw Error('Missing OCR model');
 await cp(eng.find(p=>p.includes('best_int'))||eng[0],join(assets,'ocr/eng.traineddata.gz'));
+await mkdir(join(assets,'opencv'),{recursive:true});
+await cp(join(modules,'@techstark/opencv-js/dist/opencv.js'),join(assets,'opencv/opencv.js'));
+const ort=join(modules,'onnxruntime-web/dist');await mkdir(join(assets,'onnxruntime'),{recursive:true});
+for(const name of ['ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs'])await cp(join(ort,name),join(assets,'onnxruntime',name));
+await mkdir(join(assets,'models'),{recursive:true});
+await cp(join(root,'../model-notices'),join(assets,'models'),{recursive:true});
+const modelHash='309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
+let verifiedModel=null;
+for(const url of ['https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx','https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx','https://huggingface.co/nfa04/u2netp-onnx/resolve/main/u2netp.onnx']){
+ try{
+  const response=await fetch(url,{signal:AbortSignal.timeout(65000),headers:{'user-agent':'YorpHives-qualification/1.0'}});
+  if(!response.ok||!response.body)continue;
+  const reader=response.body.getReader(),chunks=[];let length=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>4574861){await reader.cancel();throw Error('Model too large.');}chunks.push(value);}}finally{reader.releaseLock();}
+  const bytes=Buffer.concat(chunks);if(bytes.length===4574861&&createHash('sha256').update(bytes).digest('hex')===modelHash){verifiedModel=bytes;break;}
+ }catch(e){console.warn('Model mirror qualification failed:',new URL(url).hostname,e.message);}
+}
+if(!verifiedModel)throw Error('No integrity-verified U2-Net model found.');
+await writeFile(join(assets,'models/u2netp-309c8469.onnx'),verifiedModel);
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
 for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}

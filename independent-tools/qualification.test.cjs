@@ -45,6 +45,21 @@ const base='http://127.0.0.1:8766/';
   for(const b of [searchable,searchablePdf]){
    const text=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;const pg=await d.getPage(1);return (await pg.getTextContent()).items.map(x=>x.str).join(' ');}finally{await t.destroy();}},[...b]);assert.match(text,/YORPHIVES/i);assert.match(text,/123/);
   }
+  const scanFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.fillStyle='#303030';x.fillRect(0,0,640,480);x.fillStyle='#fff';x.beginPath();x.moveTo(90,70);x.lineTo(550,100);x.lineTo(520,410);x.lineTo(120,390);x.closePath();x.fill();x.fillStyle='#000';x.font='26px sans-serif';x.fillText('SCAN TEST',180,230);return c.toDataURL('image/png').split(',')[1];}),'base64');
+  const scan=await run('scanner',scanFixture,'scan.png',{mode:'gray'});
+  const dim=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const d=[a.width,a.height];a.close();return d;},[...scan]);
+  assert.ok(dim[0]>350&&dim[0]<520&&dim[1]>260&&dim[1]<380);
+  const aiFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');x.fillStyle='#eee';x.fillRect(0,0,320,320);x.fillStyle='#e93737';x.beginPath();x.ellipse(160,160,66,100,0,0,Math.PI*2);x.fill();return c.toDataURL('image/png').split(',')[1];}),'base64');
+  const masked=await run('background',aiFixture,'subject.png',{});
+  const alpha=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const c=document.createElement('canvas');c.width=a.width;c.height=a.height;const x=c.getContext('2d');x.drawImage(a,0,0);a.close();const d=x.getImageData(0,0,c.width,c.height).data;let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}return {min,max};},[...masked]);assert.ok(alpha.min<100&&alpha.max>150);
+  const video=await run('native-media',image,'still.png',{seconds:'1'});
+  assert.equal(video.subarray(0,4).toString(),'DKIF');assert.equal(video.subarray(8,12).toString(),'VP80');assert.equal(video.readUInt32LE(24),10);
+  const decoded=await page.evaluate(async b=>{
+   const v=new DataView(new Uint8Array(b).buffer);let frames=0,error;
+   const d=new VideoDecoder({output:f=>{frames++;f.close();},error:e=>{error=e;}});d.configure({codec:'vp8',codedWidth:v.getUint16(12,true),codedHeight:v.getUint16(14,true)});
+   try{for(let p=32,i=0;p<v.byteLength;i++){const n=v.getUint32(p,true);d.decode(new EncodedVideoChunk({type:i===0?'key':'delta',timestamp:Number(v.getBigUint64(p+4,true))*100000,data:new Uint8Array(v.buffer,p+12,n)}));p+=12+n;}await d.flush();if(error)throw error;return frames;}finally{d.close();}
+  },[...video]);assert.equal(decoded,10);
+  console.log('OpenCV scan, actual ONNX mask and WebCodecs VP8 encode/decode passed');
   assert.deepEqual(bad,[]);
   await writeFile(process.env.BENCHMARK_REPORT||'benchmark.json',JSON.stringify({fixture:'synthetic text image, 800x220; not third-party platform comparisons',imageBenchmarks:evidence,checks:['QPDF encrypted round trip','lossy optimization','page numbering','SHA-256','CSV','Office output ZIP magic','image and scan OCR text extraction','no upload requests']},null,2));
   console.log('Advanced qualification checks passed');

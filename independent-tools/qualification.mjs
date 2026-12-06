@@ -10,10 +10,12 @@ for(const form of document.forms){
   clear();const file=form.elements.file.files[0];if(!file)return;
   const d=new FormData(form);const options=Object.fromEntries(d);delete options.file;
   if(form.id==='advanced-image'){options.quality=Number(options.quality)/100;options.maxEdge=Number(options.maxEdge);options.target=options.target===''?null:Number(options.target)*1024;}
-  if(form.id==='documents'){
+  if(['documents','scanner','background'].includes(form.id)){
    const controller=new AbortController();const current={form,controller,timer:setTimeout(()=>{stop();status.textContent='Time limit reached.';},180000)};task=current;
    status.textContent='Processing document locally…';
-   import('./documents.mjs').then(m=>m.searchableDocument(file,{operation:options.operation,signal:controller.signal,progress:(i,n)=>{if(task===current)status.textContent='Page '+i+' / '+n;}})).then(r=>{
+   const report=s=>{if(task===current)status.textContent=s;};
+   const job=form.id==='scanner'?import('./scanner.mjs').then(m=>m.scanDocument(file,{mode:options.mode,signal:controller.signal,progress:report})):form.id==='background'?import('./background.mjs').then(m=>m.backgroundRemove(file,{signal:controller.signal,progress:report})):import('./documents.mjs').then(m=>m.searchableDocument(file,{operation:options.operation,signal:controller.signal,progress:(i,n)=>report('Page '+i+' / '+n)}));
+   job.then(r=>{
     if(task!==current)return;clearTimeout(current.timer);task=null;url=URL.createObjectURL(r.blob);link.href=url;link.download=r.filename;link.hidden=false;status.textContent=r.note;
    }).catch(e=>{if(task===current){clearTimeout(current.timer);task=null;status.textContent=e.message;}});
    return;
