@@ -158,6 +158,26 @@ export const catalog=[
 ["word-counter","Count words and characters","Text","studio","word-counter","Count whitespace-delimited words, Unicode code points and lines."],
 ["case-converter","Convert text case","Text","studio","case-converter","Convert UTF-8 text to uppercase or lowercase."],
 ["text-find-replace","Find and replace text","Text","studio","text-find-replace","Literal case-sensitive replacement in UTF-8 text."]
+,["pdf-visual-signature","Add visual PDF signature","PDF","replacement","pdf-visual-signature","Add typed visual signature text; not a cryptographic signature."],
+["pdf-form-filler","Fill PDF forms","PDF","replacement","pdf-form-filler","Fill supported interactive fields using a field-name mapping."],
+["image-cropper","Crop image","Image","replacement","image-cropper","Crop an image using percentage coordinates."],
+["image-rotate-flip","Rotate or flip image","Image","replacement","image-rotate-flip","Apply rotation and reflection."],
+["image-watermark","Watermark image","Image","replacement","image-watermark","Add a visible text watermark."],
+["image-metadata-cleaner","Remove image metadata","Image","replacement","image-metadata-cleaner","Re-encode pixels as PNG without copying original metadata."],
+["image-privacy-redactor","Mask image region","Image","replacement","image-privacy-redactor","Replace selected pixels with solid black."],
+["passport-photo-maker","Size passport photo","Image","replacement","passport-photo-maker","Fit an image to selected pixel dimensions; not official compliance verification."],
+["image-publishing-pack","Image publishing pack","Image","replacement","image-publishing-pack","Generate PNG variants in a ZIP."],
+["xlsx-file-to-csv","Excel to CSV","Data","sheet","xlsx-file-to-csv","Export a worksheet's cached cell values."],
+["xlsx-file-to-json","Excel to JSON","Data","sheet","xlsx-file-to-json","Use the first row as JSON field names."],
+["spreadsheet-merger","Merge spreadsheets","Data","sheet","spreadsheet-merger","Combine worksheets with matching headers as text cells."],
+["zip-extractor","Extract ZIP entry","Files","replacement","zip-extractor","Extract one named entry with CRC and size verification."],
+["invoice-generator","Generate invoice","Business","replacement","invoice-generator","Create itemized invoice PDF with exact decimal totals."],
+["quotation-generator","Generate quotation","Business","replacement","quotation-generator","Create itemized quotation PDF with exact decimal totals."],
+["certificate-generator","Generate certificate","Business","replacement","certificate-generator","Create printable achievement certificate."],
+["business-proposal-generator","Generate proposal","Business","replacement","business-proposal-generator","Create a multi-page business proposal PDF."],
+["text-diff","Compare text files","Text","replacement","text-diff","Bounded line-by-line comparison."],
+["regex-tester","Test regular expression","Text","replacement","regex-tester","Run regex in a time-limited worker."],
+["qr-code-generator","Generate QR code","Codes","replacement","qr-code-generator","Create UTF-8 QR PNG with quiet zone."]
 ];
 export const pending=[
   [

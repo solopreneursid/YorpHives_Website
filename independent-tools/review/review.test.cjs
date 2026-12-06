@@ -17,15 +17,15 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
    assert.match(response.headers()['x-robots-tag']||'',/noindex/);
    const policy=await (await context.request.get(base+'commercial-policy.json')).json();assert.equal(policy.checkoutEnabled,false);assert.equal(policy.adsEnabled,false);assert.equal(policy.indexingEnabled,false);
-   const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,36);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
+   const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,56);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
    await page.locator('.ys-card').first().waitFor();
    assert.equal(await page.locator('.ys-card').count(),34);
    assert.equal(await page.locator('.ys-group').count(),7);
    assert.equal(manifest.studioCardCount,34);
    const studio=await (await context.request.get(base+'studio-manifest.json')).json();
    assert.equal(studio.sourceRevision,'2680e59fa93e70fb22c8633413a9970ee258bb87');
-   assert.equal(studio.availableEngines.length,36);
-   const ids=await page.locator('[data-engine]').evaluateAll(cards=>[...new Set(cards.map(c=>c.dataset.engine))]);assert.equal(ids.length,36);
+   assert.equal(studio.availableEngines.length,56);
+   const ids=await page.locator('[data-engine]').evaluateAll(cards=>[...new Set(cards.map(c=>c.dataset.engine))]);assert.equal(ids.length,56);
    assert.deepEqual([...ids].sort(),studio.availableEngines);
    assert.ok(await page.locator('.ys-unavailable').count()>0);
    assert.equal(await page.locator('.ys-unavailable a').count(),0);
@@ -44,7 +44,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    }
    async function run(name,files,settings={}){
     await openTool(name);
-    await page.locator('#files').setInputFiles(files);
+    if(files!==null)await page.locator('#files').setInputFiles(files);
     for(const [key,val] of Object.entries(settings)){const f=page.locator('[name='+key+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(val);else await f.fill(val);}
     await page.locator('#run').click();
     try{await page.locator('#download').waitFor({state:'visible',timeout:45000});}catch(e){throw Error(name+': '+await page.locator('#status').textContent());}
@@ -96,9 +96,27 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const counts=await run('Count words and characters',text);assert.equal(JSON.parse(counts.toString()).words,3);
    const lower=await run('Convert text case',text,{caseMode:'lower'});assert.equal(lower.toString(),'yorphives content export');
    const textResult=await run('Find and replace text',text,{find:'YORPHIVES',replacement:'REVIEW'});assert.equal(textResult.toString(),'REVIEW CONTENT EXPORT');
+   const signed=await run('Add visual PDF signature',p,{text:'Review',pageNumber:'1'});assert.equal((await PDFDocument.load(signed)).getPageCount(),2);
+   const filled=await run('Fill PDF forms',formFile,{values:'{"name":"REVIEW"}'});assert.equal((await PDFDocument.load(filled)).getForm().getTextField('name').getText(),'REVIEW');
+   const cropped=await run('Crop image',im,{x:'0',y:'0',w:'50',h:'50'});assert.equal(cropped.readUInt32BE(16),160);assert.equal(cropped.readUInt32BE(20),120);
+   const turned=await run('Rotate or flip image',im,{rotation:'90'});assert.equal(turned.readUInt32BE(16),240);assert.equal(turned.readUInt32BE(20),320);
+   for(const [n,s] of [['Watermark image',{text:'TEST'}],['Remove image metadata',{}],['Mask image region',{}],['Size passport photo',{width:'100',height:'120'}]]){const b=await run(n,im,s);assert.equal(b.subarray(1,4).toString(),'PNG');}
+   const pack=await run('Image publishing pack',im);assert.equal(pack.subarray(0,2).toString(),'PK');
+   const workbook={name:'data.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx};
+   const exported=await run('Excel to CSV',workbook);assert.match(exported.toString(),/Reference,123/);
+   const exportedJson=await run('Excel to JSON',workbook);assert.equal(JSON.parse(exportedJson.toString())[0].Name,'Reference');
+   const mergedSheet=await run('Merge spreadsheets',[workbook,workbook]);assert.equal(mergedSheet.subarray(0,2).toString(),'PK');
+   const extracted=await run('Extract ZIP entry',{name:'renamed.zip',mimeType:'application/zip',buffer:renamed},{entry:'review-01.txt'});assert.equal(extracted.toString(),text.buffer.toString());
+   const bill={business:'Example Business',client:'Example Client',reference:'001',currency:'INR',tax:'18',items:'Service | 2 | 0.1'};
+   for(const name of ['Generate invoice','Generate quotation'])assert.ok((await PDFDocument.load(await run(name,null,bill))).getPageCount()>0);
+   assert.equal((await PDFDocument.load(await run('Generate certificate',null,{recipient:'Example',title:'Achievement',organization:'Example Org',detail:'For participation',date:'2026-12-06'}))).getPageCount(),1);
+   assert.ok((await PDFDocument.load(await run('Generate proposal',null,{company:'Example Company',client:'Example Client',project:'Website',overview:'Build a site',deliverables:'Website',timeline:'One week'}))).getPageCount()>0);
+   const diff=await run('Compare text files',[text,{...text,name:'other.txt',buffer:Buffer.from('CHANGED')}]);assert.match(diff.toString(),/\+ CHANGED/);
+   const regex=await run('Test regular expression',text,{pattern:'[A-Z]+',flags:'g'});assert.equal(JSON.parse(regex.toString())[0].value,'YORPHIVES');
+   const qr=await run('Generate QR code',null,{text:'https://example.com'});assert.equal(qr.subarray(1,4).toString(),'PNG');
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
-   evidence.push({browser:name,viewport:page.viewportSize(),tools:36,studioCards:34,videoSupported,noUpload:true,overflow:false});
+   evidence.push({browser:name,viewport:page.viewportSize(),tools:56,studioCards:34,videoSupported,noUpload:true,overflow:false});
    console.log(name+' REVIEW TESTS PASSED',JSON.stringify(evidence.at(-1)));
    await context.close();
   }finally{await browser.close();}
