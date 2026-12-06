@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs','pdf-quality-gate.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
 await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
 await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});

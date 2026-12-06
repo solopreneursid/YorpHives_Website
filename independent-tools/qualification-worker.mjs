@@ -7,7 +7,7 @@ self.onmessage=async({data})=>{
   else{
    const a=await import('./advanced.mjs');
    if(kind==='advanced-image')result=await a.advancedImage(file,options,progress=>self.postMessage({progress}));
-   else if(kind==='advanced-pdf')result=options.operation.startsWith('qpdf-')||['encrypt','decrypt'].includes(options.operation)?await a.qpdfProcess(file,options):await a.editPdf(file,options);
+   else if(kind==='advanced-pdf')result=options.operation.startsWith('qpdf-')||['encrypt','decrypt'].includes(options.operation)?await a.qpdfProcess(file,options.operation==='qpdf-verified'?{...options,operation:'qpdf-compress'}:options):await a.editPdf(file,options);
    else throw Error('Invalid operation.');
   }
   self.postMessage({result});
