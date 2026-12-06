@@ -14,7 +14,7 @@ def file(root,name):
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def score(inp,out,fmt,floor):
     with Image.open(inp) as original,Image.open(out) as candidate:
-        if original.width*original.height>4_000_000 or candidate.width*candidate.height>4_000_000 or original.size!=candidate.size or original.n_frames!=1 or candidate.n_frames!=1:
+        if original.width*original.height>4_000_000 or candidate.width*candidate.height>4_000_000 or original.size!=candidate.size or getattr(original,'n_frames',1)!=1 or getattr(candidate,'n_frames',1)!=1:
             raise ValueError("Nonmatching dimensions or unsupported image")
         if candidate.format!=fmt:raise ValueError("Unexpected output format: "+str(candidate.format))
         m=mod.metrics(original,candidate)
