@@ -7,7 +7,7 @@ export async function attachRedaction(host,form,file,valid){
  const selector=document.createElement('select');selector.setAttribute('aria-label','Redaction page');
  const undo=document.createElement('button');undo.type='button';undo.className='ws-secondary';undo.textContent='Undo last rectangle';
  const clear=document.createElement('button');clear.type='button';clear.className='ws-secondary';clear.textContent='Clear all rectangles';
- const message=document.createElement('p');message.setAttribute('role','status');message.className='ws-hint';
+ const message=document.createElement('p');message.setAttribute('aria-live','polite');message.className='ws-hint';
  const read=()=>{try{const a=JSON.parse(areas.value||'[]');return Array.isArray(a)?a:[];}catch{return [];}};
  const write=a=>{areas.value=JSON.stringify(a);areas.dispatchEvent(new Event('change',{bubbles:true}));draw();};
  function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(base,0,0);ctx.fillStyle='#000';for(const r of read())if(r.page===current)ctx.fillRect(r.x*canvas.width,r.y*canvas.height,r.w*canvas.width,r.h*canvas.height);}

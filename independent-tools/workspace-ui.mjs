@@ -25,7 +25,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
  const prompt=node('p','Drag files here or choose from your device.','ws-hint');upload.prepend(prompt);
  const list=node('div',undefined,'ws-files'),source=node('div',undefined,'ws-source'),result=node('div',undefined,'ws-result');
  list.setAttribute('aria-label','Selected files');source.hidden=true;result.hidden=true;upload.after(list,source);output.before(result);
- let epoch=0,resultEpoch=0,disposed=false,rendering=false;
+ let epoch=0,resultEpoch=0,disposed=false;
  function clearResult(){resultEpoch++;result.replaceChildren();result.hidden=true;}
  function reset(){epoch++;clearResult();source.replaceChildren();source.hidden=true;list.replaceChildren();list.hidden=input.disabled;upload.hidden=input.disabled;}
  function setFiles(files){
@@ -105,7 +105,14 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
    }finally{b.close();}
   }catch(e){if(id===epoch){source.append(node('p','Preview unavailable. You can still use the file and settings controls.','ws-hint'));source.hidden=false;}}
  }
- input.addEventListener('change',refresh);
+ input.addEventListener('change',()=>{
+  // A new file must never inherit another document's redaction or field mapping.
+  for(const name of ['areas','values','corners','selection']){
+   const e=field(form,name);if(e)e.value='';
+  }
+  void refresh();
+ });
+ const opSelect=field(form,'operation');if(advanced&&opSelect?.tagName==='SELECT')opSelect.addEventListener('change',()=>void refresh());
  async function showResult(r,files=[...input.files]){
   const id=++resultEpoch;result.replaceChildren();result.hidden=false;const inputBytes=files.reduce((n,f)=>n+f.size,0),outputBytes=r.blob.size;
   result.append(node('h3','Your result'),node('p',(inputBytes?'Input '+size(inputBytes)+' → ':'')+'Output '+size(outputBytes)+(inputBytes?' · '+(outputBytes<=inputBytes?Math.round((1-outputBytes/inputBytes)*100)+'% smaller':Math.round((outputBytes/inputBytes-1)*100)+'% larger'):'')+(r.metTarget===false?' · Target not reached':''),'ws-hint'));

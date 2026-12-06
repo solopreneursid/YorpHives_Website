@@ -44,6 +44,19 @@ const base='http://127.0.0.1:8770/';
     const form=p.locator('form');assert.equal(await form.count(),1);
     await form.locator('[name=file]').setInputFiles(file);if(route.id==='pdf-compare')await form.locator('[name=second]').setInputFiles(file);
     for(const [key,value] of Object.entries(settings)){const e=form.locator('[name='+key+']');if(await e.evaluate(x=>x.tagName==='SELECT'))await e.selectOption(value);else await e.fill(value);}
+    if(route.id==='document-scanner'){
+     await form.getByRole('button',{name:'Adjust corners manually'}).waitFor({state:'visible'});
+     await form.getByRole('button',{name:'Adjust corners manually'}).click();
+     assert.match(await form.locator('[name=corners]').inputValue(),/8,8/);
+     await form.locator('[name=corners]').fill(settings.corners);
+    }
+    if(route.id==='pdf-redaction'){
+     await form.locator('.ws-source canvas').waitFor({state:'visible',timeout:30000});
+     await form.getByRole('button',{name:'Clear all rectangles'}).click();
+     const c=form.locator('.ws-source canvas'),b=await c.boundingBox();await p.mouse.move(b.x+b.width*.05,b.y+b.height*.05);await p.mouse.down();await p.mouse.move(b.x+b.width*.95,b.y+b.height*.95,{steps:5});await p.mouse.up();
+     const a=JSON.parse(await form.locator('[name=areas]').inputValue());assert.equal(a.length,1);assert.equal(a[0].page,1);assert.ok(a[0].w>.8&&a[0].h>.8);
+     await form.locator('[name=areas]').fill(settings.areas);
+    }
     await form.locator('button:not([type])').click();
     try{await p.waitForFunction(()=>{const f=document.querySelector('form');return !f.querySelector('a.download').hidden||f.querySelector('[role=status]').dataset.state==='error';},{},{timeout:150000});if(await form.locator('a.download').isHidden())throw Error('Processing failed');}catch(e){throw Error(route.id+': '+await form.locator('[role=status]').textContent()+' | '+diagnostics.slice(-3).join(' | '));}
     const download=p.waitForEvent('download');await form.locator('a.download').click();const b=await readFile(await (await download).path());assert.ok(b.length>0);
