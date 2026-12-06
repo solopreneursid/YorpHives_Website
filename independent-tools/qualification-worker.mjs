@@ -1,7 +1,8 @@
 self.onmessage=async({data})=>{
  try{
   const {kind,file,options}=data;let result;
-  if(kind==='data')result=await (await import('./data.mjs')).dataProcess(file,options);
+  if(kind==='office')result=await (await import('./office.mjs')).officeProcess(file,options);
+  else if(kind==='data')result=await (await import('./data.mjs')).dataProcess(file,options);
   else{
    const a=await import('./advanced.mjs');
    if(kind==='advanced-image')result=await a.advancedImage(file,options,progress=>self.postMessage({progress}));

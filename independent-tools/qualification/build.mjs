@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
 const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','exceljs','docx','fflate','papaparse','ajv'];
 const records=[];
 for(const name of packageNames){
@@ -36,6 +36,7 @@ for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} fr
  await build({stdin:{contents,resolveDir:root},outfile:join(assets,name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
 }
 await cp(join(modules,'pdfjs-dist/build'),join(assets,'pdfjs'),{recursive:true});
+for(const dir of ['cmaps','standard_fonts','wasm'])await cp(join(modules,'pdfjs-dist',dir),join(assets,'pdfjs',dir),{recursive:true});
 await cp(join(modules,'tesseract.js/dist'),join(assets,'ocr'),{recursive:true});
 const core=join(modules,'tesseract.js-core');await mkdir(join(assets,'ocr/core'),{recursive:true});
 for(const f of await readdir(core))if(/\.wasm(?:\.js)?$/.test(f))await cp(join(core,f),join(assets,'ocr/core',f));

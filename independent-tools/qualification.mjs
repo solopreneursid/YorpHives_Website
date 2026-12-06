@@ -1,7 +1,7 @@
 let task=null;
 for(const form of document.forms){
  const status=form.querySelector('[role=status]'),link=form.querySelector('.download');let url;
- function stop(){if(task?.form===form){task.worker.terminate();clearTimeout(task.timer);task=null;}}
+ function stop(){if(task?.form===form){task.worker?.terminate();task.controller?.abort();clearTimeout(task.timer);task=null;}}
  function clear(){if(url)URL.revokeObjectURL(url);url=null;link.hidden=true;link.removeAttribute('href');}
  form.querySelector('.cancel').onclick=()=>{stop();status.textContent='Cancelled.';};
  form.addEventListener('change',()=>{stop();clear();status.textContent='';});
@@ -10,6 +10,14 @@ for(const form of document.forms){
   clear();const file=form.elements.file.files[0];if(!file)return;
   const d=new FormData(form);const options=Object.fromEntries(d);delete options.file;
   if(form.id==='advanced-image'){options.quality=Number(options.quality)/100;options.maxEdge=Number(options.maxEdge);options.target=options.target===''?null:Number(options.target)*1024;}
+  if(form.id==='documents'){
+   const controller=new AbortController();const current={form,controller,timer:setTimeout(()=>{stop();status.textContent='Time limit reached.';},180000)};task=current;
+   status.textContent='Processing document locally…';
+   import('./documents.mjs').then(m=>m.searchableDocument(file,{operation:options.operation,signal:controller.signal,progress:(i,n)=>{if(task===current)status.textContent='Page '+i+' / '+n;}})).then(r=>{
+    if(task!==current)return;clearTimeout(current.timer);task=null;url=URL.createObjectURL(r.blob);link.href=url;link.download=r.filename;link.hidden=false;status.textContent=r.note;
+   }).catch(e=>{if(task===current){clearTimeout(current.timer);task=null;status.textContent=e.message;}});
+   return;
+  }
   const worker=new Worker(new URL('./qualification-worker.mjs',import.meta.url),{type:'module'});
   task={form,worker,timer:setTimeout(()=>{stop();status.textContent='Time limit reached.';},120000)};
   status.textContent='Processing locally…';
