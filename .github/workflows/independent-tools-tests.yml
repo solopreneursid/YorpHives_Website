@@ -108,6 +108,16 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" FULL_ENGINE_REPORT="$RUNNER_TEMP/full-engine-routes.json" node independent-tools/qualification/full-engine.test.cjs
+      - name: Phase 2 compare scanner, OCR and PDF processing on pinned fixtures
+        run: |
+          mkdir -p independent-tools/qualification-dist/legacy
+          cp independent-tools/reference/legacy/*.mjs independent-tools/qualification-dist/legacy/
+          ln -s ../vendor independent-tools/qualification-dist/legacy/vendor
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory independent-tools/qualification-dist > "$RUNNER_TEMP/phase2-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" PHASE2_CORPUS="$RUNNER_TEMP/phase2-corpus" PHASE2_REPORT="$RUNNER_TEMP/phase2-benchmark.json" node independent-tools/reference/phase2-benchmark.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -121,6 +131,8 @@ jobs:
             ${{ runner.temp }}/benchmark.json
             ${{ runner.temp }}/quality-benchmark.json
             ${{ runner.temp }}/benchmark-corpus/
+            ${{ runner.temp }}/phase2-corpus/
+            ${{ runner.temp }}/phase2-benchmark.json
             ${{ runner.temp }}/full-engine-routes.json
             ${{ runner.temp }}/integrated-opencv/SHA256SUMS
             ${{ runner.temp }}/integrated-opencv/build-provenance.json

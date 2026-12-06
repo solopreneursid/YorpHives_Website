@@ -1,0 +1,1 @@
+Earlier first-party scanner and image helper, copied without modifications from YorpHives_Website commit 2680e59fa93e70fb22c8633413a9970ee258bb87. These are not the cloned Squoosh/BentoPDF/VERT applications. Used only in loopback comparative tests. The shared pdf-lib version is taken from qualification-dist; the scanner image path does not use pdf-lib. Do not deploy these files.
