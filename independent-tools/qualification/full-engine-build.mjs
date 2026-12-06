@@ -1,0 +1,41 @@
+// Build an isolated, local-only integration of the original frontend and all qualified engines.
+// No deploy credentials, no changes to review-dist, no public publishing.
+import {cp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+import {join,resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {restoreStudioDirectory} from '../review/restore-studios.mjs';
+import {qualificationOnly} from '../review/studio-engine-map.mjs';
+import {advancedRoutes} from './advanced-routes.mjs';
+const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=join(src,'full-engine-local-dist');
+const review=join(src,'review-dist'),qualification=join(src,'qualification-dist');
+const publicManifest=JSON.parse(await readFile(join(review,'release-manifest.json'),'utf8'));
+const evidence=JSON.parse(await readFile(join(qualification,'qualification-manifest.json'),'utf8'));
+if(evidence.releaseApproved!==false||publicManifest.toolCount!==59)throw Error('Unexpected build inputs');
+if(JSON.stringify(Object.keys(advancedRoutes).sort())!==JSON.stringify(Object.keys(qualificationOnly).sort()))throw Error('Advanced migration coverage mismatch');
+await rm(out,{recursive:true,force:true});await cp(review,out,{recursive:true});
+await cp(qualification,join(out,'qualification'),{recursive:true});
+const original=await readFile(join(qualification,'qualification.html'),'utf8');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+for(const [slug,r] of Object.entries(advancedRoutes)){
+ const pattern=new RegExp('<form id="'+r.form+'">[\\s\\S]*?<\\/form>');
+ let form=original.match(pattern)?.[0];if(!form)throw Error('Missing form: '+r.form);
+ if(r.operation){
+  const selected=form.match(new RegExp('<option value="'+r.operation+'">[^<]*<\\/option>'));
+  if(!selected)throw Error('Missing operation: '+slug);
+  form=form.replace(/<select name="operation">[\s\S]*?<\/select>/,'<input type="hidden" name="operation" value="'+r.operation+'">');
+ }
+ if(r.form==='advanced-pdf')form=form.replace(/<label>(?:Open password|Owner password|Watermark text)<input[^>]*><\/label>/g,'');
+ if(r.form==='pdf-export'&&slug!=='pdf-compare')form=form.replace(/<label>Second PDF for comparison<input[^>]*><\/label>/,'');
+ if(r.form==='pdf-export'&&slug!=='pdf-redaction')form=form.replace(/<label>Redaction rectangles[^<]*<textarea[^>]*><\/textarea><\/label>/,'');
+ if(slug==='pdf-compare')form=form.replace('name="second" type="file"','name="second" type="file" required');
+ if(slug==='pdf-redaction')form=form.replace('name="areas" maxlength','name="areas" required maxlength');
+ if(slug==='image-ocr')form=form.replace('name="file" type="file"','name="file" type="file" accept="image/png,image/jpeg,image/webp"');
+ if(slug==='scanned-pdf-to-searchable-pdf'||r.form==='advanced-pdf')form=form.replace('name="file" type="file"','name="file" type="file" accept=".pdf,application/pdf"');
+ const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(r.title)+' | YorpHives</title><link rel="stylesheet" href="/style.css"><script type="module" src="./qualification.mjs"></script></head><body><main><p><a href="/tools/">← All tools</a></p><h1>'+esc(r.title)+'</h1><p>'+esc(r.description)+'</p><p><strong>Local qualification only.</strong> Synthetic files only. Not approved for hosted distribution.</p>'+form+'<footer><a href="/tools/">Return to studios</a> · <a href="./qualification-manifest.json">Engine evidence</a></footer></main></body></html>';
+ await writeFile(join(out,'qualification',slug+'.html'),page);
+}
+await restoreStudioDirectory(join(src,'review'),out,{internalRoutes:advancedRoutes});
+// Prevent confusion between this local build and the approved reduced review artifact.
+await writeFile(join(out,'release-manifest.json'),JSON.stringify({scope:'LOCAL FULL ENGINE QUALIFICATION ONLY',releaseApproved:false,sourceReviewRevision:publicManifest.revision,toolCount:69,studioCardCount:34,originalOperationCount:63,qualificationOnly:Object.keys(advancedRoutes),noUpload:true},null,2));
+await writeFile(join(out,'DO-NOT-DEPLOY.txt'),'Internal qualification build. Contains uncleared binary/model assets. Do not publish or upload this directory as a release artifact.\n');
+console.log('LOCAL FULL ENGINE INTEGRATION READY',69,34,63);
