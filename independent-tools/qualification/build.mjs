@@ -6,7 +6,8 @@ import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
 for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
-const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','exceljs','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
+await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
 const records=[];
 for(const name of packageNames){
  const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
@@ -32,7 +33,7 @@ for(const name of ['jpeg','webp','avif','oxipng']){
 }
 await build({stdin:{contents:"export {default} from '@neslinesli93/qpdf-wasm';",resolveDir:root},outfile:join(assets,'qpdf.mjs'),bundle:true,format:'esm',platform:'browser',external:['fs','path','crypto','process','node:*']});
 await cp(join(modules,'@neslinesli93/qpdf-wasm/dist/qpdf.wasm'),join(assets,'qpdf.wasm'));
-for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} from 'fflate'; export {default as Papa} from 'papaparse'; export {default as Ajv} from 'ajv';",office:"export {default as ExcelJS} from 'exceljs'; export {Document,Packer,Paragraph} from 'docx';"})){
+for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} from 'fflate'; export {default as Papa} from 'papaparse'; export {default as Ajv} from 'ajv';",office:"export {Document,Packer,Paragraph} from 'docx';"})){
  await build({stdin:{contents,resolveDir:root},outfile:join(assets,name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
 }
 await cp(join(modules,'pdfjs-dist/build'),join(assets,'pdfjs'),{recursive:true});

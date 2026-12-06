@@ -2,7 +2,7 @@ name: Independent heavy engine reference tests
 on:
   push:
     branches: [lab/independent-tools-engines-20261206]
-    paths: ['independent-tools/reference/**', '.github/workflows/independent-heavy-engine-tests.yml']
+    paths: ['independent-tools/reference/**', 'independent-tools/qualification/office-fixtures.mjs', '.github/workflows/independent-heavy-engine-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read

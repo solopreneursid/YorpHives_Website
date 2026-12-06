@@ -1,6 +1,6 @@
 {
   "name": "yorphives-engine-qualification",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -15,12 +15,12 @@
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
     "@tesseract.js-data/eng": "1.0.0",
-    "exceljs": "4.4.0",
     "docx": "9.5.1",
     "fflate": "0.8.3",
     "papaparse": "5.5.3",
     "ajv": "8.20.0",
     "@techstark/opencv-js": "5.0.0-release.1",
-    "onnxruntime-web": "1.31.1"
+    "onnxruntime-web": "1.31.1",
+    "buffer": "6.0.3"
   }
 }
