@@ -1,0 +1,1 @@
+Source notices copied verbatim from Mozilla PDF.js v6.5.438, commit 0a4153349dc473ba950fc17941c5ca7eda43c1de. Core, CMaps, ICC profiles, Brotli, JBIG2, OpenJPEG, qcms, QuickJS and standard fonts. These are source reference records, not distribution clearance for the npm tarball. Original notice text remains unchanged.

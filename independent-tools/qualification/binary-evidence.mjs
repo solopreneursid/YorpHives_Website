@@ -63,6 +63,21 @@ await copyFile(resolve(root,'../upstream/tesseract-data/README.naptha.md'),join(
 await copyFile(resolve(root,'../upstream/tesseract-data/LICENSE.tessdata-best.txt'),join(out,'reference-source-notices','tesseract','LICENSE.tessdata-best.txt'));
 await copyFile(resolve(root,'../upstream/tesseract-data/PROVENANCE.md'),join(out,'reference-source-notices','tesseract','PROVENANCE.md'));
 await writeFile(join(out,'registry-source-evidence.json'),JSON.stringify({releaseApproved:false,registryEvidence,note:'Source notices are supporting evidence; compiled component closure and transformed model provenance are still required.'},null,2));
+// Compare the exact selected OCR gzip to the immutable upstream Git blob. A
+// match establishes byte-level distribution provenance, not the pre-conversion training source.
+const ocrBytes=await readFile(join(dist,'assets/ocr/eng.traineddata.gz'));
+const ocrGitSha=createHash('sha1').update('blob '+ocrBytes.length+String.fromCharCode(0)).update(ocrBytes).digest('hex');
+const ocrEvidence={path:'assets/ocr/eng.traineddata.gz',bytes:ocrBytes.length,sha256:hash(ocrBytes),gitBlobSha:ocrGitSha,expectedGitBlobSha:'730a6a59010b9440e38dd85f9fe6b6bf0637e6eb',exactUpstreamMatch:ocrBytes.length===2952873&&ocrGitSha==='730a6a59010b9440e38dd85f9fe6b6bf0637e6eb',upstream:'https://github.com/naptha/tessdata/blob/b86746569320a6103cea84cc2b8d9ee74f0f45d3/4.0.0_best_int/eng.traineddata.gz',transformationProvenanceComplete:false};
+await writeFile(join(out,'ocr-model-provenance.json'),JSON.stringify(ocrEvidence,null,2));
+console.log('OCR EXACT BLOB EVIDENCE',JSON.stringify(ocrEvidence));
+const pdfjsSource=resolve(root,'../upstream/pdfjs-notices'),pdfjsNotices=[];
+for(const path of await walk(pdfjsSource)){
+ const b=await readFile(path),rel=relative(pdfjsSource,path),dest=join(out,'reference-source-notices','pdfjs',rel);await mkdir(dirname(dest),{recursive:true});await copyFile(path,dest);pdfjsNotices.push({path:rel,sha256:hash(b),bytes:b.length});
+}
+const pdfjsBundle=await readFile(join(dist,'assets/pdfjs/pdf.mjs'),'utf8');
+const pdfjsEvidence={version:'6.5.438',sourceTag:'v6.5.438',sourceRevision:'0a4153349dc473ba950fc17941c5ca7eda43c1de',sourceNotices:pdfjsNotices,bundleMentionsSourceRevision:pdfjsBundle.includes('0a4153349'),releaseApproved:false,note:'Release-tag source notices, not proof of exact compiled dependency closure. Reconcile every actual WASM and font asset against its source and build configuration.'};
+await writeFile(join(out,'pdfjs-release-evidence.json'),JSON.stringify(pdfjsEvidence,null,2));
+console.log('PDFJS SOURCE EVIDENCE',JSON.stringify({sourceRevision:pdfjsEvidence.sourceRevision,notices:pdfjsNotices.length,bundleMentionsSourceRevision:pdfjsEvidence.bundleMentionsSourceRevision}));
 console.log('REGISTRY SOURCE EVIDENCE',JSON.stringify(registryEvidence.map(x=>({package:x.package,integrity:x.registryIntegrityVerified,revision:x.sourceRevision,notices:x.sourceNotices.length,error:x.error}))));
 const assets=[];
 for(const f of manifest.files){
