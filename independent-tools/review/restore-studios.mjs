@@ -3,7 +3,7 @@
 import {readFile,writeFile,cp,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {catalog} from './catalog.mjs';
-import {mapped,additions} from './studio-engine-map.mjs';
+import {mapped,additions,qualificationOnly} from './studio-engine-map.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function restoreStudioDirectory(root,out){
  const base=join(root,'original-ui'),config=JSON.parse(await readFile(join(base,'freemium-preview/studios.json'),'utf8'));
@@ -15,7 +15,7 @@ export async function restoreStudioDirectory(root,out){
   const actions=[],seen=new Set();
   for(const op of c.operations){
    const target=mapped[op];
-   if(!target){actions.push({original:op,label:op.replaceAll('-',' '),available:false});continue;}
+   if(!target){if(!qualificationOnly[op])throw Error('Missing migration implementation: '+op);actions.push({original:op,label:op.replaceAll('-',' '),available:false,engine:qualificationOnly[op],reason:'Internal qualification only; distribution clearance pending'});continue;}
    if(!byId.has(target))throw Error('Mapped engine unavailable: '+target);
    if(seen.has(target))continue;seen.add(target);used.add(target);
    const t=byId.get(target);actions.push({id:target,label:t[1],available:true,href:'/tools/'+target+'/'});
@@ -59,6 +59,6 @@ export async function restoreStudioDirectory(root,out){
  for(const p of ['directory-next.css','brand-icon.webp','save-tool.mjs'])await cp(join(base,'tools',p),join(out,'tools',p));
  await writeFile(join(out,'studio-availability.css'),'.ys-unavailable{display:flex;justify-content:space-between;gap:8px;padding:10px 11px;min-height:44px;border-radius:8px;background:#f5f4ed;color:#657264;font-size:12px;text-transform:capitalize}.ys-unavailable small{white-space:nowrap;font-size:10px;color:#59664f}.ys-card-copy h3{margin:0}.ys-universal{margin-bottom:16px}');
  for(const path of ['index.html','tools/index.html','freemium-preview/replacements.html'])await writeFile(join(out,path),shell);
- await writeFile(join(out,'studio-manifest.json'),JSON.stringify({sourceRevision:'2680e59fa93e70fb22c8633413a9970ee258bb87',cardCount:cards.length,groupCount:config.groups.length,availableEngines:[...used].sort(),routes},null,2));
+ await writeFile(join(out,'studio-manifest.json'),JSON.stringify({sourceRevision:'2680e59fa93e70fb22c8633413a9970ee258bb87',cardCount:cards.length,groupCount:config.groups.length,originalOperationCount:cards.reduce((n,c)=>n+c.operations.length,0),qualificationOnly,availableEngines:[...used].sort(),routes},null,2));
  console.log('RESTORED STUDIO DIRECTORY',cards.length,config.groups.length,used.size);
 }

@@ -68,13 +68,26 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/advanced-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
           "$RUNNER_TEMP/advanced-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Generate small HEIC reference fixture
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libheif-examples
+          python3 - "$RUNNER_TEMP/heic-input.png" <<'PY'
+          import struct,zlib,sys
+          def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+          w,h=128,96
+          data=b''.join(b'\x00'+bytes(c for x in range(w) for c in (x*2,y*2,120)) for y in range(h))
+          open(sys.argv[1],'wb').write(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(data))+chunk(b'IEND',b''))
+          PY
+          heif-enc -q 90 "$RUNNER_TEMP/heic-input.png" -o "$RUNNER_TEMP/heic-fixture.heic"
+          test -s "$RUNNER_TEMP/heic-fixture.heic"
       - name: Run advanced synthetic-file benchmarks
         run: |
           python3 -m http.server 8766 --bind 127.0.0.1 --directory independent-tools/qualification-dist > "$RUNNER_TEMP/qualification-http.log" 2>&1 &
           SERVER=$!
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
-          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" BENCHMARK_REPORT="$RUNNER_TEMP/benchmark.json" node independent-tools/qualification.test.cjs
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" BENCHMARK_REPORT="$RUNNER_TEMP/benchmark.json" node independent-tools/qualification.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" QUALITY_REPORT="$RUNNER_TEMP/quality-benchmark.json" CORPUS_DIR="$RUNNER_TEMP/benchmark-corpus" node independent-tools/competitive-image.test.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

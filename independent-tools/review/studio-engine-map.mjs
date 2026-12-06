@@ -13,3 +13,17 @@ export const additions=Object.freeze({
  'image-converter':['image-convert','still-video'],
  'text-toolkit':['text-docx','url-decode']
 });
+
+// These original operations are implemented in the internal qualification workspace only.
+export const qualificationOnly=Object.freeze({
+ 'pdf-compressor':'QPDF quality-checked compression',
+ 'pdf-to-images':'PDF.js page rendering',
+ 'pdf-to-text':'PDF.js text extraction',
+ 'document-scanner':'OpenCV scan engine',
+ 'scanned-pdf-to-searchable-pdf':'Tesseract searchable PDF',
+ 'pdf-redaction':'PDF.js raster redaction',
+ 'pdf-compare':'PDF.js visual comparison',
+ 'heic-to-jpg':'heic-to/libheif decoder',
+ 'image-ocr':'Tesseract OCR text',
+ 'ai-background-remover':'ONNX U2-Net / MODNet'
+});

@@ -12,10 +12,3 @@ export async function rasterSvg(file,o){
  root.setAttribute('width',width);root.setAttribute('height',height);const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)],{type:'image/svg+xml'}));const im=new Image();let canvas;
  try{await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('SVG cannot be rendered.'));im.src=url;});canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(im,0,0,width,height);const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG encoding failed.')),'image/png'));return {blob,filename:'vector.png',note:'Safe SVG subset rasterized locally.'};}finally{URL.revokeObjectURL(url);if(canvas)canvas.width=canvas.height=1;}
 }
-export async function heicNative(file){
- if(!(file instanceof Blob)||!file.size||file.size>8*1048576)throw Error('Choose HEIC up to 8 MB.');
- const b=new Uint8Array(await file.slice(0,64).arrayBuffer()),str=(i,n)=>String.fromCharCode(...b.slice(i,i+n));
- if(str(4,4)!=='ftyp'||!['heic','heix','hevc','hevx','heim','heis'].some(x=>str(8,b.length-8).includes(x)))throw Error('Choose a HEIC/HEIF file.');
- // Do not decode untrusted HEIC without bounded dimension/item preflight. Native support alone is insufficient.
- throw Error('HEIC decoder is not qualified in this review build.');
-}

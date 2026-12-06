@@ -14,7 +14,7 @@ const base='http://127.0.0.1:8766/';
   }),'base64');
   const {PDFDocument}=await import('./vendor/pdf-lib.mjs');const pdf=await PDFDocument.create();const png=await pdf.embedPng(image);const p=pdf.addPage([800,220]);p.drawImage(png,{x:0,y:0,width:800,height:220});const pdfBytes=Buffer.from(await pdf.save());
   async function run(id,buffer,filename,options){
-   const form=page.locator('#'+id);await form.locator('input[type=file]').setInputFiles({name:filename,mimeType:filename.endsWith('.pdf')?'application/pdf':filename.endsWith('.png')?'image/png':'text/plain',buffer});
+   const form=page.locator('#'+id);await form.locator('input[name=file]').setInputFiles({name:filename,mimeType:filename.endsWith('.pdf')?'application/pdf':filename.endsWith('.png')?'image/png':'text/plain',buffer});
    for(const [k,v] of Object.entries(options)){const f=form.locator('[name='+k+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(v);else await f.fill(v);}
    await form.locator('button:not([type])').click();
    try{await form.locator('a.download').waitFor({state:'visible',timeout:110000});}catch(e){throw Error(id+' '+JSON.stringify(options)+' '+await form.locator('[role=status]').textContent());}
@@ -61,6 +61,15 @@ const base='http://127.0.0.1:8766/';
   const mixedParsed=await PDFDocument.load(mixed);assert.deepEqual(mixedParsed.getPages().map(p=>[p.getWidth(),p.getHeight()]),[[300,500],[800,220]]);
   const mixedText=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;const out=[];for(let i=1;i<=d.numPages;i++)out.push((await (await d.getPage(i)).getTextContent()).items.map(x=>x.str).join(' '));return out;}finally{await t.destroy();}},[...mixed]);
   assert.match(mixedText[0],/DIGITAL PAGE 456/);assert.match(mixedText[1],/YORPHIVES/i);
+  const pdfText=await run('pdf-export',Buffer.from(await mixedDoc.save()),'mixed.pdf',{operation:'pdf-to-text'});assert.match(pdfText.toString(),/DIGITAL PAGE 456/);
+  const rendered=await run('pdf-export',pdfBytes,'scan.pdf',{operation:'pdf-to-images'});assert.equal(rendered.subarray(0,2).toString(),'PK');
+  await page.locator('#pdf-export input[name=second]').setInputFiles({name:'same.pdf',mimeType:'application/pdf',buffer:pdfBytes});
+  const compared=await run('pdf-export',pdfBytes,'scan.pdf',{operation:'pdf-compare'});assert.equal(compared.subarray(0,2).toString(),'PK');assert.match(await page.locator('#pdf-export [role=status]').textContent(),/0\.00%/);
+  const redacted=await run('pdf-export',Buffer.from(await mixedDoc.save()),'mixed.pdf',{operation:'pdf-redaction',areas:'[{"page":1,"x":0,"y":0,"w":1,"h":1}]'});
+  assert.equal((await PDFDocument.load(redacted)).getPageCount(),2);
+  const removedText=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;return (await (await d.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');}finally{await t.destroy();}},[...redacted]);assert.equal(removedText.trim(),'');
+  const ocrText=await run('documents',image,'scan.png',{operation:'ocr-text'});assert.match(ocrText.toString(),/YORPHIVES/i);
+  console.log('PDF text/image export, visual comparison, raster-only redaction and OCR text passed');
   const zipped=await run('data',Buffer.from('abc'),'abc.txt',{operation:'zip'});
   const list=await run('data',zipped,'archive.zip',{operation:'zip-inspect'});
   assert.equal(JSON.parse(list.toString()).entries[0].name,'abc.txt');assert.equal(JSON.parse(list.toString()).totalUncompressedBytes,3);
@@ -104,6 +113,11 @@ const base='http://127.0.0.1:8766/';
    try{for(let p=32,i=0;p<v.byteLength;i++){const n=v.getUint32(p,true);d.decode(new EncodedVideoChunk({type:i===0?'key':'delta',timestamp:Number(v.getBigUint64(p+4,true))*100000,data:new Uint8Array(v.buffer,p+12,n)}));p+=12+n;}await d.flush();if(error)throw error;return frames;}finally{d.close();}
   },[...video]);assert.equal(decoded,10);
   console.log('OpenCV scan, actual ONNX mask and WebCodecs VP8 encode/decode passed');
+  if(!process.env.HEIC_FIXTURE)throw Error('Generated HEIC fixture required.');
+  await page.close();page=await browser.newPage({acceptDownloads:true});page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'+new URL(base).origin+'/'))bad.push(r.method()+' '+r.url());else if(r.method()!=='GET')bad.push(r.method()+' '+r.url());});await page.goto(base+'qualification.html');
+  const heic=await run('heic',await readFile(process.env.HEIC_FIXTURE),'fixture.heic',{});assert.equal(heic[0],255);assert.equal(heic[1],216);
+  const heicDimensions=await page.evaluate(async bytes=>{const b=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/jpeg'}));try{return [b.width,b.height]}finally{b.close();}},[...heic]);assert.deepEqual(heicDimensions,[128,96]);
+  console.log('Pinned HEIC decoder passed generated fixture conversion');
   assert.deepEqual(bad,[]);
   await writeFile(process.env.BENCHMARK_REPORT||'benchmark.json',JSON.stringify({fixture:'synthetic text image, 800x220; not third-party platform comparisons',imageBenchmarks:evidence,checks:['QPDF encrypted round trip','lossy optimization','page numbering','SHA-256','CSV','Office output ZIP magic','image and scan OCR text extraction','no upload requests']},null,2));
   console.log('Advanced qualification checks passed');
