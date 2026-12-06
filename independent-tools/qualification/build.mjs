@@ -5,8 +5,17 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
 await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
+await mkdir(join(out,'upstream/squoosh'),{recursive:true});
+await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
+const resizeDir=join(assets,'squoosh-resize');await mkdir(resizeDir,{recursive:true});
+await cp(join(root,'../upstream/squoosh/codecs/resize/pkg/squoosh_resize.js'),join(resizeDir,'squoosh_resize.mjs'));
+const resizeResponse=await fetch('https://raw.githubusercontent.com/GoogleChromeLabs/squoosh/e8d35e0fb66eb16eff6fe8fc773eabcbb7128de3/codecs/resize/pkg/squoosh_resize_bg.wasm',{signal:AbortSignal.timeout(30000)});
+if(!resizeResponse.ok)throw Error('Pinned Squoosh resize binary unavailable.');
+const resizeBytes=Buffer.from(await resizeResponse.arrayBuffer());
+if(resizeBytes.length!==37052||createHash('sha1').update('blob '+resizeBytes.length+String.fromCharCode(0)).update(resizeBytes).digest('hex')!=='b910c97b050df20c1024224d8b3dfab092e6d9e8')throw Error('Squoosh resize binary integrity mismatch.');
+await writeFile(join(resizeDir,'squoosh_resize_bg.wasm'),resizeBytes);
 const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
 const records=[];
 for(const name of packageNames){

@@ -1,6 +1,6 @@
 import {MiB,fitDimensions,searchTarget,imageHeader} from './core.mjs';
 import {PDFDocument,StandardFonts,rgb} from './vendor/pdf-lib.mjs';
-export async function advancedImage(file,{format,quality,maxEdge,target},progress=()=>{}){
+export async function advancedImage(file,{format,quality,maxEdge,target,mode='fixed',fit='inside'},progress=()=>{}){
  if(!(file instanceof Blob)||file.size<1||file.size>20*MiB)throw Error('Choose a JPEG, PNG or WebP up to 20 MB.');
  const bytes=new Uint8Array(await file.arrayBuffer());const header=imageHeader(bytes);
  if(header.mime==='image/png'){
@@ -9,6 +9,7 @@ export async function advancedImage(file,{format,quality,maxEdge,target},progres
  if(!['image/jpeg','image/webp','image/avif','image/png'].includes(format)||!Number.isInteger(maxEdge)||maxEdge<64||maxEdge>4000||!Number.isFinite(quality)||quality<.1||quality>1)throw Error('Invalid encoder settings.');
  const modules={'image/jpeg':()=>import('./assets/jpeg/encode.js'),'image/webp':()=>import('./assets/webp/encode.js'),'image/avif':()=>import('./assets/avif/encode.js'),'image/png':()=>import('./assets/oxipng/optimise.js')};
  const {default:codec}=await modules[format]();
+ if(!['fixed','smart'].includes(mode)||!['inside','square'].includes(fit))throw Error('Invalid processing mode.');
  const bitmap=await createImageBitmap(new Blob([bytes],{type:header.mime}));
  let canvas,ctx,pixels,key='';
  try{
@@ -16,19 +17,23 @@ export async function advancedImage(file,{format,quality,maxEdge,target},progres
   const encode=async(w,h,q)=>{
    const k=w+'x'+h;
    if(k!==key){
-    if(canvas){canvas.width=1;canvas.height=1;}
-    canvas=new OffscreenCanvas(w,h);ctx=canvas.getContext('2d',{alpha:format!=='image/jpeg'});
-    if(!ctx)throw Error('Canvas unavailable.');
-    if(format==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
-    ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);pixels=ctx.getImageData(0,0,w,h);key=k;
+    const {highQualityResize}=await import('./resampler.mjs');
+    pixels=await highQualityResize(bitmap,w,h,{fit:fit==='square'?'cover':'inside',opaque:format==='image/jpeg'});key=k;
    }
    const options=format==='image/png'?{level:2,optimiseAlpha:false}:format==='image/avif'?{quality:Math.round(q*100),speed:8}:{quality:Math.round(q*100)};
    const result=await codec(pixels,options);
    if(!result?.byteLength)throw Error('Encoder returned no data.');
    return new Blob([result],{type:format});
   };
-  const [width,height]=fitDimensions(bitmap.width,bitmap.height,maxEdge);
-  const result=target===null?{blob:await encode(width,height,quality),width,height,metTarget:null}:await searchTarget({width,height,maxEdge,target,format,encode,progress});
+  let [width,height]=fitDimensions(bitmap.width,bitmap.height,maxEdge);
+  if(fit==='square')width=height=Math.min(bitmap.width,bitmap.height,maxEdge);
+  if(width*height>4000000)throw Error('Advanced output limited to 4 megapixels. Reduce maximum edge.');
+  let result;
+  if(mode==='smart'){
+   const {qualitySearch,compareEncoded}=await import('./smart-compress.mjs');
+   const r=await qualitySearch({encode:q=>encode(width,height,q),measure:b=>compareEncoded(b,pixels),qualities:format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58],target,progress:x=>progress({width,height,...x})});
+   result={...r,width,height,metTarget:target===null?null:true};
+  }else result=target===null?{blob:await encode(width,height,quality),width,height,metTarget:null}:await searchTarget({width,height,maxEdge,target,format,encode,progress});
   const ext={'image/jpeg':'jpg','image/webp':'webp','image/avif':'avif','image/png':'png'}[format];
   return {...result,filename:'yorphives-advanced.'+ext,inputBytes:file.size,engine:ext==='jpg'?'MozJPEG':ext==='webp'?'libwebp':ext==='avif'?'libavif':'OxiPNG'};
  }finally{bitmap.close();if(canvas){canvas.width=1;canvas.height=1;}}

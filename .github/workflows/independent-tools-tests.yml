@@ -21,7 +21,7 @@ jobs:
       - name: Syntax and functional tests
         run: |
           for f in independent-tools/*.mjs; do node --check "$f"; done
-          node --test independent-tools/engines.test.mjs
+          node --test independent-tools/engines.test.mjs independent-tools/quality.test.mjs
   browser:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04

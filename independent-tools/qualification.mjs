@@ -24,7 +24,7 @@ for(const form of document.forms){
   task={form,worker,timer:setTimeout(()=>{stop();status.textContent='Time limit reached.';},120000)};
   status.textContent='Processing locally…';
   worker.onerror=()=>{stop();status.textContent='Engine failed to load.';};
-  worker.onmessage=({data})=>{if(data.progress){status.textContent='Encoding '+data.progress.width+' × '+data.progress.height;return;}stop();if(data.error){status.textContent=data.error;return;}const r=data.result;url=URL.createObjectURL(r.blob);link.href=url;link.download=r.filename;link.hidden=false;status.textContent=r.blob.size+' bytes · '+(r.engine||'Local engine')+(r.original?' · original retained':'')+(r.metTarget===false?' · target not reached':'');};
+  worker.onmessage=({data})=>{if(data.progress){status.textContent='Encoding '+data.progress.width+' × '+data.progress.height;return;}stop();if(data.error){status.textContent=data.error;return;}const r=data.result;url=URL.createObjectURL(r.blob);link.href=url;link.download=r.filename;link.hidden=false;status.textContent=r.blob.size+' bytes · '+(r.engine||'Local engine')+(r.original?' · original retained':'')+(r.metTarget===false?' · target not reached':'')+(r.metrics?' · SSIM '+r.metrics.ssim.toFixed(4)+' · PSNR '+r.metrics.psnr.toFixed(1)+' dB':'');};
   worker.postMessage({kind:form.id,file,options});
   for(const field of form.querySelectorAll('input[type=password]'))field.value='';
  };
