@@ -71,7 +71,8 @@ jobs:
       - name: Generate small HEIC reference fixture
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libheif-examples
+          sudo apt-get install -y --no-install-recommends libheif-examples libheif-plugin-x265 libheif-plugin-libde265
+          heif-enc --list-encoders
           python3 - "$RUNNER_TEMP/heic-input.png" <<'PY'
           import struct,zlib,sys
           def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)

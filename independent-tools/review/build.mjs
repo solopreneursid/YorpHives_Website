@@ -49,8 +49,20 @@ for(const [name,path,lic] of [['jsqr','dist/jsQR.js','LICENSE'],['jsbarcode','di
  const d=join(out,'notices','upstream',name);await mkdir(d,{recursive:true});await cp(join(src,'upstream',name,lic),join(d,'LICENSE.txt'));await cp(join(src,'upstream',name,'PROVENANCE.md'),join(d,'PROVENANCE.md'));
  // Wrap exact UMD source in CommonJS module scope, then build a self-hosted ESM bundle.
  const code=await readFile(join(src,'upstream',name,path),'utf8');
- await build({stdin:{contents:code,sourcefile:name+'.cjs',resolveDir:root},outfile:join(out,'assets',name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
+ // JsBarcode's browser distribution writes to window and discards its internal webpack return value.
+ // Provide a private lexical window object rather than mutate the worker global or export empty CommonJS.
+ const contents=name==='jsbarcode'?'const window = Object.create(null);\n'+code+'\nif(typeof window.JsBarcode!=="function")throw Error("JsBarcode export missing");\nexport default window.JsBarcode;\n':code;
+ await build({stdin:{contents,sourcefile:name+(name==='jsbarcode'?'.mjs':'.cjs'),resolveDir:root},outfile:join(out,'assets',name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
 }
+// Fail during the build, not after the full browser suite, if the adopted encoder is not callable.
+const {default:barcodeEngine}=await import(new URL('assets/jsbarcode.mjs',new URL('file://'+out+'/')).href);
+if(typeof barcodeEngine!=='function')throw Error('Barcode module export is not callable.');
+for(const [value,format] of [['590123412345','EAN13'],['YORPHIVES','CODE39'],['Review123','CODE128']]){
+ const data={};barcodeEngine(data,value,{format,displayValue:false});
+ const bits=data.encodings?.map(e=>e.data).join('')||'';
+ if(!/^[01]+$/.test(bits)||(format==='EAN13'&&bits.length!==95))throw Error('Barcode build self-test failed: '+format);
+}
+console.log('Barcode export and three encoder patterns verified');
 const vendorHash=createHash('sha256').update(await readFile(join(out,'vendor/pdf-lib.mjs'))).digest('hex');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Generate usable, direct-addressable tool pages without indexing a review host.

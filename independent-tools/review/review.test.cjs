@@ -115,7 +115,10 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const regex=await run('Test regular expression',text,{pattern:'[A-Z]+',flags:'g'});assert.equal(JSON.parse(regex.toString())[0].value,'YORPHIVES');
    const qr=await run('Generate QR code',null,{text:'https://example.com'});assert.equal(qr.subarray(1,4).toString(),'PNG');
    const scannedQr=await run('Scan QR code image',{name:'qr.png',mimeType:'image/png',buffer:qr});assert.equal(scannedQr.toString(),'https://example.com');
-   const bar=await run('Generate barcode',null,{text:'590123412345',barcodeFormat:'EAN13'});assert.equal(bar.subarray(1,4).toString(),'PNG');
+   for(const [value,format] of [['590123412345','EAN13'],['YORPHIVES','CODE39'],['Review123','CODE128']]){
+    const bar=await run('Generate barcode',null,{text:value,barcodeFormat:format});assert.equal(bar.subarray(1,4).toString(),'PNG');
+    if(format==='EAN13')assert.equal(bar.readUInt32BE(16),333);
+   }
    const svg=await run('SVG to PNG',{name:'test.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>')},{width:'64',height:'96'});assert.equal(svg.readUInt32BE(16),64);assert.equal(svg.readUInt32BE(20),96);
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
