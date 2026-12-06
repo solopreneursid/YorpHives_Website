@@ -11,7 +11,7 @@ await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
 await build({entryPoints:[join(root,'../upstream/pica/src/mm_resize/resize.ts')],outfile:join(assets,'pica-resize.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
 await cp(join(root,'../upstream/pica'),join(out,'upstream/pica'),{recursive:true});
-const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web','heic-to'];
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web','heic-to'];
 const records=[];
 for(const name of packageNames){
  const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
@@ -45,9 +45,17 @@ for(const dir of ['cmaps','standard_fonts','wasm'])await cp(join(modules,'pdfjs-
 await cp(join(modules,'tesseract.js/dist'),join(assets,'ocr'),{recursive:true});
 const core=join(modules,'tesseract.js-core');await mkdir(join(assets,'ocr/core'),{recursive:true});
 for(const f of await readdir(core))if(/\.wasm(?:\.js)?$/.test(f))await cp(join(core,f),join(assets,'ocr/core',f));
-const eng=(await walk(join(modules,'@tesseract.js-data/eng'))).filter(p=>p.endsWith('eng.traineddata.gz'));
-if(!eng.length)throw Error('Missing OCR model');
-await cp(eng.find(p=>p.includes('best_int'))||eng[0],join(assets,'ocr/eng.traineddata.gz'));
+// Use official unmodified traineddata rather than a repackaged integerized model.
+const modelSource='https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e2aad9b983032bb1beff9133104a67cdbb87ca4d/eng.traineddata';
+const modelResponse=await fetch(modelSource,{signal:AbortSignal.timeout(90000)});
+if(!modelResponse.ok||!modelResponse.body)throw Error('Official OCR model unavailable');
+const modelReader=modelResponse.body.getReader(),modelParts=[];let modelLength=0;
+try{while(true){const {done,value}=await modelReader.read();if(done)break;modelLength+=value.length;if(modelLength>15400601){await modelReader.cancel();throw Error('Official model exceeds pinned size');}modelParts.push(value);}}finally{modelReader.releaseLock();}
+const traineddata=Buffer.concat(modelParts);
+if(traineddata.length!==15400601||createHash('sha1').update('blob '+traineddata.length+String.fromCharCode(0)).update(traineddata).digest('hex')!=='176dc3220de7db34d3b3aecbfa42043a6038348b')throw Error('Official model integrity mismatch');
+const {gzipSync}=await import('node:zlib');
+await writeFile(join(assets,'ocr/eng.traineddata.gz'),gzipSync(traineddata,{level:9}));
+await cp(join(root,'../upstream/tesseract-data/LICENSE.official-best.txt'),join(assets,'ocr/LICENSE.traineddata.txt'));
 await mkdir(join(assets,'opencv'),{recursive:true});
 await cp(join(modules,'@techstark/opencv-js/dist/opencv.js'),join(assets,'opencv/opencv.js'));
 const ort=join(modules,'onnxruntime-web/dist');await mkdir(join(assets,'onnxruntime'),{recursive:true});
