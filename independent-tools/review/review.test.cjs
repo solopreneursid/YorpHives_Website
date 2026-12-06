@@ -17,8 +17,8 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
    assert.match(response.headers()['x-robots-tag']||'',/noindex/);
    await page.locator('.card').first().waitFor();
-   assert.equal(await page.locator('.card').count(),18);
-   await page.locator('#search').fill('CSV');assert.equal(await page.locator('.card').count(),2);await page.locator('#search').fill('');
+   assert.equal(await page.locator('.card').count(),22);
+   await page.locator('#search').fill('CSV');assert.equal(await page.locator('.card').count(),3);await page.locator('#search').fill('');
    async function run(name,files,settings={}){
     await page.locator('.card').filter({has:page.getByText(name,{exact:true})}).click();
     await page.locator('#files').setInputFiles(files);
@@ -42,6 +42,10 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const optimized=await run('Optimize PDF',p);assert.ok(optimized.length<=pdf.length);
    for(const n of ['PDF page numbers','PDF watermark','Clear common PDF metadata'])assert.equal((await PDFDocument.load(await run(n,p,n==='PDF watermark'?{text:'REVIEW'}:{}))).getPageCount(),2);
    const converted=await run('CSV to JSON',csv);assert.equal(JSON.parse(converted.toString())[0].Name,'Reference');
+   const nested=await run('JSON to CSV',{name:'nested.json',mimeType:'application/json',buffer:Buffer.from('[{"a":{"b":"=1+1"},"list":[2]}]')});assert.equal(nested.toString(),"a.b,list[0]\r\n'=1+1,2");
+   const formatted=await run('Format JSON',{name:'data.json',mimeType:'application/json',buffer:Buffer.from('{"z":2,"__proto__":{"a":1},"a":3}')});assert.equal(JSON.parse(formatted.toString()).__proto__.a,1);assert.ok(formatted.toString().indexOf('"a"')<formatted.toString().indexOf('"z"'));
+   const decodedUrl=await run('Decode URL text',{name:'url.txt',mimeType:'text/plain',buffer:Buffer.from('a%20b%2B+c')});assert.equal(decodedUrl.toString(),'a b+ c');
+   const smart=await run('Quality-aware image compression',im,{format:'image/jpeg'});assert.equal(smart[0],255);
    const xlsx=await run('CSV to Excel',csv);assert.equal(xlsx.subarray(0,2).toString(),'PK');
    const docx=await run('Text to Word',text);assert.equal(docx.subarray(0,2).toString(),'PK');
    const docOut=await run('Word text to PDF',{name:'note.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:docx});
@@ -55,7 +59,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const c=await run('Convert image',im,{format:'image/png'});assert.equal(c.subarray(1,4).toString(),'PNG');
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
-   evidence.push({browser:name,viewport:page.viewportSize(),tools:18,videoSupported,noUpload:true,overflow:false});
+   evidence.push({browser:name,viewport:page.viewportSize(),tools:22,videoSupported,noUpload:true,overflow:false});
    console.log(name+' REVIEW TESTS PASSED',JSON.stringify(evidence.at(-1)));
    await context.close();
   }finally{await browser.close();}

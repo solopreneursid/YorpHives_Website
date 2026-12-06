@@ -39,7 +39,13 @@ export async function processImage(file, options, progress) {
       return blob;
     };
     let result;
-    if(options.target!==null){
+    if(options.operation==='smart'){
+      const [width,height]=fitDimensions(bitmap.width,bitmap.height,maxEdge);
+      if(width*height>4000000)throw Error('Smart mode is limited to 4 megapixels; reduce maximum edge.');
+      const {qualitySearch,compareEncoded}=await import('./smart-compress.mjs');
+      const r=await qualitySearch({target:options.target,qualities:format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58],encode:q=>encode(width,height,q),measure:b=>compareEncoded(b,canvas.getContext('2d').getImageData(0,0,width,height)),progress});
+      result={...r,width,height,metTarget:options.target===null?null:true};
+    }else if(options.target!==null){
       result=await searchTarget({width:bitmap.width,height:bitmap.height,maxEdge,target:options.target,format,encode,progress});
     }else{
       const [width,height]=fitDimensions(bitmap.width,bitmap.height,maxEdge);

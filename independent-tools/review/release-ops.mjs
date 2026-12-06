@@ -18,6 +18,11 @@ export async function releaseOperation(file,{operation}){
  }
  if(file.size>2*MiB)throw Error('Text inputs are limited to 2 MB.');
  const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+ if(['json-csv','json-format','url-decode'].includes(operation)){
+  const m=await import('./data-adapted.mjs');
+  const out=operation==='json-csv'?m.convertJsonToCsv(text):operation==='json-format'?m.formatJson(text):m.decodeUrl(text);
+  return result(new Blob([out],{type:operation==='json-csv'?'text/csv':operation==='json-format'?'application/json':'text/plain'}),operation==='json-csv'?'converted.csv':operation==='json-format'?'formatted.json':'decoded.txt',file);
+ }
  if(operation==='csv-json'){
   const p=Papa.parse(text,{header:true,skipEmptyLines:'greedy'});if(p.errors.length||Object.keys(p.meta.renamedHeaders||{}).length)throw Error('Malformed CSV or duplicate headers.');
   if(p.data.length>10000||p.meta.fields.length>100)throw Error('CSV exceeds row or column limit.');

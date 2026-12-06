@@ -143,6 +143,7 @@ export const catalog=[
     "",
     "Create a short IVF video in a compatible browser."
   ]
+,["json-csv","JSON to CSV","Data","data","json-csv","Flatten nested JSON and neutralize spreadsheet formulas."],["json-format","Format JSON","Data","data","json-format","Validate and format JSON with sorted keys."],["url-decode","Decode URL text","Data","data","url-decode","Decode strict percent-encoded UTF-8."],["image-smart","Quality-aware image compression","Image","image","smart","Select the smallest native encoding meeting measured quality thresholds."]
 ];
 export const pending=[
   [
