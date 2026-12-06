@@ -17,7 +17,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
    const {searchableDocument}=await import('./documents.mjs');
    const {PDFDocument,rgb}=await import('./vendor/pdf-lib.mjs');
    const {qpdfProcess,advancedImage}=await import('./advanced.mjs');
-   const {verifyCompressedPdf}=await import('./pdf-quality-gate.mjs');
+   const {selectCompressedPdf,verifyCompressedPdf}=await import('./pdf-quality-gate.mjs');
    const {processPdf}=await import('./pdf.mjs');
    const rows=[],fixtures=[];
    const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -55,9 +55,9 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
     fixtures.push({name:'pdf-'+kind+'.pdf',bytes:await bytes(input)});
     const measure=async r=>({pages:(await PDFDocument.load(await r.blob.arrayBuffer())).getPageCount(),original:!!r.original,note:r.note||null,output:Array.from(new Uint8Array(await r.blob.arrayBuffer()))});
     const structural=await attempt(()=>processPdf([input],{operation:'optimize'}),measure);
-    const advanced=await attempt(async()=>{const r=await qpdfProcess(input,{operation:'qpdf-compress',quality:75});return verifyCompressedPdf(input,r.blob);},measure);
+    const advanced=await attempt(async()=>{const r=await qpdfProcess(input,{operation:'qpdf-compress',quality:75});return selectCompressedPdf(input,r.blob);},measure);
     for(const [name,result] of [['structural',structural],['advanced',advanced]]){if(result.output){fixtures.push({name:'pdf-'+kind+'-'+name+'.pdf',bytes:result.output});delete result.output;}}
-    rows.push({category:'pdf',fixture:kind,inputBytes:input.size,baseline:'current structural pdf-lib optimization; native QPDF measured separately',structural,advanced,accept:advanced.status==='ok'&&advanced.pages===doc.getPageCount()&&advanced.bytes<=input.size});
+    rows.push({category:'pdf',fixture:kind,inputBytes:input.size,baseline:'current structural pdf-lib optimization; native QPDF measured separately',structural,advanced,accept:advanced.status==='ok'&&advanced.pages===doc.getPageCount()&&advanced.bytes<=input.size&&advanced.bytes<=structural.bytes});
    }
    return {scope:'Deterministic generated fixtures, same Chromium runner. No direct commercial-service outputs.',rows,fixtures};
   });

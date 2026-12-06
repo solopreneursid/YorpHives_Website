@@ -33,3 +33,18 @@ export async function verifyCompressedPdf(input,candidate,{signal,progress=()=>{
  }catch(e){if(signal?.aborted)throw e;return fallback('comparison could not be completed.');}
  finally{await Promise.allSettled([a?.destroy(),b?.destroy()]);for(const c of canvases){c.width=1;c.height=1;}}
 }
+
+// Try the smaller structural candidate as well, but subject it to exactly the same
+// fidelity gate. Never select a candidate solely because it has fewer bytes.
+export async function selectCompressedPdf(input,qpdfCandidate,{signal,progress=()=>{}}={}){
+ const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};
+ check();const candidates=[{blob:qpdfCandidate,engine:'QPDF'}];
+ try{const {processPdf}=await import('./pdf.mjs');const structural=await processPdf([input],{operation:'optimize'});candidates.push({blob:structural.blob,engine:'pdf-lib'});}catch(e){check();}
+ candidates.sort((a,b)=>a.blob.size-b.blob.size);
+ for(const candidate of candidates){
+  check();if(candidate.blob.size>=input.size)continue;
+  progress('Checking '+candidate.engine+' candidate…');
+  const r=await verifyCompressedPdf(input,candidate.blob,{signal,progress});if(!r.original)return {...r,engine:candidate.engine,note:r.note+' Selected the smallest passing candidate.'};
+ }
+ return {blob:input,filename:'original.pdf',original:true,note:'Original retained: no smaller candidate passed the quality checks.'};
+}

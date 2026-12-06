@@ -17,8 +17,9 @@ export function orderQuad(points){
  let top=0;for(let i=1;i<4;i++)if(sorted[i].x+sorted[i].y<sorted[top].x+sorted[top].y)top=i;
  return [...sorted.slice(top),...sorted.slice(0,top)];
 }
-export async function scanDocument(file,{signal,progress=()=>{},mode='color',corners=''}={}){
+export async function scanDocument(file,{signal,progress=()=>{},mode='color',corners='',maxEdge=1800}={}){
  if(!(file instanceof Blob)||file.size<1||file.size>10*MiB)throw Error('Choose an image up to 10 MB.');
+ if(!Number.isSafeInteger(maxEdge)||maxEdge<600||maxEdge>3000)throw Error('Invalid scan resolution.');
  if(!['color','gray','bw'].includes(mode))throw Error('Invalid scan mode.');
  imageHeader(new Uint8Array(await file.arrayBuffer()));
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};
@@ -26,7 +27,7 @@ export async function scanDocument(file,{signal,progress=()=>{},mode='color',cor
  const bitmap=await createImageBitmap(file);const matrices=[];const own=x=>{matrices.push(x);return x;};
  const canvas=document.createElement('canvas'),output=document.createElement('canvas');
  try{
-  const s=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*s));canvas.height=Math.max(1,Math.round(bitmap.height*s));
+  const s=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*s));canvas.height=Math.max(1,Math.round(bitmap.height*s));
   const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
   const src=own(cv.matFromImageData(ctx.getImageData(0,0,canvas.width,canvas.height))),gray=own(new cv.Mat()),blur=own(new cv.Mat()),edges=own(new cv.Mat()),hier=own(new cv.Mat()),contours=own(new cv.MatVector());
   cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);cv.Canny(blur,edges,45,135);
