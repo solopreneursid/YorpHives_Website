@@ -178,6 +178,9 @@ export const catalog=[
 ["text-diff","Compare text files","Text","replacement","text-diff","Bounded line-by-line comparison."],
 ["regex-tester","Test regular expression","Text","replacement","regex-tester","Run regex in a time-limited worker."],
 ["qr-code-generator","Generate QR code","Codes","replacement","qr-code-generator","Create UTF-8 QR PNG with quiet zone."]
+,["svg-to-png","SVG to PNG","Image","svg","svg-to-png","Rasterize a restricted safe SVG subset."],
+["qr-code-scanner","Scan QR code image","Codes","replacement","qr-code-scanner","Decode QR images locally, without opening links."],
+["barcode-generator","Generate barcode","Codes","replacement","barcode-generator","Generate CODE128, CODE39 or EAN-13 PNG."]
 ];
 export const pending=[
   [

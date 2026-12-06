@@ -1,3 +1,4 @@
+import {scanQr,barcode} from './code-scanner.mjs';
 import {transformImage} from './image-transform.mjs';
 import {editAdvancedPdf} from './pdf-form-sign.mjs';
 import {generateBusiness} from './business-engine.mjs';
@@ -8,6 +9,8 @@ export async function replacement(files,o){
  const op=o.operation;
  if(['invoice-generator','quotation-generator','certificate-generator','business-proposal-generator'].includes(op))return generateBusiness(o);
  if(op==='qr-code-generator')return generateQr(o);
+ if(op==='barcode-generator')return barcode(o);
+ if(op==='qr-code-scanner'){if(files.length!==1)throw Error('Choose one image.');return scanQr(files[0]);}
  if(op==='text-diff'||op==='regex-tester'){
   const count=op==='text-diff'?2:1;if(files.length!==count||files.some(f=>!(f instanceof Blob)||f.size>2*1048576))throw Error('Choose '+count+' text file(s), up to 2 MB each.');
   const read=async f=>{const t=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(t.includes('\0'))throw Error('Invalid text file.');return t;};
