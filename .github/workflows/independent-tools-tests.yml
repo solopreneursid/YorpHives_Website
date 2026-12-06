@@ -58,11 +58,11 @@ jobs:
       - name: Resolve pinned qualification dependencies without lifecycle scripts
         working-directory: independent-tools/qualification
         run: |
-          if test -f package-lock.json; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm ci --ignore-scripts --no-audit --no-fund
           npm ls --all --json > dependency-tree.json
           npm audit --json > npm-audit.json || true
           node build.mjs
-          node -e "const fs=require('node:fs');const b=fs.readFileSync('package-lock.json').toString('base64');for(let i=0;i<b.length;i+=10000)console.log('YH_QUAL_LOCK '+b.slice(i,i+10000));const a=JSON.parse(fs.readFileSync('npm-audit.json'));console.log('YH_QUAL_AUDIT '+JSON.stringify(a.metadata?.vulnerabilities||a.error));"
+          node -e "const a=JSON.parse(require('node:fs').readFileSync('npm-audit.json'));if(!a.metadata||a.metadata.vulnerabilities.total!==0)process.exit(1);console.log('Qualification npm audit: zero known findings');"
       - name: Install browser runner for advanced qualification
         run: |
           npm install --prefix "$RUNNER_TEMP/advanced-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
