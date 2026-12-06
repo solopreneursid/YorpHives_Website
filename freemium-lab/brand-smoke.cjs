@@ -9,7 +9,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  let browser;
  try{
  browser=await chromium.launch({headless:true});
- const paths=name==='toolkit'?['/tools/file-converter/','/tools/text-toolkit/','/neonsig/']:name==='bentopdf'?['/','/merge-pdf.html','/extract-pages.html','/compress-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
+ const paths=name==='toolkit'?['/','/tools/file-converter/','/tools/text-toolkit/','/neonsig/','/tools/sheet-cleaner/','/tools/qr-barcode-maker/','/tools/doc-generator/','/tools/pdf-toolkit/','/tools/image-tools/']:name==='bentopdf'?['/','/merge-pdf.html','/extract-pages.html','/compress-pdf.html']:name==='czqr'?['/','/reader.html']:['/'];
  for(const viewport of (name==='checksum'?[{width:1440,height:900},{width:390,height:844},{width:320,height:800}]:[{width:1440,height:900},{width:390,height:844}])){
  const page=await browser.newPage({viewport,serviceWorkers:'block'});const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));await page.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
@@ -18,6 +18,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  if(name==='czqr'){assert.ok(!/czqr/i.test(await page.locator('.hdr .badge').innerText()));assert.equal(await page.locator('.footer').evaluate(e=>getComputedStyle(e).position),'static');assert.ok(!await page.locator('.gh-fab').isVisible());}
  assert.ok((await page.title()).endsWith(' | YorpHives'));
  assert.equal(await page.locator('.yh-legal-footer').count(),1);
+ if(name==='toolkit'&&p==='/'){assert.equal(await page.locator('.yh-index-card:visible').count(),8);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Toolkit index overflow');assert.equal(await page.locator('.yh-legal-footer a[href="/yh-ui/legal.html"]:visible').count(),1);}
  assert.equal(await page.locator('[data-yh-shell] a').filter({hasText:'Source & licenses'}).count(),0);
  if(name==='bentopdf'){assert.equal(await page.locator('#footer-logo:visible,#footer-brand:visible,#footer-copyright:visible').count(),0);}
  if(name==='vert'){assert.equal(await page.locator('h2').filter({hasText:/VERT supports/i}).count(),0);assert.equal(await page.locator('footer:visible').filter({hasText:/©.*VERT/}).count(),0);}

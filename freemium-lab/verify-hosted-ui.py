@@ -11,6 +11,7 @@ if target.endswith(".log"):
 assert re.fullmatch(r"https://[a-f0-9]+\.yorphives-freemium-review\.pages\.dev",target),target
 assert re.fullmatch(r"https://review-[a-z0-9-]+\.yorphives-freemium-review\.pages\.dev",alias),alias
 paths=["yh-ui/identity.json","yh-ui/tool-shell.js","yh-ui/tool-shell.css","yh-ui/legal.html"]
+if app=="toolkit":paths.extend(["index.html","yh-ui/toolkit-index.css"])
 expected={p:hashlib.sha256((site/p).read_bytes()).hexdigest() for p in paths}
 identity=json.loads((site/paths[0]).read_text())
 assert identity["app"]==app and identity["schema"]==3 and identity["previewOnly"] is True and identity["processingAssetsPreserved"] is True
