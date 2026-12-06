@@ -90,6 +90,19 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" BENCHMARK_REPORT="$RUNNER_TEMP/benchmark.json" node independent-tools/qualification.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" QUALITY_REPORT="$RUNNER_TEMP/quality-benchmark.json" CORPUS_DIR="$RUNNER_TEMP/benchmark-corpus" node independent-tools/competitive-image.test.cjs
+      - name: Integrate all ten advanced engines into the original studio directory locally
+        run: |
+          cd independent-tools/review
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > npm-audit.json || true
+          node build.mjs
+          cd ../..
+          node independent-tools/qualification/full-engine-build.mjs
+          python3 independent-tools/qualification/serve-full.py independent-tools/full-engine-local-dist > "$RUNNER_TEMP/full-engine-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" FULL_ENGINE_REPORT="$RUNNER_TEMP/full-engine-routes.json" node independent-tools/qualification/full-engine.test.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -103,4 +116,5 @@ jobs:
             ${{ runner.temp }}/benchmark.json
             ${{ runner.temp }}/quality-benchmark.json
             ${{ runner.temp }}/benchmark-corpus/
+            ${{ runner.temp }}/full-engine-routes.json
           retention-days: 7
