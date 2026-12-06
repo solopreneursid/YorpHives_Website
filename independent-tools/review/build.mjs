@@ -3,10 +3,12 @@ import {createHash} from 'node:crypto';
 import {resolve,relative,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {catalog} from './catalog.mjs';
+import {planPolicy} from './plans.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
 for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs'])await cp(join(src,name),join(out,name));
-for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','data-adapted.mjs'])await cp(join(root,name),join(out,name));
+for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','data-adapted.mjs','plans.html','plans.mjs'])await cp(join(root,name),join(out,name));
 await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
 // Use the exact registry release bundle, covered by the audit and retained notices.
 await cp(join(modules,'pdf-lib/dist/pdf-lib.esm.min.js'),join(out,'vendor/pdf-lib.mjs'));
@@ -44,11 +46,27 @@ await cp(join(src,'upstream/squoosh/get-contain-offsets.mjs'),join(out,'upstream
 await cp(join(src,'upstream/pica/src/mm_resize'),join(out,'notices/upstream/pica/source'),{recursive:true});
 const vendorHash=createHash('sha256').update(await readFile(join(out,'vendor/pdf-lib.mjs'))).digest('hex');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Generate usable, direct-addressable tool pages without indexing a review host.
+if(planPolicy.mode!=='review'||planPolicy.checkoutEnabled||planPolicy.adsEnabled||planPolicy.indexingEnabled)throw Error('Unsafe preview commercial policy.');
+const template=await readFile(join(out,'index.html'),'utf8');
+for(const [slug,name,category,kind,operation,description] of catalog){
+ if(!/^[a-z0-9-]+$/.test(slug))throw Error('Invalid tool route');
+ const d=join(out,'tools',slug);await mkdir(d,{recursive:true});
+ const title=escape(name+' | YorpHives Free Tools Preview');
+ const copy=template.replace(/<title>.*?<\/title>/,'<title>'+title+'</title>').replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+escape(description)+'">').replace('<h1>Free tools, built for your files.</h1>','<h1>'+escape(name)+'</h1><p>'+escape(description)+'</p><p><a href="/">All tools</a> · '+escape(category)+'</p>');
+ await writeFile(join(d,'index.html'),copy);
+}
+const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+catalog.map(t=>'<li><a href="/tools/'+escape(t[0])+'/">'+escape(t[1])+'</a> — '+escape(t[5])+'</li>').join('')+'</ul></main></body></html>';
+await writeFile(join(out,'directory.html'),directory);
+await writeFile(join(out,'index.html'),template.replace('<footer>','<footer><a href="/directory.html">All tool pages</a> · '));
+await writeFile(join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
+await writeFile(join(out,'commercial-policy.json'),JSON.stringify(planPolicy,null,2));
+
 const v=await readdir(join(out,'vendor/licenses'));
 await writeFile(join(out,'notices.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Third-party notices</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Open-source notices</h1><p>YorpHives original application code and third-party libraries retain their respective rights. No claim of exclusive ownership of dependencies.</p><p><a href="./index.html">Return to tools</a></p><h2>pdf-lib and bundled components</h2><ul>'+v.map(x=>'<li><a href="./vendor/licenses/'+escape(x)+'">'+escape(x)+'</a></li>').join('')+'</ul><h2>Adopted source code</h2><ul><li><a href="./notices/upstream/omni-tools/LICENSE.txt">OmniTools MIT license</a> · <a href="./notices/upstream/omni-tools/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/cyberchef/LICENSE.txt">CyberChef Apache-2.0 license</a> · <a href="./notices/upstream/cyberchef/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/pica/LICENSE.txt">Pica MIT license</a> · <a href="./notices/upstream/pica/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/squoosh/LICENSE.txt">Squoosh Apache-2.0 license</a> · <a href="./notices/upstream/squoosh/PROVENANCE.md">Source provenance</a></li></ul><h2>Bundled package notices</h2><ul>'+notices.map(x=>'<li>'+escape(x.package)+' '+escape(x.version)+' ('+escape(x.license)+') '+x.notices.map(n=>'<a href="./'+escape(n)+'">'+escape(n.split('/').pop())+'</a>').join(' ')+'</li>').join('')+'</ul></main></body></html>');
 await writeFile(join(out,'_headers'),"/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-store\n");
 async function walk(d){let result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
 const files=[];for(const p of await walk(out)){const b=await readFile(p);if(b.length>25*1024*1024)throw Error('Oversized preview file');files.push({path:relative(out,p),bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}
-const manifest={scope:'isolated limited review; not full commercial clearance',revision:process.env.GITHUB_SHA||'local',npmAudit:audit.metadata.vulnerabilities,vendorPdfLibSha256:vendorHash,notices,files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true};
+const manifest={scope:'isolated limited review; not full commercial clearance',revision:process.env.GITHUB_SHA||'local',npmAudit:audit.metadata.vulnerabilities,vendorPdfLibSha256:vendorHash,notices,files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true,toolCount:catalog.length,commercialPolicy:planPolicy};
 await writeFile(join(out,'release-manifest.json'),JSON.stringify(manifest,null,2));
 console.log('REVIEW BUILD READY',files.length,JSON.stringify(manifest.npmAudit),JSON.stringify(notices.map(x=>[x.package,x.version,x.license])));

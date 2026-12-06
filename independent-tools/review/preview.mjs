@@ -4,13 +4,13 @@ const all=el('catalog'),section=el('workspace'),form=el('tool-form'),status=el('
 let current=null,active=null,objectUrl=null,category='All';
 function clear(){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;link.hidden=true;link.removeAttribute('href');}
 function cancel(){if(active){const a=active;active=null;clearTimeout(a.timer);a.worker?.terminate();a.controller?.abort();}el('run').disabled=false;el('cancel').disabled=true;}
-function showCatalog(){cancel();clear();current=null;section.hidden=true;all.hidden=false;el('pending').hidden=false;el('search').parentElement.hidden=false;el('categories').hidden=false;}
+function showCatalog(){if(location.pathname.startsWith('/tools/')){location.assign('/');return;}cancel();clear();current=null;section.hidden=true;all.hidden=false;el('pending').hidden=false;el('search').parentElement.hidden=false;el('categories').hidden=false;}
 function button(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;return b;}
 const cats=['All',...new Set(catalog.map(x=>x[2]))];
 for(const c of cats){const b=button(c,()=>{category=c;render();});b.dataset.category=c;el('categories').append(b);}
 function render(){const q=el('search').value.trim().toLowerCase();all.replaceChildren();
  for(const t of catalog.filter(t=>(category==='All'||t[2]===category)&&t.join(' ').toLowerCase().includes(q))){
-  const b=button('',()=>open(t));b.className='card';const title=document.createElement('strong'),desc=document.createElement('span');title.textContent=t[1];desc.textContent=t[5];b.append(title,desc);all.append(b);
+  const b=button('',()=>open(t));b.className='card';b.dataset.tool=t[0];const title=document.createElement('strong'),desc=document.createElement('span');title.textContent=t[1];desc.textContent=t[5];b.append(title,desc);all.append(b);
  }
  if(!all.children.length)all.textContent='No matching tools.';
  for(const b of el('categories').children)b.setAttribute('aria-pressed',String(b.dataset.category===category));
@@ -40,3 +40,4 @@ form.onsubmit=async e=>{e.preventDefault();if(!current||active)return;clear();co
 };
 for(const [name,reason] of pending){const li=document.createElement('li');li.textContent=name+' — '+reason;el('pending-list').append(li);}
 window.addEventListener('pagehide',()=>{cancel();clear();});render();
+const direct=/^\/tools\/([a-z0-9-]+)\/?(?:index\.html)?$/.exec(location.pathname);if(direct){const tool=catalog.find(t=>t[0]===direct[1]);if(tool)open(tool);}

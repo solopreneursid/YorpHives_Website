@@ -16,8 +16,13 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const response=await page.goto(base);assert.ok(response.ok());
    assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
    assert.match(response.headers()['x-robots-tag']||'',/noindex/);
+   const policy=await (await context.request.get(base+'commercial-policy.json')).json();assert.equal(policy.checkoutEnabled,false);assert.equal(policy.adsEnabled,false);assert.equal(policy.indexingEnabled,false);
+   const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,22);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
+   await page.goto(base+'tools/pdf-merge/');await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('#tool-title').textContent(),'Merge PDFs');await page.locator('#back').click();await page.waitForURL(base);
    await page.locator('.card').first().waitFor();
    assert.equal(await page.locator('.card').count(),22);
+   const ids=await page.locator('.card').evaluateAll(cards=>cards.map(c=>c.dataset.tool));for(const id of ids){const r=await context.request.get(base+'tools/'+id+'/');assert.ok(r.ok());assert.match(await r.text(),/noindex,nofollow/);}
+   const robots=await context.request.get(base+'robots.txt');assert.match(await robots.text(),/Disallow: \//);
    await page.locator('#search').fill('CSV');assert.equal(await page.locator('.card').count(),3);await page.locator('#search').fill('');
    async function run(name,files,settings={}){
     await page.locator('.card').filter({has:page.getByText(name,{exact:true})}).click();

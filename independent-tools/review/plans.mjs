@@ -1,0 +1,8 @@
+// Review policy only. No payment collection, client-side paid entitlement or production activation.
+export const planPolicy=Object.freeze({
+ mode:'review',checkoutEnabled:false,adsEnabled:false,indexingEnabled:false,
+ free:{name:'Free',available:true,requiresAccount:false,ads:false},
+ premium:{name:'Premium',available:false,price:null,plannedFeatures:['Batch workflows','Higher processing limits where device and engine limits allow','Ad-free experience','Hosted Office conversion subject to cost and security approval']},
+ paidAccess:'server-verified-entitlement-required',
+ });
+export function canPurchase(policy=planPolicy){return policy.mode==='production'&&policy.checkoutEnabled===true;}
