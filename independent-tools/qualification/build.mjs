@@ -11,7 +11,7 @@ await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
 await build({entryPoints:[join(root,'../upstream/pica/src/mm_resize/resize.ts')],outfile:join(assets,'pica-resize.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
 await cp(join(root,'../upstream/pica'),join(out,'upstream/pica'),{recursive:true});
-const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web','heic-to'];
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','docx','fflate','papaparse','ajv','onnxruntime-web','heic-to'];
 const records=[];
 for(const name of packageNames){
  const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
@@ -56,8 +56,31 @@ if(traineddata.length!==4113088||createHash('sha1').update('blob '+traineddata.l
 const {gzipSync}=await import('node:zlib');
 await writeFile(join(assets,'ocr/eng.traineddata.gz'),gzipSync(traineddata,{level:9}));
 await cp(join(root,'../upstream/tesseract-data/LICENSE.official-fast.txt'),join(assets,'ocr/LICENSE.traineddata.txt'));
-await mkdir(join(assets,'opencv'),{recursive:true});
-await cp(join(modules,'@techstark/opencv-js/dist/opencv.js'),join(assets,'opencv/opencv.js'));
+// No fallback to the npm binary: it fails the site's strict CSP.
+const sourceDir=process.env.OPENCV_SOURCE_DIR;
+if(!sourceDir)throw Error('OPENCV_SOURCE_DIR is required. Run reference/opencv-source/build.sh first.');
+const scannerSource=resolve(sourceDir),scannerDest=join(assets,'opencv');
+const sourceFiles=(await readFile(join(scannerSource,'SHA256SUMS'),'utf8')).trim().split(/\r?\n/);
+const verifiedScannerFiles=new Map();
+for(const line of sourceFiles){
+ const m=/^([a-f0-9]{64})  (opencv\.js|[a-zA-Z0-9_.-]+\.wasm|LICENSE)$/.exec(line);
+ if(!m||verifiedScannerFiles.has(m[2]))throw Error('Invalid OpenCV source-build hash inventory.');
+ const bytes=await readFile(join(scannerSource,m[2]));
+ if(!bytes.length||createHash('sha256').update(bytes).digest('hex')!==m[1])throw Error('OpenCV source-build integrity mismatch: '+m[2]);
+ verifiedScannerFiles.set(m[2],m[1]);
+}
+if(!verifiedScannerFiles.has('opencv.js')||!verifiedScannerFiles.has('LICENSE')||![...verifiedScannerFiles.keys()].some(x=>x.endsWith('.wasm')))throw Error('Incomplete source-built OpenCV output.');
+const scannerBuildEvidence=JSON.parse(await readFile(join(scannerSource,'build-provenance.json'),'utf8'));
+const expectedRecipe=createHash('sha256').update(await readFile(join(root,'../reference/opencv-source/build.sh'))).digest('hex');
+if(scannerBuildEvidence.sourceRevision!=='40738fb16ceddb5fb3fea747585f7ce6abb0605b'||scannerBuildEvidence.emsdkRevision!=='b2436aafa7351ee1b581f15841f1b45ed716a279'||scannerBuildEvidence.dynamicExecution!==0||scannerBuildEvidence.recipeSha256!==expectedRecipe)throw Error('OpenCV source-build provenance mismatch.');
+await mkdir(scannerDest,{recursive:true});
+for(const [name,sha] of verifiedScannerFiles){
+ const bytes=await readFile(join(scannerSource,name));
+ if(createHash('sha256').update(bytes).digest('hex')!==sha)throw Error('OpenCV source changed after validation');
+ await writeFile(join(scannerDest,name),bytes);
+}
+await writeFile(join(scannerDest,'build-provenance.json'),JSON.stringify({...scannerBuildEvidence,files:Object.fromEntries(verifiedScannerFiles),releaseApproved:false},null,2));
+console.log('Integrated hash-verified source-built OpenCV (DYNAMIC_EXECUTION=0)',JSON.stringify(Object.fromEntries(verifiedScannerFiles)));
 const ort=join(modules,'onnxruntime-web/dist');await mkdir(join(assets,'onnxruntime'),{recursive:true});
 for(const name of ['ort.wasm.bundle.min.mjs','ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs'])await cp(join(ort,name),join(assets,'onnxruntime',name));
 await mkdir(join(assets,'models'),{recursive:true});
@@ -91,7 +114,7 @@ await writeFile(join(assets,'models/modnet-int8-92e49898.onnx'),portraitBytes);
 await cp(join(assets,'models/u2netp-APACHE-2.0-LICENSE.txt'),join(assets,'models/modnet-APACHE-2.0-LICENSE.txt'));
 await build({stdin:{contents:"export {heicTo} from 'heic-to/csp';",resolveDir:root},outfile:join(assets,'heic-to.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
-const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
+const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,sourceBuiltScanner:{...scannerBuildEvidence,files:Object.fromEntries(verifiedScannerFiles)},lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
 for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}
 await writeFile(join(out,'qualification-manifest.json'),JSON.stringify(manifest,null,2));
 console.log('Qualification assets built; NOT approved for hosted distribution',manifest.files.length);

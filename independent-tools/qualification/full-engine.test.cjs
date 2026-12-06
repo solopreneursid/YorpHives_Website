@@ -11,6 +11,9 @@ const base='http://127.0.0.1:8770/';
   const page=await context.newPage();await page.goto(base);
   assert.equal(await page.locator('.ys-card').count(),34);assert.equal(await page.locator('.ys-group').count(),7);
   const m=await (await context.request.get(base+'studio-manifest.json')).json();assert.equal(m.originalOperationCount,63);assert.equal(m.availableEngines.length,69);assert.equal(m.internalQualification,true);
+  const qualification=await (await context.request.get(base+'qualification/qualification-manifest.json')).json();
+  assert.equal(qualification.sourceBuiltScanner.dynamicExecution,0);
+  assert.equal(qualification.packages.some(p=>p.name==='@techstark/opencv-js'),false);
   const routes=m.routes.flatMap(r=>r.actions).filter(a=>a.qualification);assert.equal(routes.length,10);
   assert.equal(await page.locator('.ys-unavailable').count(),0);
   const img=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=800;c.height=220;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,800,220);x.fillStyle='#000';x.font='56px sans-serif';x.fillText('YORPHIVES TEST 123',20,110);return c.toDataURL('image/png').split(',')[1];}),'base64');
@@ -47,6 +50,17 @@ const base='http://127.0.0.1:8770/';
     if(type==='pdf'){assert.equal((await PDFDocument.load(b)).getPageCount(),1);if(route.id==='pdf-compressor')assert.ok(b.length<=scanned.length);}
     if(type==='zip')assert.equal(b.subarray(0,2).toString(),'PK');
     if(type==='png')assert.equal(b.subarray(1,4).toString(),'PNG');
+    if(route.id==='document-scanner'){
+     const valid=b=>{assert.ok(b.readUInt32BE(16)>350&&b.readUInt32BE(16)<520);assert.ok(b.readUInt32BE(20)>260&&b.readUInt32BE(20)<380);};
+     valid(b);
+     await form.locator('[name=corners]').fill('');
+     await form.locator('[name=mode]').selectOption('bw');
+     await form.locator('button:not([type])').click();
+     await p.waitForFunction(()=>{const f=document.querySelector('form');return !f.querySelector('a.download').hidden||f.querySelector('[role=status]').dataset.state==='error';},{},{timeout:150000});
+     assert.equal(await form.locator('a.download').isVisible(),true,await form.locator('[role=status]').textContent());
+     const second=p.waitForEvent('download');await form.locator('a.download').click();valid(await readFile(await (await second).path()));
+     console.log('Integrated scanner manual and automatic detection passed');
+    }
     if(type==='jpeg')assert.deepEqual([...b.subarray(0,2)],[255,216]);
     if(type==='text')assert.match(b.toString(),/YORPHIVES/i);
     results.push({operation:route.id,bytes:b.length,type,status:'passed'});console.log('FULL ENGINE ROUTE PASSED',route.id,b.length);

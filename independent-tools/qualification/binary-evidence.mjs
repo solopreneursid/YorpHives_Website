@@ -18,7 +18,7 @@ const rules=[
  ['assets/pdfjs/','pdfjs-dist',['PDF.js','OpenJPEG','JBIG2','qcms','QuickJS if distributed','fonts and CMaps']],
  ['assets/ocr/core/','tesseract.js-core',['Tesseract','Leptonica','image codecs','Emscripten runtime']],
  ['assets/ocr/eng.traineddata.gz','tesseract-ocr/tessdata_fast',['official exact source model','local gzip packaging']],
- ['assets/opencv/','@techstark/opencv-js',['OpenCV','compiled modules','third-party codecs and embedded libraries']],
+ ['assets/opencv/','opencv-source-build',['OpenCV core/imgproc/js','Emscripten runtime','compiled third-party components']],
  ['assets/onnxruntime/','onnxruntime-web',['ONNX Runtime','MLAS and other compiled dependencies','third-party notices']],
  ['assets/models/','model',['original weights','exact conversion provenance','redistribution conditions']]
 ];
@@ -83,6 +83,11 @@ const pdfjsEvidence={version:'6.5.438',sourceTag:'v6.5.438',sourceRevision:'0a41
 await writeFile(join(out,'pdfjs-release-evidence.json'),JSON.stringify(pdfjsEvidence,null,2));
 console.log('PDFJS SOURCE EVIDENCE',JSON.stringify({sourceRevision:pdfjsEvidence.sourceRevision,notices:pdfjsNotices.length,bundleMentionsSourceRevision:pdfjsEvidence.bundleMentionsSourceRevision}));
 console.log('REGISTRY SOURCE EVIDENCE',JSON.stringify(registryEvidence.map(x=>({package:x.package,integrity:x.registryIntegrityVerified,revision:x.sourceRevision,notices:x.sourceNotices.length,error:x.error}))));
+const scanner=manifest.sourceBuiltScanner;
+if(!scanner||scanner.dynamicExecution!==0)throw Error('Source-built scanner evidence missing');
+for(const [name,digest] of Object.entries(scanner.files)){if(hash(await readFile(join(dist,'assets/opencv',name)))!==digest)throw Error('Scanner evidence mismatch: '+name);}
+const scannerEvidenceDir=join(out,'source-built-opencv');await mkdir(scannerEvidenceDir,{recursive:true});
+for(const name of ['LICENSE','build-provenance.json'])await copyFile(join(dist,'assets/opencv',name),join(scannerEvidenceDir,name));
 const assets=[];
 for(const f of manifest.files){
  const rule=rules.find(([prefix])=>f.path.startsWith(prefix));

@@ -2,8 +2,10 @@
 # Qualification only. Compile OpenCV with static bindings rather than weakening CSP.
 set -euo pipefail
 test "$#" -eq 1
+recipe="$(realpath "$0")"
 out="$(realpath -m "$1")"
 mkdir -p "$out"
+test -z "$(ls -A "$out")" || { echo 'Use an empty OpenCV build output directory' >&2; exit 1; }
 work="$(mktemp -d)"
 cleanup(){ status=$?; if [ "$status" -ne 0 ]; then
   for f in "$work/build/CMakeFiles/CMakeConfigureLog.yaml" "$work/build/CMakeFiles/CMakeError.log" "$work/build/CMakeCache.txt"; do
@@ -55,4 +57,10 @@ cp "$work/opencv/LICENSE" "$out/LICENSE"
 cp "$work/build/CMakeCache.txt" "$out/CMakeCache.txt"
 emcc --version > "$out/compiler.txt"
 (cd "$out"; sha256sum opencv.js *.wasm LICENSE > SHA256SUMS)
+python3 - "$out" "$recipe" "$(git -C "$work/opencv" rev-parse HEAD)" "$(git -C "$work/emsdk" rev-parse HEAD)" <<'PY'
+import hashlib,json,pathlib,sys
+out,recipe=map(pathlib.Path,sys.argv[1:3])
+data={"sourceRevision":sys.argv[3],"emsdkRevision":sys.argv[4],"emscriptenVersion":"4.0.21","dynamicExecution":0,"modules":["core","imgproc","js"],"recipeSha256":hashlib.sha256(recipe.read_bytes()).hexdigest(),"sourcePatchSha256":hashlib.sha256((out/"source.patch").read_bytes()).hexdigest(),"compilerSha256":hashlib.sha256((out/"compiler.txt").read_bytes()).hexdigest(),"releaseApproved":False}
+(out/"build-provenance.json").write_text(json.dumps(data,indent=2))
+PY
 echo "Source-built OpenCV candidate created; strict-CSP browser validation mandatory."

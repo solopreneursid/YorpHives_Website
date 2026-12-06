@@ -47,7 +47,7 @@ jobs:
   qualify:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -55,7 +55,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Compile pinned strict-CSP OpenCV for the integrated build
+        run: bash independent-tools/reference/opencv-source/build.sh "$RUNNER_TEMP/integrated-opencv"
       - name: Resolve pinned qualification dependencies without lifecycle scripts
+        env:
+          OPENCV_SOURCE_DIR: ${{ runner.temp }}/integrated-opencv
         working-directory: independent-tools/qualification
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -117,4 +121,12 @@ jobs:
             ${{ runner.temp }}/quality-benchmark.json
             ${{ runner.temp }}/benchmark-corpus/
             ${{ runner.temp }}/full-engine-routes.json
+            ${{ runner.temp }}/integrated-opencv/SHA256SUMS
+            ${{ runner.temp }}/integrated-opencv/build-provenance.json
+            ${{ runner.temp }}/integrated-opencv/LICENSE
+            ${{ runner.temp }}/integrated-opencv/source.patch
+            ${{ runner.temp }}/integrated-opencv/compiler.txt
+            ${{ runner.temp }}/integrated-opencv/CMakeCache.txt
+            ${{ runner.temp }}/integrated-opencv/CMakeConfigureLog.yaml
+            ${{ runner.temp }}/integrated-opencv/CMakeError.log
           retention-days: 7

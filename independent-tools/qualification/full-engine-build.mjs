@@ -1,5 +1,6 @@
 // Build an isolated, local-only integration of the original frontend and all qualified engines.
 // No deploy credentials, no changes to review-dist, no public publishing.
+import {createHash} from 'node:crypto';
 import {cp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,6 +15,12 @@ if(evidence.releaseApproved!==false||publicManifest.toolCount!==59)throw Error('
 if(JSON.stringify(Object.keys(advancedRoutes).sort())!==JSON.stringify(Object.keys(qualificationOnly).sort()))throw Error('Advanced migration coverage mismatch');
 await rm(out,{recursive:true,force:true});await cp(review,out,{recursive:true});
 await cp(qualification,join(out,'qualification'),{recursive:true});
+if(evidence.sourceBuiltScanner?.dynamicExecution!==0)throw Error('Full integration requires source-built scanner.');
+for(const [name,sha] of Object.entries(evidence.sourceBuiltScanner.files)){
+ if(!/^(opencv\.js|[a-zA-Z0-9_.-]+\.wasm|LICENSE)$/.test(name))throw Error('Unexpected scanner file');
+ const bytes=await readFile(join(out,'qualification/assets/opencv',name));
+ if(createHash('sha256').update(bytes).digest('hex')!==sha)throw Error('Integrated scanner asset mismatch: '+name);
+}
 const original=await readFile(join(qualification,'qualification.html'),'utf8');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const [slug,r] of Object.entries(advancedRoutes)){
