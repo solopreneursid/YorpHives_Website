@@ -1,0 +1,73 @@
+{
+  "status": "source reference evidence, not binary approval",
+  "records": [
+    {
+      "component": "leptonica",
+      "repository": "DanBloomberg/leptonica",
+      "revision": "4af068b56a9674da915debea4ed7e1b9885b17e8",
+      "files": [
+        {
+          "path": "leptonica-license.txt",
+          "gitBlobSha": "73d44c601c0746534128804c3fb0b93772897f82"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "libpng",
+      "repository": "pnggroup/libpng",
+      "revision": "a37d4836519517bdce6cb9d956092321eca3e73b",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "93fe2348627df3d44f878a141818f148791928e2"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "libheif",
+      "repository": "strukturag/libheif",
+      "revision": "763bc8bb87788d64d39ece623ceed988de12dc5b",
+      "files": [
+        {
+          "path": "COPYING",
+          "gitBlobSha": "f80407e7d5827a93d97767679d3521991e62d8cb"
+        },
+        {
+          "path": "build-emscripten.sh",
+          "gitBlobSha": "7fe4749a8aabee456a7f1471afabdae3c8473386"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "libde265",
+      "repository": "strukturag/libde265",
+      "revision": "7ba65889d3d6d8a0d99b5360b028243ba843be3a",
+      "files": [
+        {
+          "path": "COPYING",
+          "gitBlobSha": "141eb2f0050e87306e27da91c8f2b1d4a4e40fee"
+        },
+        {
+          "path": "AUTHORS",
+          "gitBlobSha": "2a7a5f5dc188bf30ab90fd06a6976245501e06e6"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "emscripten",
+      "repository": "emscripten-core/emscripten",
+      "revision": "4.0.21",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "70cabe388d27da221bd769c50b427a35354f4f1d"
+        }
+      ],
+      "missing": []
+    }
+  ]
+}
