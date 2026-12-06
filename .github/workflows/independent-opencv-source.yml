@@ -37,6 +37,8 @@ jobs:
             ${{ runner.temp }}/scanner/assets/opencv/SHA256SUMS
             ${{ runner.temp }}/scanner/assets/opencv/LICENSE
             ${{ runner.temp }}/scanner/assets/opencv/CMakeCache.txt
+            ${{ runner.temp }}/scanner/assets/opencv/CMakeConfigureLog.yaml
+            ${{ runner.temp }}/scanner/assets/opencv/CMakeError.log
             ${{ runner.temp }}/scanner/assets/opencv/compiler.txt
             ${{ runner.temp }}/scanner-http.log
           retention-days: 7

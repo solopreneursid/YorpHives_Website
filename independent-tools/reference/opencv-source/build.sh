@@ -5,7 +5,13 @@ test "$#" -eq 1
 out="$(realpath -m "$1")"
 mkdir -p "$out"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+cleanup(){ status=$?; if [ "$status" -ne 0 ]; then
+  for f in "$work/build/CMakeFiles/CMakeConfigureLog.yaml" "$work/build/CMakeFiles/CMakeError.log" "$work/build/CMakeCache.txt"; do
+    if [ -f "$f" ]; then cp "$f" "$out/"; fi
+  done
+  if [ -f "$out/CMakeConfigureLog.yaml" ]; then grep -E -m 12 'error:|emcc: error|fatal error:' "$out/CMakeConfigureLog.yaml" || true; fi
+fi; rm -rf "$work"; exit "$status"; }
+trap cleanup EXIT
 export EMSDK_QUIET=1
 git clone --filter=blob:none --no-checkout https://github.com/emscripten-core/emsdk.git "$work/emsdk"
 git -C "$work/emsdk" checkout --detach b2436aafa7351ee1b581f15841f1b45ed716a279
@@ -14,8 +20,10 @@ git -C "$work/emsdk" checkout --detach b2436aafa7351ee1b581f15841f1b45ed716a279
 source "$work/emsdk/emsdk_env.sh"
 git clone --filter=blob:none --no-checkout https://github.com/opencv/opencv.git "$work/opencv"
 git -C "$work/opencv" checkout --detach 40738fb16ceddb5fb3fea747585f7ce6abb0605b
+printf 'int main(){return 0;}\n' > "$work/check.cpp"
+em++ "$work/check.cpp" -sDYNAMIC_EXECUTION=0 -o "$work/check.js"
 emcmake python3 "$work/opencv/platforms/js/build_js.py" "$work/build" --build_wasm --disable_single_file --config_only \
-  --build_flags="-s DYNAMIC_EXECUTION=0 -s EMBIND_AOT=1" \
+  --build_flags="-sDYNAMIC_EXECUTION=0" \
   --cmake_option=-DBUILD_LIST=core,imgproc,js \
   --cmake_option=-DBUILD_TESTS=OFF --cmake_option=-DBUILD_PERF_TESTS=OFF \
   --cmake_option=-DBUILD_opencv_dnn=OFF --cmake_option=-DBUILD_opencv_photo=OFF \
