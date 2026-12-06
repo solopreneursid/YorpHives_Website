@@ -1,0 +1,1 @@
+Upstream https://github.com/gchq/CyberChef/tree/d5bf6b50fe9677b04f490c30232d16a15990b6a8. Exact source files and original license retained for review. Adapted processing routines are marked with their upstream attribution and modifications; original application UI is not used. Audio adapter and HTML presentation code are retained as reference only, not distributed or executed.
