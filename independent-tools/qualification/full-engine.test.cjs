@@ -34,7 +34,7 @@ const base='http://127.0.0.1:8770/';
   };
   for(const route of routes){
    const [file,settings,type]=cases[route.id];assert.ok(file,'Missing route fixture');
-   const p=await context.newPage();try{
+   const p=await context.newPage();const diagnostics=[];p.on('pageerror',e=>diagnostics.push(e.message));p.on('console',m=>{if(m.type()==='error')diagnostics.push(m.text().slice(0,500));});try{
     await p.goto(base);const link=p.locator('[data-engine="'+route.id+'"]');assert.equal(await link.count(),1);
     const dialog=link.locator('xpath=ancestor::dialog');if(await dialog.count()&&!(await dialog.evaluate(e=>e.open)))await link.locator('xpath=ancestor::article').locator('[data-ys-open]').click();
     await link.click();await p.waitForURL(base+'qualification/'+route.id+'.html');
@@ -42,7 +42,7 @@ const base='http://127.0.0.1:8770/';
     await form.locator('[name=file]').setInputFiles(file);if(route.id==='pdf-compare')await form.locator('[name=second]').setInputFiles(file);
     for(const [key,value] of Object.entries(settings)){const e=form.locator('[name='+key+']');if(await e.evaluate(x=>x.tagName==='SELECT'))await e.selectOption(value);else await e.fill(value);}
     await form.locator('button:not([type])').click();
-    try{await form.locator('a.download').waitFor({state:'visible',timeout:150000});}catch(e){throw Error(route.id+': '+await form.locator('[role=status]').textContent());}
+    try{await p.waitForFunction(()=>{const f=document.querySelector('form');return !f.querySelector('a.download').hidden||f.querySelector('[role=status]').dataset.state==='error';},{},{timeout:150000});if(await form.locator('a.download').isHidden())throw Error('Processing failed');}catch(e){throw Error(route.id+': '+await form.locator('[role=status]').textContent()+' | '+diagnostics.slice(-3).join(' | '));}
     const download=p.waitForEvent('download');await form.locator('a.download').click();const b=await readFile(await (await download).path());assert.ok(b.length>0);
     if(type==='pdf'){assert.equal((await PDFDocument.load(b)).getPageCount(),1);if(route.id==='pdf-compressor')assert.ok(b.length<=scanned.length);}
     if(type==='zip')assert.equal(b.subarray(0,2).toString(),'PK');

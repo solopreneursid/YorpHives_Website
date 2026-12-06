@@ -20,10 +20,26 @@ git -C "$work/emsdk" checkout --detach b2436aafa7351ee1b581f15841f1b45ed716a279
 source "$work/emsdk/emsdk_env.sh"
 git clone --filter=blob:none --no-checkout https://github.com/opencv/opencv.git "$work/opencv"
 git -C "$work/opencv" checkout --detach 40738fb16ceddb5fb3fea747585f7ce6abb0605b
+# Upstream 5.0.0 core_bindings.cpp unconditionally imports cv::segmentation,
+# which is unavailable when only the scanner's core/imgproc modules are built.
+# Remove only that unused namespace directive in this reduced build.
+python3 - "$work/opencv/modules/js/src/core_bindings.cpp" <<'PY'
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])
+s=p.read_text()
+old="using namespace cv::segmentation;  // FIXIT"
+if s.count(old)!=1:raise SystemExit("Upstream binding source changed")
+p.write_text(s.replace(old,"// YorpHives reduced core/imgproc build: unused segmentation namespace omitted."))
+PY
+git -C "$work/opencv" diff -- modules/js/src/core_bindings.cpp > "$out/source.patch"
+# Use only the scanner functions from the upstream binding configuration.
+cat > "$work/scanner.config.py" <<'PY'
+white_list = makeWhiteList([{'': ['cvtColor','GaussianBlur','Canny','findContours','approxPolyDP','arcLength','contourArea','isContourConvex','adaptiveThreshold','getStructuringElement','morphologyEx','getPerspectiveTransform','warpPerspective']}])
+PY
 printf 'int main(){return 0;}\n' > "$work/check.cpp"
 em++ "$work/check.cpp" -sDYNAMIC_EXECUTION=0 -o "$work/check.js"
 emcmake python3 "$work/opencv/platforms/js/build_js.py" "$work/build" --build_wasm --disable_single_file --config_only \
-  --build_flags="-sDYNAMIC_EXECUTION=0" \
+  --config "$work/scanner.config.py" --build_flags="-sDYNAMIC_EXECUTION=0" \
   --cmake_option=-DBUILD_LIST=core,imgproc,js \
   --cmake_option=-DBUILD_TESTS=OFF --cmake_option=-DBUILD_PERF_TESTS=OFF \
   --cmake_option=-DBUILD_opencv_dnn=OFF --cmake_option=-DBUILD_opencv_photo=OFF \

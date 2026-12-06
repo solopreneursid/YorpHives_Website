@@ -13,7 +13,9 @@ export function preflightHeic(b){
 export async function convertHeic(file){
  if(!(file instanceof Blob))throw Error('Choose one HEIC file.');
  preflightHeic(new Uint8Array(await file.arrayBuffer()));
- const {heicTo}=await import('./assets/heic-to.mjs');const r=await heicTo({blob:file,type:'image/jpeg',quality:.92});
+ // Build selects the pinned package's official CSP entry point.
+ let r;try{const {heicTo}=await import('./assets/heic-to.mjs');r=await heicTo({blob:file,type:'image/jpeg',quality:.92});}
+ catch(e){const detail=e?.message||e?.error||e?.reason||(typeof e==='string'?e:null);throw Error('HEIC decoder: '+(detail?String(detail).slice(0,400):'Unknown decoder failure; check browser security diagnostics.'));}
  if(Array.isArray(r)||!(r instanceof Blob)||!r.size||r.size>20*1048576||r.type!=='image/jpeg')throw Error('Unsupported multi-image or invalid HEIC result.');
  const b=await createImageBitmap(r);try{if(b.width*b.height>16000000||b.width>8000||b.height>8000)throw Error('Decoded dimensions exceed limit.');}finally{b.close();}
  return {blob:r,filename:'converted.jpg',note:'HEIC conversion qualification only. Verify metadata and orientation.'};

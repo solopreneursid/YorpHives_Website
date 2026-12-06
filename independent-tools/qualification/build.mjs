@@ -89,7 +89,7 @@ for(const url of [portraitUrl,'https://c7481fcf.yorphives-v1-review.pages.dev/to
 if(!portraitBytes)throw Error('Cannot obtain pinned MODNet model.');
 await writeFile(join(assets,'models/modnet-int8-92e49898.onnx'),portraitBytes);
 await cp(join(assets,'models/u2netp-APACHE-2.0-LICENSE.txt'),join(assets,'models/modnet-APACHE-2.0-LICENSE.txt'));
-await build({stdin:{contents:"export {heicTo} from 'heic-to';",resolveDir:root},outfile:join(assets,'heic-to.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
+await build({stdin:{contents:"export {heicTo} from 'heic-to/csp';",resolveDir:root},outfile:join(assets,'heic-to.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
 for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}
