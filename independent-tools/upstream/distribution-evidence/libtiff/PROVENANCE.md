@@ -1,0 +1,1 @@
+Exact COPYRIGHT retrieved from https://gitlab.com/libtiff/libtiff/-/blob/b51bb157123264e26d34c09cc673d213aea61fc7/COPYRIGHT. This is the libtiff submodule in Tesseract.js-core 7.0.0; compiled configuration still requires review.

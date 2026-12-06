@@ -55,12 +55,42 @@ find "$work/build/bin" -maxdepth 1 -name '*.wasm' -type f -exec cp {} "$out/" \;
 test "$(find "$out" -maxdepth 1 -name '*.wasm' | wc -l)" -ge 1
 cp "$work/opencv/LICENSE" "$out/LICENSE"
 cp "$work/build/CMakeCache.txt" "$out/CMakeCache.txt"
+# Capture actual link inputs rather than assuming BUILD_LIST is the linked module set.
+mkdir -p "$out/link-evidence" "$out/component-notices"
+python3 - "$work/build" "$out/link-evidence" <<'PY'
+import pathlib,sys,json
+build,dest=map(pathlib.Path,sys.argv[1:])
+files=[]
+for p in sorted(build.rglob("link.txt")):
+    # Keep target-specific linker records including intermediate static archives.
+    if "CMakeFiles" not in p.parts: continue
+    rel=p.relative_to(build)
+    if not any(part.startswith(("opencv_","zlib.")) for part in rel.parts):continue
+    target=dest/rel;target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_bytes(p.read_bytes());files.append(str(rel))
+if not files:raise SystemExit("No actual linker records found")
+(dest/"index.json").write_text(json.dumps(files,indent=2))
+PY
+# Preserve the upstream component notices that accompany the reduced build.
+python3 - "$work/opencv" "$work/emsdk/upstream/emscripten" "$out/component-notices" <<'PY'
+import pathlib,sys,shutil,re
+cv,em,dest=map(pathlib.Path,sys.argv[1:])
+for name,root,subdirs in [("opencv",cv,["modules/core","modules/imgproc","modules/flann","modules/geometry","modules/js","3rdparty/zlib"]),("emscripten",em,["system/lib","system/include"])]:
+    paths=[root/"LICENSE",root/"NOTICE"]
+    for sub in subdirs:
+        p=root/sub
+        if p.is_dir():paths.extend(x for x in p.rglob("*") if x.is_file() and re.match(r"^(license|copying|notice|copyright)([._-]|$)",x.name,re.I))
+    for p in set(paths):
+        if not p.is_file() or p.stat().st_size>2*1024*1024:continue
+        target=dest/name/p.relative_to(root);target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,target)
+PY
+
 emcc --version > "$out/compiler.txt"
 (cd "$out"; sha256sum opencv.js *.wasm LICENSE > SHA256SUMS)
 python3 - "$out" "$recipe" "$(git -C "$work/opencv" rev-parse HEAD)" "$(git -C "$work/emsdk" rev-parse HEAD)" <<'PY'
 import hashlib,json,pathlib,sys
 out,recipe=map(pathlib.Path,sys.argv[1:3])
-data={"sourceRevision":sys.argv[3],"emsdkRevision":sys.argv[4],"emscriptenVersion":"4.0.21","dynamicExecution":0,"modules":["core","imgproc","js"],"recipeSha256":hashlib.sha256(recipe.read_bytes()).hexdigest(),"sourcePatchSha256":hashlib.sha256((out/"source.patch").read_bytes()).hexdigest(),"compilerSha256":hashlib.sha256((out/"compiler.txt").read_bytes()).hexdigest(),"releaseApproved":False}
+data={"sourceRevision":sys.argv[3],"emsdkRevision":sys.argv[4],"emscriptenVersion":"4.0.21","dynamicExecution":0,"requestedModules":["core","imgproc","js"],"linkEvidence":"link-evidence/index.json","componentNotices":"component-notices/","recipeSha256":hashlib.sha256(recipe.read_bytes()).hexdigest(),"sourcePatchSha256":hashlib.sha256((out/"source.patch").read_bytes()).hexdigest(),"compilerSha256":hashlib.sha256((out/"compiler.txt").read_bytes()).hexdigest(),"releaseApproved":False}
 (out/"build-provenance.json").write_text(json.dumps(data,indent=2))
 PY
 echo "Source-built OpenCV candidate created; strict-CSP browser validation mandatory."

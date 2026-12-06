@@ -67,6 +67,7 @@ jobs:
           npm audit --json > npm-audit.json || true
           node build.mjs
           node binary-evidence.mjs
+          node distribution-source-review.mjs
           node -e "const a=JSON.parse(require('node:fs').readFileSync('npm-audit.json'));if(!a.metadata||a.metadata.vulnerabilities.total!==0)process.exit(1);console.log('Qualification npm audit: zero known findings');"
       - name: Install browser runner for advanced qualification
         run: |
@@ -126,6 +127,8 @@ jobs:
             ${{ runner.temp }}/integrated-opencv/LICENSE
             ${{ runner.temp }}/integrated-opencv/source.patch
             ${{ runner.temp }}/integrated-opencv/compiler.txt
+            ${{ runner.temp }}/integrated-opencv/link-evidence/
+            ${{ runner.temp }}/integrated-opencv/component-notices/
             ${{ runner.temp }}/integrated-opencv/CMakeCache.txt
             ${{ runner.temp }}/integrated-opencv/CMakeConfigureLog.yaml
             ${{ runner.temp }}/integrated-opencv/CMakeError.log
