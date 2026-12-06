@@ -9,7 +9,7 @@ import {restoreStudioDirectory} from './restore-studios.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
 for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs'])await cp(join(src,name),join(out,name));
-for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','data-adapted.mjs','plans.html','plans.mjs'])await cp(join(root,name),join(out,name));
+for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','data-adapted.mjs','plans.html','plans.mjs','studio-ops.mjs','batch-file-core.mjs','safe-zip.mjs','csv-clean-core.mjs'])await cp(join(root,name),join(out,name));
 await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
 // Use the exact registry release bundle, covered by the audit and retained notices.
 await cp(join(modules,'pdf-lib/dist/pdf-lib.esm.min.js'),join(out,'vendor/pdf-lib.mjs'));

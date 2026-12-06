@@ -1,6 +1,7 @@
 // Original studio operation IDs to equivalent independent review tools.
 // No fallback to cloned apps. Do not describe structural compression as full PDF compression.
 export const mapped=Object.freeze({
+ "pdf-remove-pages":"pdf-remove-pages","pdf-page-counter":"pdf-page-counter","pdf-flatten":"pdf-flatten","images-to-pdf":"images-to-pdf","batch-image-converter":"batch-image-converter","file-format-inspector":"file-format-inspector","batch-file-renamer":"batch-file-renamer","duplicate-file-finder":"duplicate-file-finder","batch-find-replace":"batch-find-replace","csv-cleaner":"csv-cleaner","csv-column-extractor":"csv-column-extractor","word-counter":"word-counter","case-converter":"case-converter","text-find-replace":"text-find-replace",
  'pdf-merge':'pdf-merge','pdf-extract-pages':'pdf-select','pdf-rearrange-pages':'pdf-select','pdf-rotate-pages':'pdf-rotate','pdf-watermark':'pdf-watermark','pdf-page-numbers':'pdf-number','pdf-metadata-cleaner':'pdf-metadata','image-resizer':'image-convert','image-size-target':'image-compress','json-to-csv':'json-csv','csv-to-json':'csv-json','csv-file-to-xlsx':'csv-xlsx','zip-file-creator':'zip','zip-contents-viewer':'zip-inspect','file-sha256':'sha256','json-formatter':'json-format'
 });
 export const additions=Object.freeze({

@@ -144,6 +144,20 @@ export const catalog=[
     "Create a short IVF video in a compatible browser."
   ]
 ,["json-csv","JSON to CSV","Data","data","json-csv","Flatten nested JSON and neutralize spreadsheet formulas."],["json-format","Format JSON","Data","data","json-format","Validate and format JSON with sorted keys."],["url-decode","Decode URL text","Data","data","url-decode","Decode strict percent-encoded UTF-8."],["image-smart","Quality-aware image compression","Image","image","smart","Select the smallest native encoding meeting measured quality thresholds."]
+,["pdf-remove-pages","Delete PDF pages","PDF","studio","pdf-remove-pages","Remove selected pages, preserving the remaining page order."],
+["pdf-page-counter","Count PDF pages","PDF","studio","pdf-page-counter","Read the page count of an unencrypted PDF."],
+["pdf-flatten","Flatten PDF forms","PDF","studio","pdf-flatten","Flatten supported interactive form fields."],
+["images-to-pdf","Images to PDF","PDF","studio","images-to-pdf","Combine JPEG, PNG and WebP images into a PDF."],
+["batch-image-converter","Batch image conversion","Image","studio","batch-image-converter","Convert multiple images and download a ZIP."],
+["file-format-inspector","Inspect file format","Files","studio","file-format-inspector","Identify supported file signatures; not malware scanning."],
+["batch-file-renamer","Rename files in batch","Files","studio","batch-file-renamer","Create sequentially named copies in a ZIP."],
+["duplicate-file-finder","Find duplicate files","Files","studio","duplicate-file-finder","Match SHA-256 and verify identical bytes."],
+["batch-find-replace","Batch text replacement","Files","studio","batch-find-replace","Replace literal text across selected UTF-8 files."],
+["csv-cleaner","Clean CSV","Data","studio","csv-cleaner","Trim values, remove blank and duplicate rows, neutralize formula prefixes."],
+["csv-column-extractor","Extract CSV columns","Data","studio","csv-column-extractor","Choose columns by number and order."],
+["word-counter","Count words and characters","Text","studio","word-counter","Count whitespace-delimited words, Unicode code points and lines."],
+["case-converter","Convert text case","Text","studio","case-converter","Convert UTF-8 text to uppercase or lowercase."],
+["text-find-replace","Find and replace text","Text","studio","text-find-replace","Literal case-sensitive replacement in UTF-8 text."]
 ];
 export const pending=[
   [

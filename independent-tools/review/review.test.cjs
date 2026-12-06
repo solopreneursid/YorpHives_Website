@@ -17,15 +17,15 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
    assert.match(response.headers()['x-robots-tag']||'',/noindex/);
    const policy=await (await context.request.get(base+'commercial-policy.json')).json();assert.equal(policy.checkoutEnabled,false);assert.equal(policy.adsEnabled,false);assert.equal(policy.indexingEnabled,false);
-   const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,22);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
+   const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,36);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
    await page.locator('.ys-card').first().waitFor();
    assert.equal(await page.locator('.ys-card').count(),34);
    assert.equal(await page.locator('.ys-group').count(),7);
    assert.equal(manifest.studioCardCount,34);
    const studio=await (await context.request.get(base+'studio-manifest.json')).json();
    assert.equal(studio.sourceRevision,'2680e59fa93e70fb22c8633413a9970ee258bb87');
-   assert.equal(studio.availableEngines.length,22);
-   const ids=await page.locator('[data-engine]').evaluateAll(cards=>[...new Set(cards.map(c=>c.dataset.engine))]);assert.equal(ids.length,22);
+   assert.equal(studio.availableEngines.length,36);
+   const ids=await page.locator('[data-engine]').evaluateAll(cards=>[...new Set(cards.map(c=>c.dataset.engine))]);assert.equal(ids.length,36);
    assert.deepEqual([...ids].sort(),studio.availableEngines);
    assert.ok(await page.locator('.ys-unavailable').count()>0);
    assert.equal(await page.locator('.ys-unavailable a').count(),0);
@@ -80,9 +80,25 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    if(videoSupported){const video=await run('Image to VP8 video',im,{seconds:'1'});assert.equal(video.subarray(0,4).toString(),'DKIF');}
    else{await openTool('Image to VP8 video');await page.locator('#files').setInputFiles(im);await page.locator('#run').click();await page.waitForFunction(()=>/unavailable|not support|Could not start/i.test(document.querySelector('#status').textContent));await page.locator('#back').click();await page.waitForURL(base+'tools/');await page.locator('.ys-card').first().waitFor();}
    const c=await run('Convert image',im,{format:'image/png',maxEdge:'160'});assert.equal(c.subarray(1,4).toString(),'PNG');assert.equal(c.readUInt32BE(16),160);assert.equal(c.readUInt32BE(20),120);
+   const removed=await run('Delete PDF pages',p,{selection:'1'});assert.deepEqual((await PDFDocument.load(removed)).getPages().map(x=>x.getWidth()),[300]);
+   assert.equal(JSON.parse((await run('Count PDF pages',p)).toString()).pages,2);
+   const formDoc=await PDFDocument.create();const fp=formDoc.addPage([400,400]);const tf=formDoc.getForm().createTextField('name');tf.setText('YORPHIVES');tf.addToPage(fp,{x:40,y:40,width:200,height:40});const formFile={name:'form.pdf',mimeType:'application/pdf',buffer:Buffer.from(await formDoc.save())};
+   const flat=await run('Flatten PDF forms',formFile);assert.equal((await PDFDocument.load(flat)).getForm().getFields().length,0);
+   const imgPdf=await run('Images to PDF',[im,im]);assert.equal((await PDFDocument.load(imgPdf)).getPageCount(),2);
+   const imgZip=await run('Batch image conversion',[im,im],{format:'image/png',maxEdge:'160'});assert.equal(imgZip.subarray(0,2).toString(),'PK');
+   const renamed=await run('Rename files in batch',[text,{...text,name:'copy.txt'}],{prefix:'review'});assert.equal(renamed.subarray(0,2).toString(),'PK');
+   const archiveContents=await run('Inspect ZIP',{name:'renamed.zip',mimeType:'application/zip',buffer:renamed});assert.deepEqual(JSON.parse(archiveContents.toString()).entries.map(x=>x.name),['review-01.txt','review-02.txt']);
+   const dup=await run('Find duplicate files',[text,{...text,name:'copy.txt'}]);assert.match(dup.toString(),/Identical content groups: 1/);
+   assert.match((await run('Inspect file format',p)).toString(),/PDF document/);
+   const replaced=await run('Batch text replacement',[text],{find:'YORPHIVES',replacement:'REVIEW'});assert.equal(replaced.subarray(0,2).toString(),'PK');
+   const cleaned=await run('Clean CSV',{name:'clean.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Value\n A ,1\nA,1\n,\n=1+1,x')});assert.equal(cleaned.toString(),"Name,Value\r\nA,1\r\n'=1+1,x\r\n");
+   const columns=await run('Extract CSV columns',csv,{selection:'2'});assert.match(columns.toString(),/^Value\r\n123/);
+   const counts=await run('Count words and characters',text);assert.equal(JSON.parse(counts.toString()).words,3);
+   const lower=await run('Convert text case',text,{caseMode:'lower'});assert.equal(lower.toString(),'yorphives content export');
+   const textResult=await run('Find and replace text',text,{find:'YORPHIVES',replacement:'REVIEW'});assert.equal(textResult.toString(),'REVIEW CONTENT EXPORT');
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
-   evidence.push({browser:name,viewport:page.viewportSize(),tools:22,studioCards:34,videoSupported,noUpload:true,overflow:false});
+   evidence.push({browser:name,viewport:page.viewportSize(),tools:36,studioCards:34,videoSupported,noUpload:true,overflow:false});
    console.log(name+' REVIEW TESTS PASSED',JSON.stringify(evidence.at(-1)));
    await context.close();
   }finally{await browser.close();}
