@@ -75,7 +75,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    await page.locator('#files').setInputFiles(im);
    const source=page.locator('.ws-source canvas');await source.waitFor({state:'visible'});
    assert.match(await page.locator('.ws-file-row').textContent(),/sample\.png/);
-   const box=await source.boundingBox();await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);await page.mouse.down();await page.mouse.move(box.x+box.width*.75,box.y+box.height*.75,{steps:4});await page.mouse.up();
+   await source.scrollIntoViewIfNeeded();const box=await source.boundingBox();await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);await page.mouse.down();await page.mouse.move(box.x+box.width*.75,box.y+box.height*.75,{steps:4});await page.mouse.up();
    assert.ok(Math.abs(Number(await page.locator('[name=w]').inputValue())-50)<=3);
    await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});await page.locator('.ws-result canvas').waitFor({state:'visible'});
    assert.match(await page.locator('.ws-result').textContent(),/Output/);

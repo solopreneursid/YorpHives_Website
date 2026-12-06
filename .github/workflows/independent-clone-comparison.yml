@@ -1,0 +1,45 @@
+name: Direct earlier clone image comparison
+on:
+  push:
+    branches: [lab/independent-tools-engines-20261206]
+    paths: ['independent-tools/reference/clone-image-compare.cjs','.github/workflows/independent-clone-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: private-engine-qualification-evidence
+          run-id: 47673183701
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-corpus
+      - name: Prepare local browser and independent image evaluator
+        run: |
+          npm install --prefix "$RUNNER_TEMP/clone-qa" --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/clone-qa/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m venv "$RUNNER_TEMP/metrics"
+          "$RUNNER_TEMP/metrics/bin/pip" install Pillow==11.3.0 numpy==2.2.6
+      - name: Obtain real outputs from immutable previous YorpHives clone
+        run: |
+          NODE_PATH="$RUNNER_TEMP/clone-qa/node_modules" CORPUS_ROOT="$RUNNER_TEMP/verified-corpus" CLONE_REPORT_DIR="$RUNNER_TEMP/clone-results" node independent-tools/reference/clone-image-compare.cjs
+      - name: Evaluate actual image files against the same quality floor
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/clone-results/samples.json"
+          "$RUNNER_TEMP/metrics/bin/python" independent-tools/reference/compare-exports.py "$RUNNER_TEMP/verified-corpus/_temp/quality-benchmark.json" "$RUNNER_TEMP/verified-corpus/_temp/benchmark-corpus" "$RUNNER_TEMP/clone-results" "$RUNNER_TEMP/clone-results/samples.json" "$RUNNER_TEMP/clone-results/comparison.json"
+          cat "$RUNNER_TEMP/clone-results/comparison.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: earlier-clone-comparison
+          path: ${{ runner.temp }}/clone-results/
+          retention-days: 7

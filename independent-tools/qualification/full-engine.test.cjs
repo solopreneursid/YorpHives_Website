@@ -53,7 +53,7 @@ const base='http://127.0.0.1:8770/';
     if(route.id==='pdf-redaction'){
      await form.locator('.ws-source canvas').waitFor({state:'visible',timeout:30000});
      await form.getByRole('button',{name:'Clear all rectangles'}).click();
-     const c=form.locator('.ws-source canvas'),b=await c.boundingBox();await p.mouse.move(b.x+b.width*.05,b.y+b.height*.05);await p.mouse.down();await p.mouse.move(b.x+b.width*.95,b.y+b.height*.95,{steps:5});await p.mouse.up();
+     const c=form.locator('.ws-source canvas');await c.scrollIntoViewIfNeeded();const b=await c.boundingBox();await p.mouse.move(b.x+b.width*.05,b.y+b.height*.05);await p.mouse.down();await p.mouse.move(b.x+b.width*.95,b.y+b.height*.95,{steps:5});await p.mouse.up();
      const a=JSON.parse(await form.locator('[name=areas]').inputValue());assert.equal(a.length,1);assert.equal(a[0].page,1);assert.ok(a[0].w>.8&&a[0].h>.8);
      await form.locator('[name=areas]').fill(settings.areas);
     }
