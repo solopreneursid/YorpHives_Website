@@ -10,7 +10,7 @@ jobs:
   office-reference:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,7 +21,7 @@ jobs:
       - name: Install reference runtime (CI only)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc poppler-utils
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils
       - name: Generate synthetic Office fixtures
         working-directory: independent-tools/qualification
         run: |
@@ -31,6 +31,11 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/independent-tools/qualification/node_modules
       - name: Verify actual Office-to-PDF conversion
         run: python3 independent-tools/reference/office-reference.py "$RUNNER_TEMP/office-fixtures"
+      - name: Build and test isolated Office converter (synthetic fixtures only)
+        run: |
+          python3 independent-tools/reference/office-container/presentation-fixture.py "$RUNNER_TEMP/office-fixtures"
+          docker build -t yorphives-office-reference:qualification independent-tools/reference/office-container
+          bash independent-tools/reference/office-container/test.sh "$RUNNER_TEMP/office-fixtures"
   media-reference:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04
