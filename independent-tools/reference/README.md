@@ -1,0 +1,6 @@
+# Heavy engine reference tests
+LibreOffice: real native conversion of generated DOCX and XLSX fixtures with text verification. This is not a hosted conversion service. Browser LibreOffice/WASM build and untrusted-file process isolation remain unevaluated.
+FFmpeg: separate temporary CI browser qualification of a pinned single-thread WASM candidate, with a bounded WAV-to-FLAC conversion, decode verification and no external runtime requests. The core is never added to the main qualification distribution or uploaded as an artifact; commercial-use obligations and codec/build configuration must be reviewed first.
+WebCodecs: not selected as a complete conversion engine because container demux/mux and codec availability still require adapters; evaluate when a media format matrix is selected.
+OpenCV/ONNX: no model or binary is approved. OCR works with Tesseract/PDF.js; add OpenCV perspective correction and a separately provenance-qualified ONNX model only when actual tool requirements and license terms are established.
+No hosted preview is changed. Existing Cloudflare review project production deployment is disabled and automatic previews are disabled; use a distinct review alias only after release gates.
