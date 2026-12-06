@@ -5,13 +5,13 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background-portrait-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs','pdf-quality-gate.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background-portrait-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs','pdf-quality-gate.mjs','qualified-pdf-export.mjs','qualified-pdf-compare.mjs','qualified-pdf-redaction.mjs','qualified-heic.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
 await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
 await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
 await build({entryPoints:[join(root,'../upstream/pica/src/mm_resize/resize.ts')],outfile:join(assets,'pica-resize.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
 await cp(join(root,'../upstream/pica'),join(out,'upstream/pica'),{recursive:true});
-const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web','heic-to'];
 const records=[];
 for(const name of packageNames){
  const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
@@ -81,6 +81,7 @@ for(const url of [portraitUrl,'https://c7481fcf.yorphives-v1-review.pages.dev/to
 if(!portraitBytes)throw Error('Cannot obtain pinned MODNet model.');
 await writeFile(join(assets,'models/modnet-int8-92e49898.onnx'),portraitBytes);
 await cp(join(assets,'models/u2netp-APACHE-2.0-LICENSE.txt'),join(assets,'models/modnet-APACHE-2.0-LICENSE.txt'));
+await build({stdin:{contents:"export {heicTo} from 'heic-to';",resolveDir:root},outfile:join(assets,'heic-to.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
 for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}

@@ -21,6 +21,7 @@
     "ajv": "8.20.0",
     "@techstark/opencv-js": "5.0.0-release.1",
     "onnxruntime-web": "1.31.1",
-    "buffer": "6.0.3"
+    "buffer": "6.0.3",
+    "heic-to": "1.5.2"
   }
 }

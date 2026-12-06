@@ -9,6 +9,7 @@ const out=resolve(root,'evidence');await mkdir(out,{recursive:true});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 async function walk(dir){const result=[];for(const item of await readdir(dir,{withFileTypes:true})){const p=join(dir,item.name);if(item.isSymbolicLink())continue;if(item.isDirectory())result.push(...await walk(p));else if(item.isFile())result.push(p);}return result;}
 const rules=[
+ ['assets/heic-to.mjs','heic-to',['libheif','HEVC codec configuration','LGPL source and relinking obligations']],
  ['assets/jpeg/','@jsquash/jpeg',['MozJPEG','libjpeg-turbo','Emscripten runtime']],
  ['assets/webp/','@jsquash/webp',['libwebp','Emscripten runtime']],
  ['assets/avif/','@jsquash/avif',['libavif','AV1 encoder/decoder configuration','Emscripten runtime']],
@@ -66,7 +67,7 @@ console.log('REGISTRY SOURCE EVIDENCE',JSON.stringify(registryEvidence.map(x=>({
 const assets=[];
 for(const f of manifest.files){
  const rule=rules.find(([prefix])=>f.path.startsWith(prefix));
- const binary=/\.wasm$|\.wasm\.js$|\.onnx$|\.traineddata\.gz$/.test(f.path)||f.path==='assets/opencv/opencv.js';
+ const binary=/\.wasm$|\.wasm\.js$|\.onnx$|\.traineddata\.gz$/.test(f.path)||f.path==='assets/opencv/opencv.js'||f.path==='assets/heic-to.mjs';
  if(!rule||!binary)continue;
  const bytes=await readFile(join(dist,f.path));if(hash(bytes)!==f.sha256||bytes.length!==f.bytes)throw Error('Asset inventory mismatch: '+f.path);
  assets.push({...f,package:rule[1],componentsToVerify:rule[2],status:'BLOCKED_PENDING_BUILD_SPECIFIC_REVIEW',individualPagesSizePass:f.bytes<=25*1024*1024});
