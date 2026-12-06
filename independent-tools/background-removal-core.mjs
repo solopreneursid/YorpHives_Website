@@ -82,7 +82,7 @@ export async function loadBackgroundModel(onProgress=()=>{}){
  return sessionPromise;
 }
 export async function segmentImage(file,{onProgress=()=>{},mode='general'}={}){
- if(mode!=='general')fail('Choose a supported free model.');
+ if(!['general','portrait'].includes(mode))fail('Choose a supported free model.');
  if(!(file instanceof Blob)||file.size<64||file.size>MAX_BYTES)
   fail('Choose one JPG, PNG or WebP image up to 10 MB.');
  imageHeader(new Uint8Array(await file.arrayBuffer()));
@@ -100,7 +100,7 @@ export async function segmentImage(file,{onProgress=()=>{},mode='general'}={}){
  }
  let canvas;
  try{
-
+  if(mode==='portrait'){const {segmentPortrait}=await import('./background-portrait-core.mjs');return await segmentPortrait(bitmap,{onProgress});}
   canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)fail('Canvas image processing is unavailable.');
@@ -144,7 +144,7 @@ export async function renderTransparentPng(segmentation,options={}){
  const md=mc.createImageData(maskWidth,maskHeight);
  for(let i=0;i<mask.length;i++){
   const offset=i*4;md.data[offset]=md.data[offset+1]=md.data[offset+2]=255;
-  md.data[offset+3]=Math.round(maskAlpha(mask[i],{cutoff,softness})*255);
+  md.data[offset+3]=Math.round((segmentation.modelName==='MODNet Portrait'?Math.max(0,Math.min(1,mask[i])):maskAlpha(mask[i],{cutoff,softness}))*255);
  }
  mc.putImageData(md,0,0);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;

@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
-for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs','pdf-quality-gate.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs','documents.mjs','office.mjs','scanner.mjs','background-removal-core.mjs','background-portrait-core.mjs','background.mjs','native-media.mjs','office-pdf.mjs','quality-metrics.mjs','smart-compress.mjs','resampler.mjs','pdf-quality-gate.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
 await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
 await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
@@ -72,6 +72,20 @@ for(const url of ['https://github.com/danielgatis/rembg/releases/download/v0.0.0
 }
 if(!verifiedModel)throw Error('No integrity-verified U2-Net model found.');
 await writeFile(join(assets,'models/u2netp-309c8469.onnx'),verifiedModel);
+const portraitUrl='https://huggingface.co/Xenova/modnet/resolve/7e0f55f28727b43369531f75e0539ecc4912af82/onnx/model_quantized.onnx';
+let portraitBytes=null;
+for(const url of [portraitUrl,'https://c7481fcf.yorphives-v1-review.pages.dev/tools/models/modnet-int8-92e49898.onnx']){
+ try{
+  const r=await fetch(url,{signal:AbortSignal.timeout(85000)});
+  if(!r.ok||!r.body)continue;
+  const reader=r.body.getReader(),parts=[];let n=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>6632188){await reader.cancel();throw Error('Portrait asset exceeds pinned size.');}parts.push(value);}}finally{reader.releaseLock();}
+  const b=Buffer.concat(parts);if(b.length===6632188&&createHash('sha256').update(b).digest('hex')==='92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a'){portraitBytes=b;break;}
+ }catch(e){console.warn('Portrait model source failed',new URL(url).hostname,e.message);}
+}
+if(!portraitBytes)throw Error('Cannot obtain pinned MODNet model.');
+await writeFile(join(assets,'models/modnet-int8-92e49898.onnx'),portraitBytes);
+await cp(join(assets,'models/u2netp-APACHE-2.0-LICENSE.txt'),join(assets,'models/modnet-APACHE-2.0-LICENSE.txt'));
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
 for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}

@@ -17,7 +17,7 @@ export function orderQuad(points){
  let top=0;for(let i=1;i<4;i++)if(sorted[i].x+sorted[i].y<sorted[top].x+sorted[top].y)top=i;
  return [...sorted.slice(top),...sorted.slice(0,top)];
 }
-export async function scanDocument(file,{signal,progress=()=>{},mode='color'}={}){
+export async function scanDocument(file,{signal,progress=()=>{},mode='color',corners=''}={}){
  if(!(file instanceof Blob)||file.size<1||file.size>10*MiB)throw Error('Choose an image up to 10 MB.');
  if(!['color','gray','bw'].includes(mode))throw Error('Invalid scan mode.');
  imageHeader(new Uint8Array(await file.arrayBuffer()));
@@ -41,7 +41,31 @@ export async function scanDocument(file,{signal,progress=()=>{},mode='color'}={}
     }
    }finally{approx.delete();contour.delete();}
   }
-  if(!best)throw Error('No reliable page outline detected. Use a contrasting background with all four corners visible.');
+  if(!best&&!corners){
+   // OpenCV adaptive threshold and closing recover weak edges in uneven lighting.
+   const threshold=own(new cv.Mat()),closed=own(new cv.Mat()),kernel=own(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5)));
+   cv.adaptiveThreshold(gray,threshold,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,41,8);
+   cv.morphologyEx(threshold,closed,cv.MORPH_CLOSE,kernel);
+   const fallback=own(new cv.MatVector()),hier2=own(new cv.Mat());
+   cv.findContours(closed,fallback,hier2,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+   for(let i=0;i<Math.min(fallback.size(),3000);i++){
+    const contour=fallback.get(i),approx=new cv.Mat();
+    try{
+     cv.approxPolyDP(contour,approx,.025*cv.arcLength(contour,true),true);
+     const a=Math.abs(cv.contourArea(approx));if(approx.rows===4&&a>area&&a<canvas.width*canvas.height*.94&&cv.isContourConvex(approx)){
+      const d=approx.data32S;best=Array.from({length:4},(_,j)=>({x:d[2*j],y:d[2*j+1]}));area=a;
+     }
+    }finally{approx.delete();contour.delete();}
+   }
+  }
+  if(corners){
+   const values=corners.trim().split(/[ ,;]+/).map(Number);
+   if(values.length!==8||values.some(v=>!Number.isFinite(v)||v<0||v>100))throw Error('Enter four corner pairs as x,y percentages from 0 to 100.');
+   best=Array.from({length:4},(_,i)=>({x:values[2*i]*(canvas.width-1)/100,y:values[2*i+1]*(canvas.height-1)/100}));
+   const ordered=orderQuad(best),cross=(a,b,c)=>(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
+   if(ordered.some((p,i)=>cross(p,ordered[(i+1)%4],ordered[(i+2)%4])<=0))throw Error('Manual corners must form a nondegenerate convex quadrilateral.');
+  }
+  if(!best)throw Error('No reliable page outline detected. Use a contrasting background or provide four manual corner pairs.');
   check();progress('Correcting document perspective…');const [a,b,c,d]=orderQuad(best),distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
   const w=Math.max(1,Math.round(Math.max(distance(a,b),distance(d,c)))),h=Math.max(1,Math.round(Math.max(distance(a,d),distance(b,c))));
   if(w<64||h<64||w*h>4000000)throw Error('Detected document dimensions are unsupported.');
