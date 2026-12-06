@@ -1,0 +1,49 @@
+import {cp,readFile,writeFile,mkdir,readdir,stat,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve,relative,dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const root=dirname(fileURLToPath(import.meta.url)), out=resolve(root,'../qualification-dist'), assets=join(out,'assets'), modules=join(root,'node_modules');
+await rm(out,{recursive:true,force:true});await mkdir(assets,{recursive:true});
+for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','image.mjs','pdf.mjs','advanced.mjs','data.mjs','vendor','qualification.html','qualification.mjs','qualification-worker.mjs'])await cp(join(root,'..',name),join(out,name),{recursive:true});
+const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','exceljs','docx','fflate','papaparse','ajv'];
+const records=[];
+for(const name of packageNames){
+ const p=JSON.parse(await readFile(join(modules,name,'package.json'),'utf8'));
+ const licenses=(await readdir(join(modules,name))).filter(x=>/^(licen[sc]e|notice|copying)/i.test(x));
+ records.push({name,version:p.version,license:p.license,repository:p.repository,rootNotices:licenses});
+ const dst=join(assets,'notices',name);await mkdir(dst,{recursive:true});
+ for(const l of licenses)if((await stat(join(modules,name,l))).isFile())await cp(join(modules,name,l),join(dst,l));
+}
+const wfd=JSON.parse(await readFile(join(modules,'wasm-feature-detect/package.json'),'utf8'));
+const entry=wfd.module||'dist/esm/index.js';
+await cp(join(modules,'wasm-feature-detect',entry),join(assets,'wasm-feature-detect.mjs'));
+async function walk(d){const result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
+for(const name of ['jpeg','webp','avif','oxipng']){
+ const dest=join(assets,name);
+ await cp(join(modules,'@jsquash',name),dest,{recursive:true});
+ for(const f of await walk(dest)){
+  if(!f.endsWith('.js'))continue;
+  const old=await readFile(f,'utf8');
+  const rel=relative(dirname(f),join(assets,'wasm-feature-detect.mjs')).replaceAll('\\','/');
+  const next=old.replace(/(['"])wasm-feature-detect\1/g,JSON.stringify(rel.startsWith('.')?rel:'./'+rel));
+  if(next!==old)await writeFile(f,next);
+ }
+}
+await build({stdin:{contents:"export {default} from '@neslinesli93/qpdf-wasm';",resolveDir:root},outfile:join(assets,'qpdf.mjs'),bundle:true,format:'esm',platform:'browser',external:['fs','path','crypto','process','node:*']});
+await cp(join(modules,'@neslinesli93/qpdf-wasm/dist/qpdf.wasm'),join(assets,'qpdf.wasm'));
+for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} from 'fflate'; export {default as Papa} from 'papaparse'; export {default as Ajv} from 'ajv';",office:"export {default as ExcelJS} from 'exceljs'; export {Document,Packer,Paragraph} from 'docx';"})){
+ await build({stdin:{contents,resolveDir:root},outfile:join(assets,name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
+}
+await cp(join(modules,'pdfjs-dist/build'),join(assets,'pdfjs'),{recursive:true});
+await cp(join(modules,'tesseract.js/dist'),join(assets,'ocr'),{recursive:true});
+const core=join(modules,'tesseract.js-core');await mkdir(join(assets,'ocr/core'),{recursive:true});
+for(const f of await readdir(core))if(/\.wasm(?:\.js)?$/.test(f))await cp(join(core,f),join(assets,'ocr/core',f));
+const eng=(await walk(join(modules,'@tesseract.js-data/eng'))).filter(p=>p.endsWith('eng.traineddata.gz'));
+if(!eng.length)throw Error('Missing OCR model');
+await cp(eng.find(p=>p.includes('best_int'))||eng[0],join(assets,'ocr/eng.traineddata.gz'));
+const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
+const manifest={releaseApproved:false,reason:'Package and binary provenance, transitive licensing and security review are mandatory before hosted distribution.',packages:records,lockPackages:Object.entries(lock.packages).map(([path,p])=>({path,version:p.version,integrity:p.integrity,license:p.license})),files:[]};
+for(const p of await walk(out)){const bytes=await readFile(p);manifest.files.push({path:relative(out,p),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}
+await writeFile(join(out,'qualification-manifest.json'),JSON.stringify(manifest,null,2));
+console.log('Qualification assets built; NOT approved for hosted distribution',manifest.files.length);
