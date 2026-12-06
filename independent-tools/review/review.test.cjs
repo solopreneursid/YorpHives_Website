@@ -56,7 +56,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const videoSupported=await page.evaluate(async()=>typeof VideoEncoder==='function'&&(await VideoEncoder.isConfigSupported({codec:'vp8',width:320,height:240,bitrate:600000,framerate:10})).supported);
    if(videoSupported){const video=await run('Image to VP8 video',im,{seconds:'1'});assert.equal(video.subarray(0,4).toString(),'DKIF');}
    else{await page.locator('.card').filter({has:page.getByText('Image to VP8 video',{exact:true})}).click();await page.locator('#files').setInputFiles(im);await page.locator('#run').click();await page.waitForFunction(()=>/unavailable|not support|Could not start/i.test(document.querySelector('#status').textContent));await page.locator('#back').click();}
-   const c=await run('Convert image',im,{format:'image/png'});assert.equal(c.subarray(1,4).toString(),'PNG');
+   const c=await run('Convert image',im,{format:'image/png',maxEdge:'160'});assert.equal(c.subarray(1,4).toString(),'PNG');assert.equal(c.readUInt32BE(16),160);assert.equal(c.readUInt32BE(20),120);
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
    evidence.push({browser:name,viewport:page.viewportSize(),tools:22,videoSupported,noUpload:true,overflow:false});

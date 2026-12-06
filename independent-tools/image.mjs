@@ -31,7 +31,9 @@ export async function processImage(file, options, progress) {
         const ctx=canvas.getContext('2d',{alpha:format!=='image/jpeg'});
         if(!ctx)throw Error('Canvas is unavailable.');
         if(format==='image/jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);}
-        ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);
+        if(options.resampling==='quality'&&w*h<=4000000&&(w!==bitmap.width||h!==bitmap.height)){
+          const {highQualityResize}=await import('./resampler.mjs');ctx.putImageData(await highQualityResize(bitmap,w,h,{opaque:format==='image/jpeg'}),0,0);
+        }else{ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);}
         previous=key;
       }
       const blob=await canvas.convertToBlob({type:format,quality:q});

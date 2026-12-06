@@ -9,13 +9,8 @@ for(const name of ['index.html','style.css','app.mjs','worker.mjs','core.mjs','i
 await cp(join(root,'../review/xlsx-writer.mjs'),join(out,'xlsx-writer.mjs'));
 await mkdir(join(out,'upstream/squoosh'),{recursive:true});
 await cp(join(root,'../upstream/squoosh'),join(out,'upstream/squoosh'),{recursive:true});
-const resizeDir=join(assets,'squoosh-resize');await mkdir(resizeDir,{recursive:true});
-await cp(join(root,'../upstream/squoosh/codecs/resize/pkg/squoosh_resize.js'),join(resizeDir,'squoosh_resize.mjs'));
-const resizeResponse=await fetch('https://raw.githubusercontent.com/GoogleChromeLabs/squoosh/e8d35e0fb66eb16eff6fe8fc773eabcbb7128de3/codecs/resize/pkg/squoosh_resize_bg.wasm',{signal:AbortSignal.timeout(30000)});
-if(!resizeResponse.ok)throw Error('Pinned Squoosh resize binary unavailable.');
-const resizeBytes=Buffer.from(await resizeResponse.arrayBuffer());
-if(resizeBytes.length!==37052||createHash('sha1').update('blob '+resizeBytes.length+String.fromCharCode(0)).update(resizeBytes).digest('hex')!=='b910c97b050df20c1024224d8b3dfab092e6d9e8')throw Error('Squoosh resize binary integrity mismatch.');
-await writeFile(join(resizeDir,'squoosh_resize_bg.wasm'),resizeBytes);
+await build({entryPoints:[join(root,'../upstream/pica/src/mm_resize/resize.ts')],outfile:join(assets,'pica-resize.mjs'),bundle:true,format:'esm',platform:'browser',minify:true});
+await cp(join(root,'../upstream/pica'),join(out,'upstream/pica'),{recursive:true});
 const packageNames=['@jsquash/jpeg','@jsquash/webp','@jsquash/avif','@jsquash/oxipng','wasm-feature-detect','@neslinesli93/qpdf-wasm','pdfjs-dist','tesseract.js','tesseract.js-core','@tesseract.js-data/eng','docx','fflate','papaparse','ajv','@techstark/opencv-js','onnxruntime-web'];
 const records=[];
 for(const name of packageNames){

@@ -36,7 +36,7 @@ const base='http://127.0.0.1:8766/';
   await page.locator('#advanced-image select[name=mode]').selectOption('fixed');await page.locator('#advanced-image select[name=fit]').selectOption('inside');
   const checked=await run('advanced-pdf',pdfBytes,'scan.pdf',{operation:'qpdf-verified'});assert.ok(checked.length<=pdfBytes.length);assert.equal((await PDFDocument.load(checked)).getPageCount(),1);
   const rejected=await page.evaluate(async ({original,changed})=>{const {verifyCompressedPdf}=await import('./pdf-quality-gate.mjs');const r=await verifyCompressedPdf(new Blob([new Uint8Array(original)]),new Blob([new Uint8Array(changed)]));return r.original;},{original:[...pdfBytes],changed:[...Buffer.from('invalid smaller PDF')]});assert.equal(rejected,true);
-  console.log('Pinned Squoosh resampler, measured image selection and conservative PDF gate passed');
+  console.log('Pinned Pica source resampler, measured image selection and conservative PDF gate passed');
   const enc=await run('advanced-pdf',pdfBytes,'scan.pdf',{operation:'encrypt',password:'ExampleOpen123',ownerPassword:'ExampleOwner456'});
   await assert.rejects(PDFDocument.load(enc));
   const dec=await run('advanced-pdf',enc,'encrypted.pdf',{operation:'decrypt',password:'ExampleOpen123'});
