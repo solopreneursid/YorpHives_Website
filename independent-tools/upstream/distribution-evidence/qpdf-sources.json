@@ -1,0 +1,70 @@
+{
+  "status": "source reference evidence, not binary approval",
+  "records": [
+    {
+      "component": "qpdf-wasm",
+      "repository": "neslinesli93/qpdf-wasm",
+      "revision": "a9a7f0aafa4ce373517fcdb3999e6311e76490c0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "ce585bb13762ed0a9d03e029ef3fdd9764356628"
+        },
+        {
+          "path": "Dockerfile",
+          "gitBlobSha": "da7f3c40d702ccfce52c9d92b08714af6960e258"
+        },
+        {
+          "path": "build.sh",
+          "gitBlobSha": "821de6e54e0a40e760204628f6fec0d02312fd8a"
+        },
+        {
+          "path": "patches/jpeg-turbo.patch",
+          "gitBlobSha": "5f012dbea4386f73bee75315000a7d01da47176f"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "qpdf",
+      "repository": "qpdf/qpdf",
+      "revision": "856d32c610334855d30e96d25eb5f9636fb62f08",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "gitBlobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "NOTICE.md",
+          "gitBlobSha": "53689465afb5c31e7a19acbe8fe7b9eacfe98f37"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "jpeg-turbo",
+      "repository": "ImageMagick/jpeg-turbo",
+      "revision": "7aa2a898c564041a24b09d0a6e780aaa632d08d3",
+      "files": [
+        {
+          "path": "LICENSE.md",
+          "gitBlobSha": "a1cdad52faf4c4c0feaa8657c014808287464dfc"
+        },
+        {
+          "path": "README.ijg",
+          "gitBlobSha": "9453c195010fb0ace756f8e46d74c7688bb1c857"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "zlib",
+      "repository": "madler/zlib",
+      "revision": "21767c654d31d2dccdde4330529775c6c5fd5389",
+      "files": [],
+      "missing": [
+        "LICENSE"
+      ]
+    }
+  ]
+}
