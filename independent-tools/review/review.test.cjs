@@ -39,7 +39,13 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const before=await Promise.all([card.boundingBox(),neighbor.boundingBox()]);
    await card.locator('[data-ys-open]').click();await card.locator('dialog').waitFor({state:'visible'});
    const after=await Promise.all([card.boundingBox(),neighbor.boundingBox()]);
-   assert.deepEqual(after.map(r=>[r.width,r.height,r.y-after[0].y]),before.map(r=>[r.width,r.height,r.y-before[0].y]),'Opening a card must not reflow grid');
+   for(let i=0;i<before.length;i++)for(const delta of [after[i].width-before[i].width,after[i].height-before[i].height,(after[i].y-after[0].y)-(before[i].y-before[0].y),(after[i].x-after[0].x)-(before[i].x-before[0].x)])assert.ok(Math.abs(delta)<.25,'Opening a card must not reflow grid: '+delta+' px');
+   if(name==='Android Chromium'){
+    const desktop=await browser.newContext({viewport:{width:1600,height:900}});try{const p=await desktop.newPage();await p.goto(base);const grid=p.locator('.ys-card');const geometry=()=>grid.evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height];}));const initial=await geometry();
+    for(const id of ['organize-pdf','compress-pdf']){await p.locator('#ys-'+id+' [data-ys-open]').click();await p.locator('#ys-'+id+' dialog').waitFor({state:'visible'});const current=await geometry();assert.equal(current.length,34);for(let i=0;i<current.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(current[i][j]-initial[i][j])<.25,'Desktop grid shifted');await p.locator('#ys-'+id+' [data-ys-close]').click();}
+    console.log('Desktop 34-card modal geometry passed');
+    }finally{await desktop.close();}
+   }
    await page.keyboard.press('Escape');await card.locator('dialog').waitFor({state:'hidden'});
    await card.locator('[data-ys-open]').click();await card.locator('[data-ys-close]').click();await card.locator('dialog').waitFor({state:'hidden'});
    async function openTool(name){
