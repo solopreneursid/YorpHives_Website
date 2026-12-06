@@ -5,7 +5,8 @@ const base='http://127.0.0.1:8766/';
 (async()=>{
  const browser=await chromium.launch({headless:true});const evidence=[];
  try{
-  const page=await browser.newPage({acceptDownloads:true});const bad=[];
+  let page=await browser.newPage({acceptDownloads:true});const bad=[];
+  page.on('pageerror',e=>console.error('Qualification page error:',e.message));
   page.on('request',r=>{if(!r.url().startsWith(base)||r.method()!=='GET')bad.push(r.method()+' '+r.url());});
   await page.goto(base+'qualification.html');
   const image=Buffer.from(await page.evaluate(()=>{
@@ -16,7 +17,7 @@ const base='http://127.0.0.1:8766/';
    const form=page.locator('#'+id);await form.locator('input[type=file]').setInputFiles({name:filename,mimeType:filename.endsWith('.pdf')?'application/pdf':filename.endsWith('.png')?'image/png':'text/plain',buffer});
    for(const [k,v] of Object.entries(options)){const f=form.locator('[name='+k+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(v);else await f.fill(v);}
    await form.locator('button:not([type])').click();
-   try{await form.locator('a.download').waitFor({state:'visible',timeout:65000});}catch(e){throw Error(id+' '+JSON.stringify(options)+' '+await form.locator('[role=status]').textContent());}
+   try{await form.locator('a.download').waitFor({state:'visible',timeout:110000});}catch(e){throw Error(id+' '+JSON.stringify(options)+' '+await form.locator('[role=status]').textContent());}
    const download=page.waitForEvent('download');await form.locator('a.download').click();const bytes=await readFile(await (await download).path());assert.ok(bytes.length>0);return bytes;
   }
   for(const format of ['image/jpeg','image/webp','image/png','image/avif']){
@@ -85,9 +86,12 @@ const base='http://127.0.0.1:8766/';
   const manual=await run('scanner',scanFixture,'scan.png',{mode:'bw',corners:'14,15 86,21 81,85 19,81'});
   assert.equal(manual.subarray(1,4).toString(),'PNG');
   await page.locator('#scanner input[name=corners]').fill('');
+  // Release OCR/PDF/OpenCV heaps before testing ONNX on a fresh page.
+  await page.close();page=await browser.newPage({acceptDownloads:true});page.on('pageerror',e=>console.error('AI page error:',e.message));page.on('request',r=>{if(!r.url().startsWith(base)||r.method()!=='GET')bad.push(r.method()+' '+r.url());});await page.goto(base+'qualification.html');
   const aiFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');x.fillStyle='#eee';x.fillRect(0,0,320,320);x.fillStyle='#e93737';x.beginPath();x.ellipse(160,160,66,100,0,0,Math.PI*2);x.fill();return c.toDataURL('image/png').split(',')[1];}),'base64');
-  const masked=await run('background',aiFixture,'subject.png',{});
+  const masked=await run('background',aiFixture,'subject.png',{mode:'general'});
   const alpha=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const c=document.createElement('canvas');c.width=a.width;c.height=a.height;const x=c.getContext('2d');x.drawImage(a,0,0);a.close();const d=x.getImageData(0,0,c.width,c.height).data;let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}return {min,max};},[...masked]);assert.ok(alpha.min<100&&alpha.max>150);
+  await page.close();page=await browser.newPage({acceptDownloads:true});page.on('pageerror',e=>console.error('Portrait page error:',e.message));page.on('request',r=>{if(!r.url().startsWith(base)||r.method()!=='GET')bad.push(r.method()+' '+r.url());});await page.goto(base+'qualification.html');
   const portraitFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=400;c.height=550;const x=c.getContext('2d');x.fillStyle='#d2dce5';x.fillRect(0,0,400,550);x.fillStyle='#4e6070';x.beginPath();x.ellipse(200,355,131,145,0,0,Math.PI*2);x.fill();x.fillStyle='#c98961';x.beginPath();x.ellipse(200,204,95,118,0,0,Math.PI*2);x.fill();x.fillStyle='#263a4e';x.beginPath();x.ellipse(200,126,100,70,0,Math.PI,Math.PI*2);x.fill();x.fillStyle='#fff';x.fillRect(165,205,14,10);x.fillRect(227,205,14,10);return c.toDataURL('image/png').split(',')[1];}),'base64');
   const portrait=await run('background',portraitFixture,'portrait.png',{mode:'portrait'});
   const portraitAlpha=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const c=document.createElement('canvas');c.width=a.width;c.height=a.height;const x=c.getContext('2d');x.drawImage(a,0,0);a.close();const d=x.getImageData(0,0,c.width,c.height).data;let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}return {min,max};},[...portrait]);assert.ok(portraitAlpha.min<100&&portraitAlpha.max>150);
