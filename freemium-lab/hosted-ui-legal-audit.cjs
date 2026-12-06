@@ -31,12 +31,16 @@ async function main(){
   for(const p of ['/convert','/settings','/about'])add('https://review-vert'+suffix+p,'Converter '+p);
   // Test the actual user navigation rather than only synthetic manifest URLs.
   const nav=await data.newPage();
+  const canonical=u=>{const x=new URL(u);return x.origin+x.pathname.replace(/\.html$/,'').replace(/\/$/,'');};
+  const preflight={issues:[]};
+  try{
+  await nav.route('**/*',r=>{const u=new URL(r.request().url());return allowed(u)||['blob:','data:'].includes(u.protocol)?r.continue():r.abort()});
   await nav.goto(base+'/tools/',{waitUntil:'domcontentloaded',timeout:30000});
   const merge=nav.locator('#ys-merge-pdf a');
   const href=await merge.getAttribute('href');
   if(href!=='https://review-bentopdf'+suffix+'/merge-pdf.html')throw Error('Unexpected Merge PDF link: '+href);
-  await merge.click();
-  await nav.waitForURL(href,{timeout:30000});
+  await Promise.all([nav.waitForURL(u=>canonical(u.href)===canonical(href),{timeout:30000,waitUntil:'domcontentloaded'}),merge.click()]);
+  console.log('MERGE PDF ACTUAL NAVIGATION',nav.url());
   await nav.locator('[data-yh-shell]').waitFor({state:'visible',timeout:15000});
   await nav.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
   await nav.waitForTimeout(1500);
@@ -45,15 +49,21 @@ async function main(){
   const legal=nav.locator('.yh-legal-footer a[href="/yh-ui/legal.html"]');
   await legal.waitFor({state:'visible',timeout:15000});
   await nav.screenshot({path:path.join(out,'merge-pdf-current.png'),fullPage:true});
-  await legal.click();
-  await nav.waitForURL('https://review-bentopdf'+suffix+'/yh-ui/legal.html',{timeout:15000});
+  await Promise.all([nav.waitForURL(u=>canonical(u.href)===canonical('https://review-bentopdf'+suffix+'/yh-ui/legal.html'),{timeout:15000,waitUntil:'domcontentloaded'}),legal.click()]);
   if(!(await nav.locator('body').innerText()).includes('BentoPDF'))throw Error('PDF attribution missing from legal page');
   await nav.goto(base+'/freemium-preview/sources.html',{waitUntil:'domcontentloaded'});
   if(await nav.locator('h1').innerText()!=='Legal & credits')throw Error('Wrong legal index');
   const legalCount=await nav.locator('main ul a').count();
   if(legalCount!==16)throw Error('Legal index coverage '+legalCount);
   console.log('CURRENT MERGE PDF CLICK-THROUGH AND LEGAL INDEX PASSED',href,legalCount);
-  await nav.close();
+  }catch(e){
+    preflight.issues.push({error:String(e),url:nav.url()});
+    console.log('CLICK-THROUGH AUDIT FAILURE',JSON.stringify(preflight));
+    await nav.screenshot({path:path.join(out,'navigation-failure.png'),fullPage:true,timeout:10000}).catch(()=>{});
+  }finally{
+    await fs.writeFile(path.join(out,'navigation.json'),JSON.stringify(preflight,null,2));
+    await nav.close();
+  }
   const queue=[...entries.values()];const results=[];
   async function worker(){
    const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
@@ -97,10 +107,10 @@ async function main(){
    }}finally{await context.close();}
   }
   await Promise.all(Array.from({length:4},worker));
-  const summary={routes:results.length,clean:results.filter(x=>!x.issues.length).length,findings:results.filter(x=>x.issues.length).length,results};
+  const summary={navigationIssues:preflight.issues,routes:results.length,clean:results.filter(x=>!x.issues.length).length,findings:results.filter(x=>x.issues.length).length,results};
   await fs.writeFile(path.join(out,'audit.json'),JSON.stringify(summary,null,2));
   console.log('HOSTED UI AUDIT SUMMARY',JSON.stringify({routes:summary.routes,clean:summary.clean,findings:summary.findings}));
-  if(summary.findings)process.exitCode=1;
+  if(summary.findings||preflight.issues.length)process.exitCode=1;
  }finally{await data.close();await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
