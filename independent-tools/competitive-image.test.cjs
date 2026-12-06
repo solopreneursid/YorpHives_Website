@@ -40,7 +40,7 @@ const base='http://127.0.0.1:8766/';
      const qualities=format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58];
      async function attempt(name,fn){
       const start=performance.now();try{
-       const r=await fn();return {name,bytes:r.blob.size,ms:Math.round(performance.now()-start),metrics:r.metrics,quality:r.quality,fallback:r.fallback||null,status:'qualified'};
+       const r=await fn();return {name,bytes:r.blob.size,ms:Math.round(performance.now()-start),metrics:r.metrics,quality:r.quality,fallback:r.fallback||null,status:'qualified',output:Array.from(new Uint8Array(await r.blob.arrayBuffer()))};
       }catch(e){return {name,ms:Math.round(performance.now()-start),status:'not-qualified',reason:String(e?.message||e)};}
      }
      const native=await attempt('native-quality-search',()=>qualitySearch({qualities,floor:qualityFloor,target:null,encode:async q=>{const b=await c.convertToBlob({type:format,quality:q});if(b.type!==format)throw Error('Native encoder unsupported');return b;},measure:b=>compareEncoded(b,reference)}));
@@ -60,6 +60,12 @@ const base='http://127.0.0.1:8766/';
   const inventory=[];
   for(const f of report.fixtures){const b=Buffer.from(f.bytes);await writeFile(path.join(dest,f.id+'.png'),b);inventory.push({id:f.id,path:f.id+'.png',sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length});}
   delete report.fixtures;report.fixtureInventory=inventory;
+  const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'};
+  for(const row of report.rows)for(const key of ['native','advanced']){
+   const r=row[key];if(r.status!=='qualified')continue;
+   const b=Buffer.from(r.output),name=row.fixture+'-'+key+'.'+extensions[row.format];
+   assert.equal(b.length,r.bytes);await writeFile(path.join(dest,name),b);delete r.output;r.outputPath=name;r.sha256=createHash('sha256').update(b).digest('hex');
+  }
   report.summary={comparisons:report.rows.length,bothQualified:report.rows.filter(r=>r.advancedToNativeRatio!==null).length,advancedSmaller:report.rows.filter(r=>r.advancedToNativeRatio!==null&&r.advancedToNativeRatio<1).length,nativeSmaller:report.rows.filter(r=>r.advancedToNativeRatio!==null&&r.advancedToNativeRatio>1).length,advancedNotQualified:report.rows.filter(r=>r.advanced.status!=='qualified').length};
   await writeFile(process.env.QUALITY_REPORT,JSON.stringify(report,null,2));
   console.log('QUALITY BENCHMARK',JSON.stringify(report.summary));
