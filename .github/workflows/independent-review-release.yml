@@ -129,12 +129,21 @@ jobs:
       - name: Verify isolated hosted release and security headers
         run: |
           URL='https://review-independent-tools.yorphives-freemium-review.pages.dev'
-          curl -fsS --retry 4 --retry-delay 3 "$URL/release-manifest.json" > "$RUNNER_TEMP/hosted-manifest.json"
           python3 - <<'PY'
-          import os,json
-          m=json.load(open(os.environ['RUNNER_TEMP']+'/hosted-manifest.json'))
-          assert m['revision']==os.environ['GITHUB_SHA'] and m['npmAudit']['total']==0
-          print('Verified hosted revision',m['revision'])
+          import os,json,time,urllib.request
+          url='https://review-independent-tools.yorphives-freemium-review.pages.dev/release-manifest.json'
+          revision=os.environ['GITHUB_SHA']
+          for attempt in range(18):
+              try:
+                  request=urllib.request.Request(url+'?revision='+revision+'&attempt='+str(attempt),headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(request,timeout=15) as f:m=json.load(f)
+                  if m['revision']==revision and m['npmAudit']['total']==0:
+                      print('Verified hosted revision',revision)
+                      break
+                  print('Waiting for expected alias revision; observed',m.get('revision'))
+              except Exception as exc: print('Alias verification retry:',type(exc).__name__)
+              time.sleep(5)
+          else: raise SystemExit('Expected revision was not served; hosted release not verified')
           PY
           curl -fsSI "$URL/" | grep -i 'x-robots-tag: noindex'
           curl -fsSI "$URL/" | grep -i 'content-security-policy:'

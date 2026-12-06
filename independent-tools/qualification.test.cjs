@@ -53,6 +53,13 @@ const base='http://127.0.0.1:8766/';
   for(const b of [searchable,searchablePdf]){
    const text=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;const pg=await d.getPage(1);return (await pg.getTextContent()).items.map(x=>x.str).join(' ');}finally{await t.destroy();}},[...b]);assert.match(text,/YORPHIVES/i);assert.match(text,/123/);
   }
+  const mixedDoc=await PDFDocument.create();
+  const t=mixedDoc.addPage([300,500]);t.drawText('DIGITAL PAGE 456',{x:20,y:400,size:18});
+  const scanned=mixedDoc.addPage([800,220]);scanned.drawImage(await mixedDoc.embedPng(image),{x:0,y:0,width:800,height:220});
+  const mixed=await run('documents',Buffer.from(await mixedDoc.save()),'mixed.pdf',{operation:'ocr-mixed'});
+  const mixedParsed=await PDFDocument.load(mixed);assert.deepEqual(mixedParsed.getPages().map(p=>[p.getWidth(),p.getHeight()]),[[300,500],[800,220]]);
+  const mixedText=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;const out=[];for(let i=1;i<=d.numPages;i++)out.push((await (await d.getPage(i)).getTextContent()).items.map(x=>x.str).join(' '));return out;}finally{await t.destroy();}},[...mixed]);
+  assert.match(mixedText[0],/DIGITAL PAGE 456/);assert.match(mixedText[1],/YORPHIVES/i);
   const zipped=await run('data',Buffer.from('abc'),'abc.txt',{operation:'zip'});
   const list=await run('data',zipped,'archive.zip',{operation:'zip-inspect'});
   assert.equal(JSON.parse(list.toString()).entries[0].name,'abc.txt');assert.equal(JSON.parse(list.toString()).totalUncompressedBytes,3);
@@ -75,9 +82,16 @@ const base='http://127.0.0.1:8766/';
   const scan=await run('scanner',scanFixture,'scan.png',{mode:'gray'});
   const dim=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const d=[a.width,a.height];a.close();return d;},[...scan]);
   assert.ok(dim[0]>350&&dim[0]<520&&dim[1]>260&&dim[1]<380);
+  const manual=await run('scanner',scanFixture,'scan.png',{mode:'bw',corners:'14,15 86,21 81,85 19,81'});
+  assert.equal(manual.subarray(1,4).toString(),'PNG');
+  await page.locator('#scanner input[name=corners]').fill('');
   const aiFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');x.fillStyle='#eee';x.fillRect(0,0,320,320);x.fillStyle='#e93737';x.beginPath();x.ellipse(160,160,66,100,0,0,Math.PI*2);x.fill();return c.toDataURL('image/png').split(',')[1];}),'base64');
   const masked=await run('background',aiFixture,'subject.png',{});
   const alpha=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const c=document.createElement('canvas');c.width=a.width;c.height=a.height;const x=c.getContext('2d');x.drawImage(a,0,0);a.close();const d=x.getImageData(0,0,c.width,c.height).data;let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}return {min,max};},[...masked]);assert.ok(alpha.min<100&&alpha.max>150);
+  const portraitFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=400;c.height=550;const x=c.getContext('2d');x.fillStyle='#d2dce5';x.fillRect(0,0,400,550);x.fillStyle='#4e6070';x.beginPath();x.ellipse(200,355,131,145,0,0,Math.PI*2);x.fill();x.fillStyle='#c98961';x.beginPath();x.ellipse(200,204,95,118,0,0,Math.PI*2);x.fill();x.fillStyle='#263a4e';x.beginPath();x.ellipse(200,126,100,70,0,Math.PI,Math.PI*2);x.fill();x.fillStyle='#fff';x.fillRect(165,205,14,10);x.fillRect(227,205,14,10);return c.toDataURL('image/png').split(',')[1];}),'base64');
+  const portrait=await run('background',portraitFixture,'portrait.png',{mode:'portrait'});
+  const portraitAlpha=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const c=document.createElement('canvas');c.width=a.width;c.height=a.height;const x=c.getContext('2d');x.drawImage(a,0,0);a.close();const d=x.getImageData(0,0,c.width,c.height).data;let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}return {min,max};},[...portrait]);assert.ok(portraitAlpha.min<100&&portraitAlpha.max>150);
+  console.log('Mixed OCR page-size/text preservation, manual scan recovery and MODNet portrait mask passed');
   const video=await run('native-media',image,'still.png',{seconds:'1'});
   assert.equal(video.subarray(0,4).toString(),'DKIF');assert.equal(video.subarray(8,12).toString(),'VP80');assert.equal(video.readUInt32LE(24),10);
   const decoded=await page.evaluate(async b=>{
