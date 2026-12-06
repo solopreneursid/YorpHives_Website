@@ -1,0 +1,4 @@
+# Hosting decision record
+Native LibreOffice reference: run 47634945703 passed DOCX, XLSX, PPTX, unsafe ZIP rejection. Not a public endpoint.
+Default: retain browser-local content export with explicit formatting limits. Never present it as layout-preserving.
+Candidate: Cloudflare Containers, Workers Paid ($5/month minimum plus metered usage as documented). Use per-job isolated conversion, no outbound network, no durable document retention, bounded CPU/RAM/time/size, rate limit and budget cap enforced before accepting jobs. Public launch requires independently tested sandbox isolation, patched digest-pinned runtime and fonts, authentication/entitlements, abuse handling, deletion verification and complex-document fidelity benchmarks. No spending, account plan change, service creation or public endpoint activation authorized. Other hosting requires the same gates. No routing to free CI runners for public customer files.
