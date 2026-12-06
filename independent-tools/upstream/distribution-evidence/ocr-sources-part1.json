@@ -1,0 +1,70 @@
+{
+  "status": "source reference evidence, not binary approval",
+  "records": [
+    {
+      "component": "zlib",
+      "repository": "madler/zlib",
+      "revision": "21767c654d31d2dccdde4330529775c6c5fd5389",
+      "files": [
+        {
+          "path": "README",
+          "gitBlobSha": "024b79d3d8c8b84ceaab461e04a9a7d3c6d46bb9"
+        },
+        {
+          "path": "zlib.h",
+          "gitBlobSha": "4a98e38bf34c82def9f9bf77ced2a618899f8d11"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "tesseract-core",
+      "repository": "naptha/tesseract.js-core",
+      "revision": "acffef2b66eb44a31df297e11d905f4b39001068",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "8f71f43fee3f78649d238238cbde51e6d7055c82"
+        },
+        {
+          "path": ".gitmodules",
+          "gitBlobSha": "ba227a58a54f541684a0b7b2b2a81fcad4b28348"
+        },
+        {
+          "path": "build.sh",
+          "gitBlobSha": "bd0802250afacd8dd503c63286c80a231c8edb95"
+        },
+        {
+          "path": "build-scripts/var.sh",
+          "gitBlobSha": "557f0bc2701486467e82c92b3c10162bb7698eb6"
+        },
+        {
+          "path": "build-scripts/build-tesseract.sh",
+          "gitBlobSha": "78c16dab4ae438f22f49f99777c1ba4d6f885f78"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "tesseract",
+      "repository": "Balearica/tesseract",
+      "revision": "2a9c1c49c360462733c386d2a44fcd22c4e21411",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "leptonica",
+      "repository": "DanBloomberg/leptonica",
+      "revision": "4af068b56a9674da915debea4ed7e1b9885b17e8",
+      "files": [],
+      "missing": [
+        "LICENSE"
+      ]
+    }
+  ]
+}
