@@ -1,0 +1,98 @@
+{
+  "status": "source reference evidence, not binary approval",
+  "records": [
+    {
+      "component": "libjpeg",
+      "repository": "LuaDist/libjpeg",
+      "revision": "6c0fcb8ddee365e7abc4d332662b06900612e923",
+      "files": [
+        {
+          "path": "README",
+          "gitBlobSha": "014ad3017424327607d157a1a33307294d754aeb"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "giflib",
+      "repository": "mirrorer/giflib",
+      "revision": "fa37672085ce4b3d62c51627ab3c8cf2dda8009a",
+      "files": [
+        {
+          "path": "COPYING",
+          "gitBlobSha": "b9c0b50126076f30f0f9db7e940eac64e60febd6"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "libpng",
+      "repository": "glennrp/libpng",
+      "revision": "a37d4836519517bdce6cb9d956092321eca3e73b",
+      "files": [],
+      "missing": [
+        "LICENSE"
+      ]
+    },
+    {
+      "component": "libwebp",
+      "repository": "webmproject/libwebp",
+      "revision": "20ef03ee351d4ff03fc5ff3ec4804a879d1b9d5c",
+      "files": [
+        {
+          "path": "COPYING",
+          "gitBlobSha": "7a6f99547d4d6b4c5e6d5321acfaeba313e08de3"
+        },
+        {
+          "path": "PATENTS",
+          "gitBlobSha": "caedf607e95ae4c3dc84d057fddcc301cd0e4863"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "openlibm",
+      "repository": "JuliaMath/openlibm",
+      "revision": "ae2d91698508701c83cab83714d42a1146dccf85",
+      "files": [
+        {
+          "path": "LICENSE.md",
+          "gitBlobSha": "d76019ef1d1e038a7d43b3389cdb23789896651d"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "component": "heic-to",
+      "repository": "hoppergee/heic-to",
+      "revision": "f37af866f9aa6212ddc84b67a279c9f2386aba4f",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "a98f04358a99ffd983efb7da8de513d0f310dc9c"
+        },
+        {
+          "path": "README.md",
+          "gitBlobSha": "38d52625426a20e3a180ea115ee79d0ed45daf39"
+        },
+        {
+          "path": "esbuild.mjs",
+          "gitBlobSha": "9672526c45f7ad08775bcba1666e9a95c3440e77"
+        },
+        {
+          "path": "package.json",
+          "gitBlobSha": "d99edc0b30035e2768ef25a65171a7ab9bfb5259"
+        }
+      ],
+      "missing": []
+    }
+  ],
+  "unresolved": [
+    {
+      "component": "libtiff",
+      "repository": "https://gitlab.com/libtiff/libtiff",
+      "revision": "b51bb157123264e26d34c09cc673d213aea61fc7",
+      "reason": "GitLab submodule not acquired"
+    }
+  ]
+}
