@@ -45,6 +45,24 @@ const base='http://127.0.0.1:8766/';
   for(const b of [searchable,searchablePdf]){
    const text=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const t=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await t.promise;const pg=await d.getPage(1);return (await pg.getTextContent()).items.map(x=>x.str).join(' ');}finally{await t.destroy();}},[...b]);assert.match(text,/YORPHIVES/i);assert.match(text,/123/);
   }
+  const zipped=await run('data',Buffer.from('abc'),'abc.txt',{operation:'zip'});
+  const list=await run('data',zipped,'archive.zip',{operation:'zip-inspect'});
+  assert.equal(JSON.parse(list.toString()).entries[0].name,'abc.txt');assert.equal(JSON.parse(list.toString()).totalUncompressedBytes,3);
+  const valid=await run('data',Buffer.from('{"a":1}'),'document.json',{operation:'json-validate',schema:'{"type":"object","properties":{"a":{"type":"integer"}},"required":["a"]}'});
+  assert.equal(JSON.parse(valid.toString()).valid,true);
+  const invalid=await run('data',Buffer.from('{"a":"x"}'),'document.json',{operation:'json-validate',schema:'{"type":"object","properties":{"a":{"type":"integer"}},"required":["a"]}'});
+  assert.equal(JSON.parse(invalid.toString()).valid,false);
+  const docx=await run('office',Buffer.from('YORPHIVES CONTENT EXPORT'),'note.txt',{operation:'text-docx'});
+  const wordPdf=await run('office-pdf',docx,'note.docx',{operation:'docx-content-pdf'});
+  assert.ok((await PDFDocument.load(wordPdf)).getPageCount()>0);
+  const xlsx=await run('office',Buffer.from('Name,Value\nReference,123'),'data.csv',{operation:'csv-xlsx'});
+  const sheetPdf=await run('office-pdf',xlsx,'data.xlsx',{operation:'xlsx-content-pdf'});
+  assert.ok((await PDFDocument.load(sheetPdf)).getPageCount()>0);
+  for(const b of [wordPdf,sheetPdf]){
+   const text=await page.evaluate(async bytes=>{const p=await import('./assets/pdfjs/pdf.mjs');p.GlobalWorkerOptions.workerSrc=new URL('./assets/pdfjs/pdf.worker.mjs',location.href).href;const task=p.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});try{const d=await task.promise;return (await (await d.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');}finally{await task.destroy();}},[...b]);
+   assert.match(text,/CONTENT EXPORT|Reference/i);
+  }
+  console.log('ZIP inventory, JSON schema validation and Office content PDF verified');
   const scanFixture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.fillStyle='#303030';x.fillRect(0,0,640,480);x.fillStyle='#fff';x.beginPath();x.moveTo(90,70);x.lineTo(550,100);x.lineTo(520,410);x.lineTo(120,390);x.closePath();x.fill();x.fillStyle='#000';x.font='26px sans-serif';x.fillText('SCAN TEST',180,230);return c.toDataURL('image/png').split(',')[1];}),'base64');
   const scan=await run('scanner',scanFixture,'scan.png',{mode:'gray'});
   const dim=await page.evaluate(async b=>{const a=await createImageBitmap(new Blob([new Uint8Array(b)],{type:'image/png'}));const d=[a.width,a.height];a.close();return d;},[...scan]);
