@@ -1,0 +1,14 @@
+{
+  "name": "yorphives-independent-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fflate": "0.8.3",
+    "papaparse": "5.5.3",
+    "docx": "9.5.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

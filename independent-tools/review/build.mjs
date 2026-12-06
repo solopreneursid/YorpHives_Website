@@ -1,0 +1,42 @@
+import {cp,readFile,writeFile,mkdir,readdir,stat,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve,relative,dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
+await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
+for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs'])await cp(join(src,name),join(out,name));
+for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs'])await cp(join(root,name),join(out,name));
+await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
+const audit=JSON.parse(await readFile(join(root,'npm-audit.json'),'utf8'));
+if(!audit.metadata||audit.metadata.vulnerabilities.total!==0)throw Error('Preview dependency audit is not clean.');
+const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
+const used=new Set();
+for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} from 'fflate';export {default as Papa} from 'papaparse';",office:"export {Document,Packer,Paragraph} from 'docx';"})){
+ const r=await build({stdin:{contents,resolveDir:root},outfile:join(out,'assets',name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:true,legalComments:'linked',metafile:true});
+ for(const path of Object.keys(r.metafile.inputs)){
+  const full=resolve(root,path),relativePath=relative(modules,full).replaceAll('\\','/');
+  if(relativePath.startsWith('..'))continue;
+  const segments=relativePath.split('/');const marker=segments.lastIndexOf('node_modules');const start=marker<0?0:marker+1;
+  const end=start+(segments[start].startsWith('@')?2:1);used.add('node_modules/'+segments.slice(0,end).join('/'));
+ }
+}
+const allowed=new Set(['MIT','ISC','Apache-2.0','BSD-2-Clause','BSD-3-Clause','(MIT OR GPL-3.0-or-later)','MIT OR GPL-3.0-or-later','MIT/X11','(MIT AND Zlib)','0BSD']);
+const notices=[];
+for(const key of [...used].sort()){
+ const p=lock.packages[key];if(!p||!allowed.has(p.license)||!p.integrity)throw Error('Unqualified distributed dependency '+key+' '+p?.license);
+ const dir=join(root,key);const files=(await readdir(dir)).filter(n=>/^(licen[sc]e|notice|copying)/i.test(n));
+ const legal=[];for(const name of files){const path=join(dir,name);if(!(await stat(path)).isFile())continue;const dest=join(out,'notices',key,name);await mkdir(dirname(dest),{recursive:true});await cp(path,dest);legal.push(relative(out,dest).replaceAll('\\','/'));}
+ if(!legal.length)throw Error('Missing distributed package notices: '+key);
+ notices.push({package:key,version:p.version,license:p.license,integrity:p.integrity,notices:legal});
+}
+const vendorHash=createHash('sha256').update(await readFile(join(out,'vendor/pdf-lib.mjs'))).digest('hex');
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v=await readdir(join(out,'vendor/licenses'));
+await writeFile(join(out,'notices.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Third-party notices</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Open-source notices</h1><p>YorpHives original application code and third-party libraries retain their respective rights. No claim of exclusive ownership of dependencies.</p><p><a href="./index.html">Return to tools</a></p><h2>pdf-lib and bundled components</h2><ul>'+v.map(x=>'<li><a href="./vendor/licenses/'+escape(x)+'">'+escape(x)+'</a></li>').join('')+'</ul><h2>Bundled package notices</h2><ul>'+notices.map(x=>'<li>'+escape(x.package)+' '+escape(x.version)+' ('+escape(x.license)+') '+x.notices.map(n=>'<a href="./'+escape(n)+'">'+escape(n.split('/').pop())+'</a>').join(' ')+'</li>').join('')+'</ul></main></body></html>');
+await writeFile(join(out,'_headers'),"/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-store\n");
+async function walk(d){let result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
+const files=[];for(const p of await walk(out)){const b=await readFile(p);if(b.length>25*1024*1024)throw Error('Oversized preview file');files.push({path:relative(out,p),bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}
+const manifest={scope:'isolated limited review; not full commercial clearance',revision:process.env.GITHUB_SHA||'local',npmAudit:audit.metadata.vulnerabilities,vendorPdfLibSha256:vendorHash,notices,files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true};
+await writeFile(join(out,'release-manifest.json'),JSON.stringify(manifest,null,2));
+console.log('REVIEW BUILD READY',files.length,JSON.stringify(manifest.npmAudit),JSON.stringify(notices.map(x=>[x.package,x.version,x.license])));
