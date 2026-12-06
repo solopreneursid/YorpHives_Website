@@ -40,7 +40,7 @@ const base='http://127.0.0.1:8766/';
      const qualities=format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58];
      async function attempt(name,fn){
       const start=performance.now();try{
-       const r=await fn();return {name,bytes:r.blob.size,ms:Math.round(performance.now()-start),metrics:r.metrics,quality:r.quality,status:'qualified'};
+       const r=await fn();return {name,bytes:r.blob.size,ms:Math.round(performance.now()-start),metrics:r.metrics,quality:r.quality,fallback:r.fallback||null,status:'qualified'};
       }catch(e){return {name,ms:Math.round(performance.now()-start),status:'not-qualified',reason:String(e?.message||e)};}
      }
      const native=await attempt('native-quality-search',()=>qualitySearch({qualities,floor:qualityFloor,target:null,encode:async q=>{const b=await c.convertToBlob({type:format,quality:q});if(b.type!==format)throw Error('Native encoder unsupported');return b;},measure:b=>compareEncoded(b,reference)}));
@@ -54,6 +54,7 @@ const base='http://127.0.0.1:8766/';
   });
   assert.equal(report.rows.length,23);
   assert.ok(report.rows.some(r=>r.advanced.status==='qualified'));
+  const texture=report.rows.find(r=>r.fixture==='texture'&&r.format==='image/webp');assert.equal(texture.advanced.status,'qualified','Texture/WebP lossless fallback must meet quality threshold.');
   const dest=process.env.CORPUS_DIR;if(!dest)throw Error('CORPUS_DIR is required');
   await mkdir(dest,{recursive:true});
   const inventory=[];

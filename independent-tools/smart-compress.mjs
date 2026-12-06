@@ -1,5 +1,5 @@
 import {comparePixels,meetsQuality} from './quality-metrics.mjs';
-export async function qualitySearch({encode,measure,qualities=[.96,.9,.82,.74,.66,.58],floor={ssim:.96,psnr:32,alphaRmse:2},target=null,progress=()=>{}}){
+export async function qualitySearch({encode,measure,qualities=[.96,.9,.82,.74,.66,.58],floor={ssim:.96,psnr:32,alphaRmse:2},target=null,progress=()=>{},fallback=null}){
  if(target!==null&&(!Number.isSafeInteger(target)||target<1024||target>20*1048576))throw Error('Target must be 1 KB–20 MB.');
  let best=null,attempts=0;
  for(const quality of qualities){
@@ -8,6 +8,7 @@ export async function qualitySearch({encode,measure,qualities=[.96,.9,.82,.74,.6
   if(!meetsQuality(metrics,floor)||(target!==null&&blob.size>target))continue;
   if(!best||blob.size<best.blob.size)best={blob,quality,metrics};
  }
+ if(!best&&fallback){const blob=await fallback();const metrics=await measure(blob);attempts++;progress({quality:null,bytes:blob.size,metrics,fallback:'lossless'});if(meetsQuality(metrics,floor)&&(target===null||blob.size<=target))best={blob,quality:null,metrics,fallback:'lossless'};}
  if(!best)throw Error('No sampled encoding satisfies quality and size limits. Increase target size or use fixed-quality mode.');
  return {...best,attempts};
 }

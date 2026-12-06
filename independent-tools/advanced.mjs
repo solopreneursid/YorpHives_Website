@@ -14,13 +14,14 @@ export async function advancedImage(file,{format,quality,maxEdge,target,mode='fi
  let canvas,ctx,pixels,key='';
  try{
   if(bitmap.width*bitmap.height>16000000)throw Error('Decoded image too large.');
-  const encode=async(w,h,q)=>{
+  const encode=async(w,h,q,lossless=false)=>{
    const k=w+'x'+h;
    if(k!==key){
     const {highQualityResize}=await import('./resampler.mjs');
     pixels=await highQualityResize(bitmap,w,h,{fit:fit==='square'?'cover':'inside',opaque:format==='image/jpeg'});key=k;
    }
    const options=format==='image/png'?{level:2,optimiseAlpha:false}:format==='image/avif'?{quality:Math.round(q*100),speed:8}:{quality:Math.round(q*100)};
+   if(lossless&&format==='image/webp')Object.assign(options,{lossless:1,exact:1,quality:75});
    const result=await codec(pixels,options);
    if(!result?.byteLength)throw Error('Encoder returned no data.');
    return new Blob([result],{type:format});
@@ -31,7 +32,7 @@ export async function advancedImage(file,{format,quality,maxEdge,target,mode='fi
   let result;
   if(mode==='smart'){
    const {qualitySearch,compareEncoded}=await import('./smart-compress.mjs');
-   const r=await qualitySearch({encode:q=>encode(width,height,q),measure:b=>compareEncoded(b,pixels),qualities:format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58],target,progress:x=>progress({width,height,...x})});
+   const r=await qualitySearch({encode:q=>encode(width,height,q),measure:b=>compareEncoded(b,pixels),qualities:format==='image/png'?[1]:[.96,.9,.82,.74,.66,.58],target,fallback:format==='image/webp'?()=>encode(width,height,.75,true):null,progress:x=>progress({width,height,...x})});
    result={...r,width,height,metTarget:target===null?null:true};
   }else result=target===null?{blob:await encode(width,height,quality),width,height,metTarget:null}:await searchTarget({width,height,maxEdge,target,format,encode,progress});
   const ext={'image/jpeg':'jpg','image/webp':'webp','image/avif':'avif','image/png':'png'}[format];
