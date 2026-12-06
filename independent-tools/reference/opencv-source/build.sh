@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Qualification only. Compile OpenCV with static bindings rather than weakening CSP.
+set -euo pipefail
+test "$#" -eq 1
+out="$(realpath -m "$1")"
+mkdir -p "$out"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+export EMSDK_QUIET=1
+git clone --filter=blob:none --no-checkout https://github.com/emscripten-core/emsdk.git "$work/emsdk"
+git -C "$work/emsdk" checkout --detach b2436aafa7351ee1b581f15841f1b45ed716a279
+"$work/emsdk/emsdk" install 4.0.21
+"$work/emsdk/emsdk" activate 4.0.21
+source "$work/emsdk/emsdk_env.sh"
+git clone --filter=blob:none --no-checkout https://github.com/opencv/opencv.git "$work/opencv"
+git -C "$work/opencv" checkout --detach 40738fb16ceddb5fb3fea747585f7ce6abb0605b
+emcmake python3 "$work/opencv/platforms/js/build_js.py" "$work/build" --build_wasm --disable_single_file --config_only \
+  --build_flags="-s DYNAMIC_EXECUTION=0 -s EMBIND_AOT=1" \
+  --cmake_option=-DBUILD_LIST=core,imgproc,js \
+  --cmake_option=-DBUILD_TESTS=OFF --cmake_option=-DBUILD_PERF_TESTS=OFF \
+  --cmake_option=-DBUILD_opencv_dnn=OFF --cmake_option=-DBUILD_opencv_photo=OFF \
+  --cmake_option=-DBUILD_opencv_3d=OFF --cmake_option=-DBUILD_opencv_features=OFF
+cmake --build "$work/build" --target opencv.js --parallel 2
+find "$work/build" -name 'opencv.js' -type f -print
+js="$work/build/bin/opencv.js"
+test -s "$js"
+cp "$js" "$out/opencv.js"
+find "$work/build/bin" -maxdepth 1 -name '*.wasm' -type f -exec cp {} "$out/" \;
+test "$(find "$out" -maxdepth 1 -name '*.wasm' | wc -l)" -ge 1
+cp "$work/opencv/LICENSE" "$out/LICENSE"
+cp "$work/build/CMakeCache.txt" "$out/CMakeCache.txt"
+emcc --version > "$out/compiler.txt"
+(cd "$out"; sha256sum opencv.js *.wasm LICENSE > SHA256SUMS)
+echo "Source-built OpenCV candidate created; strict-CSP browser validation mandatory."

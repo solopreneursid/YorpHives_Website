@@ -50,10 +50,11 @@ const base='http://127.0.0.1:8770/';
     if(type==='jpeg')assert.deepEqual([...b.subarray(0,2)],[255,216]);
     if(type==='text')assert.match(b.toString(),/YORPHIVES/i);
     results.push({operation:route.id,bytes:b.length,type,status:'passed'});console.log('FULL ENGINE ROUTE PASSED',route.id,b.length);
-   }finally{await p.close();}
+   }catch(e){results.push({operation:route.id,status:'failed',reason:String(e?.message||e)});console.error('FULL ENGINE ROUTE FAILED',route.id,String(e?.message||e));}finally{await p.close();}
   }
   assert.deepEqual(bad,[]);assert.equal(results.length,10);
   await writeFile(process.env.FULL_ENGINE_REPORT,JSON.stringify({localOnly:true,releaseApproved:false,results},null,2));
+  const failed=results.filter(r=>r.status!=='passed');if(failed.length)throw Error(failed.length+' advanced route(s) failed; see individual results.');
   console.log('ALL TEN ADVANCED STUDIO ROUTES PASSED');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

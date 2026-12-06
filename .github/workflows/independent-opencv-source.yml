@@ -1,0 +1,42 @@
+name: Source-built strict CSP scanner qualification
+on:
+  push:
+    branches: [lab/independent-tools-engines-20261206]
+    paths:
+      - 'independent-tools/reference/opencv-source/**'
+      - '.github/workflows/independent-opencv-source.yml'
+permissions:
+  contents: read
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Compile pinned OpenCV source without dynamic JS execution
+        run: bash independent-tools/reference/opencv-source/build.sh "$RUNNER_TEMP/scanner/assets/opencv"
+      - name: Test scanner under strict CSP
+        run: |
+          cp independent-tools/scanner.mjs independent-tools/core.mjs "$RUNNER_TEMP/scanner/"
+          printf '<!doctype html><html><meta charset="utf-8"><title>Scanner test</title><body>Scanner qualification</body></html>' > "$RUNNER_TEMP/scanner/index.html"
+          npm install --prefix "$RUNNER_TEMP/scanner-qa" --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/scanner-qa/node_modules/.bin/playwright" install --with-deps chromium
+          python3 independent-tools/reference/opencv-source/serve.py "$RUNNER_TEMP/scanner" > "$RUNNER_TEMP/scanner-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8771/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/scanner-qa/node_modules" node independent-tools/reference/opencv-source/scan.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: opencv-source-build-evidence
+          path: |
+            ${{ runner.temp }}/scanner/assets/opencv/SHA256SUMS
+            ${{ runner.temp }}/scanner/assets/opencv/LICENSE
+            ${{ runner.temp }}/scanner/assets/opencv/CMakeCache.txt
+            ${{ runner.temp }}/scanner/assets/opencv/compiler.txt
+            ${{ runner.temp }}/scanner-http.log
+          retention-days: 7
