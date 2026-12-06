@@ -18,14 +18,32 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    assert.match(response.headers()['x-robots-tag']||'',/noindex/);
    const policy=await (await context.request.get(base+'commercial-policy.json')).json();assert.equal(policy.checkoutEnabled,false);assert.equal(policy.adsEnabled,false);assert.equal(policy.indexingEnabled,false);
    const manifest=await (await context.request.get(base+'release-manifest.json')).json();assert.equal(manifest.toolCount,22);if(process.env.EXPECTED_REVISION)assert.equal(manifest.revision,process.env.EXPECTED_REVISION);
-   await page.goto(base+'tools/pdf-merge/');await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('#tool-title').textContent(),'Merge PDFs');await page.locator('#back').click();await page.waitForURL(base);
-   await page.locator('.card').first().waitFor();
-   assert.equal(await page.locator('.card').count(),22);
-   const ids=await page.locator('.card').evaluateAll(cards=>cards.map(c=>c.dataset.tool));for(const id of ids){const r=await context.request.get(base+'tools/'+id+'/');assert.ok(r.ok());assert.match(await r.text(),/noindex,nofollow/);}
+   await page.locator('.ys-card').first().waitFor();
+   assert.equal(await page.locator('.ys-card').count(),34);
+   assert.equal(await page.locator('.ys-group').count(),7);
+   assert.equal(manifest.studioCardCount,34);
+   const studio=await (await context.request.get(base+'studio-manifest.json')).json();
+   assert.equal(studio.sourceRevision,'2680e59fa93e70fb22c8633413a9970ee258bb87');
+   assert.equal(studio.availableEngines.length,22);
+   const ids=await page.locator('[data-engine]').evaluateAll(cards=>[...new Set(cards.map(c=>c.dataset.engine))]);assert.equal(ids.length,22);
+   assert.deepEqual([...ids].sort(),studio.availableEngines);
+   assert.ok(await page.locator('.ys-unavailable').count()>0);
+   assert.equal(await page.locator('.ys-unavailable a').count(),0);
+   for(const id of ids){const r=await context.request.get(base+'tools/'+id+'/');assert.ok(r.ok());assert.match(await r.text(),/noindex,nofollow/);}
    const robots=await context.request.get(base+'robots.txt');assert.match(await robots.text(),/Disallow: \//);
-   await page.locator('#search').fill('CSV');assert.equal(await page.locator('.card').count(),3);await page.locator('#search').fill('');
+   await page.locator('#ys-search').fill('rotate PDF');assert.equal(await page.locator('#ys-organize-pdf').isVisible(),true);assert.equal(await page.locator('#ys-certificate-maker').isVisible(),false);
+   await page.locator('#ys-search').fill('');
+   await page.locator('[data-ys-filter=pdf]').click();assert.equal(await page.locator('.ys-card:visible').count(),10);await page.locator('[data-ys-filter=all]').click();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   async function openTool(name){
+    const action=studio.routes.flatMap(r=>r.actions).find(a=>a.available&&a.label===name);assert.ok(action,'Missing engine: '+name);
+    const link=page.locator('[data-engine="'+action.id+'"]').first();
+    const detail=link.locator('xpath=ancestor::details');if(await detail.count()&&!(await detail.evaluate(e=>e.open)))await detail.locator('summary').click();
+    await link.click();
+    await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('#tool-title').textContent(),name);
+   }
    async function run(name,files,settings={}){
-    await page.locator('.card').filter({has:page.getByText(name,{exact:true})}).click();
+    await openTool(name);
     await page.locator('#files').setInputFiles(files);
     for(const [key,val] of Object.entries(settings)){const f=page.locator('[name='+key+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(val);else await f.fill(val);}
     await page.locator('#run').click();
@@ -33,7 +51,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
     const dl=page.waitForEvent('download');await page.locator('#download').click();const d=await dl;
     const bytes=await readFile(await d.path());assert.ok(bytes.length>0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    await page.locator('#back').click();return bytes;
+    await page.locator('#back').click();await page.waitForURL(base+'tools/');await page.locator('.ys-card').first().waitFor();return bytes;
    }
    const image=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,320,240);x.fillStyle='black';x.font='28px sans-serif';x.fillText('YORPHIVES',20,100);return c.toDataURL('image/png').split(',')[1];}),'base64');
    const p={name:'sample.pdf',mimeType:'application/pdf',buffer:pdf};
@@ -60,11 +78,11 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const zip=await run('Create ZIP',text);const inspected=await run('Inspect ZIP',{name:'archive.zip',mimeType:'application/zip',buffer:zip});assert.equal(JSON.parse(inspected.toString()).entries[0].name,'note.txt');
    const videoSupported=await page.evaluate(async()=>typeof VideoEncoder==='function'&&(await VideoEncoder.isConfigSupported({codec:'vp8',width:320,height:240,bitrate:600000,framerate:10})).supported);
    if(videoSupported){const video=await run('Image to VP8 video',im,{seconds:'1'});assert.equal(video.subarray(0,4).toString(),'DKIF');}
-   else{await page.locator('.card').filter({has:page.getByText('Image to VP8 video',{exact:true})}).click();await page.locator('#files').setInputFiles(im);await page.locator('#run').click();await page.waitForFunction(()=>/unavailable|not support|Could not start/i.test(document.querySelector('#status').textContent));await page.locator('#back').click();}
+   else{await openTool('Image to VP8 video');await page.locator('#files').setInputFiles(im);await page.locator('#run').click();await page.waitForFunction(()=>/unavailable|not support|Could not start/i.test(document.querySelector('#status').textContent));await page.locator('#back').click();await page.waitForURL(base+'tools/');await page.locator('.ys-card').first().waitFor();}
    const c=await run('Convert image',im,{format:'image/png',maxEdge:'160'});assert.equal(c.subarray(1,4).toString(),'PNG');assert.equal(c.readUInt32BE(16),160);assert.equal(c.readUInt32BE(20),120);
    assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
    if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
-   evidence.push({browser:name,viewport:page.viewportSize(),tools:22,videoSupported,noUpload:true,overflow:false});
+   evidence.push({browser:name,viewport:page.viewportSize(),tools:22,studioCards:34,videoSupported,noUpload:true,overflow:false});
    console.log(name+' REVIEW TESTS PASSED',JSON.stringify(evidence.at(-1)));
    await context.close();
   }finally{await browser.close();}

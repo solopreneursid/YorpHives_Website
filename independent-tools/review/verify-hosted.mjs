@@ -16,7 +16,7 @@ async function get(path){
  return r;
 }
 const manifest=await (await get('release-manifest.json')).json();
-assert.equal(manifest.revision,revision);assert.equal(manifest.npmAudit.total,0);assert.equal(manifest.noUpload,true);
+assert.equal(manifest.revision,revision);assert.equal(manifest.npmAudit.total,0);assert.equal(manifest.noUpload,true);assert.equal(manifest.studioCardCount,34);
 assert.equal(manifest.commercialPolicy?.mode,'review');assert.equal(manifest.commercialPolicy?.checkoutEnabled,false);assert.equal(manifest.commercialPolicy?.adsEnabled,false);
 assert.ok(Array.isArray(manifest.files)&&manifest.files.length<=500);
 let verified=0;
