@@ -75,6 +75,7 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" BENCHMARK_REPORT="$RUNNER_TEMP/benchmark.json" node independent-tools/qualification.test.cjs
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" QUALITY_REPORT="$RUNNER_TEMP/quality-benchmark.json" CORPUS_DIR="$RUNNER_TEMP/benchmark-corpus" node independent-tools/competitive-image.test.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -86,4 +87,6 @@ jobs:
             independent-tools/qualification-dist/qualification-manifest.json
             independent-tools/qualification/evidence/
             ${{ runner.temp }}/benchmark.json
+            ${{ runner.temp }}/quality-benchmark.json
+            ${{ runner.temp }}/benchmark-corpus/
           retention-days: 7
