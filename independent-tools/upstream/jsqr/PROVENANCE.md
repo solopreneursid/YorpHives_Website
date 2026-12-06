@@ -1,0 +1,1 @@
+Exact upstream source distribution from https://github.com/cozmo/jsQR/tree/8e6a036beafa7053dd44b1b76ac578d22b1b3311. Original notice retained. Only browser distribution is adopted; no upstream UI. No claim of ownership of upstream code. Browser acceptance and distribution checks required before release.

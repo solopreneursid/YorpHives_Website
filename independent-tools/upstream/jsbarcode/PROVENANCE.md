@@ -1,0 +1,1 @@
+Exact upstream source distribution from https://github.com/lindell/JsBarcode/tree/6b7622c221efd54212edb2a5a77ce58f5825dec4. Original notice retained. Only browser distribution is adopted; no upstream UI. No claim of ownership of upstream code. Browser acceptance and distribution checks required before release.
