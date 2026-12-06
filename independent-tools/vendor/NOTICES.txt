@@ -1,0 +1,4 @@
+pdf-lib 1.17.1, vendored ESM bundle from YorpHives cleanup branch.
+Original project: https://github.com/Hopding/pdf-lib
+See bundled license texts in ./licenses/ (pdf-lib, standard-fonts, upng, pako, tslib).
+No change to library license or copyright. These notices are not a completed dependency audit.
