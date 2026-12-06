@@ -34,6 +34,35 @@ for(const p of manifest.packages){
  const lock=manifest.lockPackages.find(x=>x.path==='node_modules/'+p.name);
  packageEvidence.push({name:p.name,version:p.version,declaredLicense:p.license,packageIntegrity:lock?.integrity??null,notices:found,missingNotice:found.length===0});
 }
+// Registry metadata tied to the exact tarball integrity, not latest-branch source.
+const registryEvidence=[];
+for(const p of manifest.packages.filter(p=>p.name==='onnxruntime-web'||p.name==='@tesseract.js-data/eng')){
+ const entry={package:p.name,version:p.version,registryIntegrityVerified:false,sourceRevision:null,sourceNotices:[]};
+ try{
+  const response=await fetch('https://registry.npmjs.org/'+encodeURIComponent(p.name)+'/'+encodeURIComponent(p.version),{signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error('Registry status '+response.status);
+  const m=await response.json(),lock=manifest.lockPackages.find(x=>x.path==='node_modules/'+p.name);
+  if(m.name!==p.name||m.version!==p.version||m.dist?.integrity!==lock?.integrity||!lock?.integrity)throw Error('Registry integrity metadata mismatch');
+  entry.registryIntegrityVerified=true;
+  entry.declaredLicense=m.license||null;entry.sourceRevision=/^[0-9a-f]{40}$/.test(m.gitHead||'')?m.gitHead:null;
+  const upstream=p.name==='onnxruntime-web'?'microsoft/onnxruntime':'naptha/tessdata';
+  const paths=p.name==='onnxruntime-web'?['LICENSE','ThirdPartyNotices.txt']:['LICENSE','README.md'];
+  if(entry.sourceRevision)for(const path of paths){
+   const url='https://raw.githubusercontent.com/'+upstream+'/'+entry.sourceRevision+'/'+path;
+   const r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)continue;
+   const b=Buffer.from(await r.arrayBuffer());if(!b.length||b.length>2*1024*1024)continue;
+   const dest=join(out,'source-notices',p.name,path);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,b);
+   entry.sourceNotices.push({path,url,sha256:hash(b),bytes:b.length});
+  }
+ }catch(e){entry.error=String(e?.message||e);}
+ registryEvidence.push(entry);
+}
+await mkdir(join(out,'reference-source-notices','tesseract'),{recursive:true});
+await copyFile(resolve(root,'../upstream/tesseract-data/README.naptha.md'),join(out,'reference-source-notices','tesseract','README.naptha.md'));
+await copyFile(resolve(root,'../upstream/tesseract-data/LICENSE.tessdata-best.txt'),join(out,'reference-source-notices','tesseract','LICENSE.tessdata-best.txt'));
+await copyFile(resolve(root,'../upstream/tesseract-data/PROVENANCE.md'),join(out,'reference-source-notices','tesseract','PROVENANCE.md'));
+await writeFile(join(out,'registry-source-evidence.json'),JSON.stringify({releaseApproved:false,registryEvidence,note:'Source notices are supporting evidence; compiled component closure and transformed model provenance are still required.'},null,2));
+console.log('REGISTRY SOURCE EVIDENCE',JSON.stringify(registryEvidence.map(x=>({package:x.package,integrity:x.registryIntegrityVerified,revision:x.sourceRevision,notices:x.sourceNotices.length,error:x.error}))));
 const assets=[];
 for(const f of manifest.files){
  const rule=rules.find(([prefix])=>f.path.startsWith(prefix));
