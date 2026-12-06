@@ -61,7 +61,7 @@ python3 - "$work/build" "$out/link-evidence" <<'PY'
 import pathlib,sys,json
 build,dest=map(pathlib.Path,sys.argv[1:])
 files=[]
-for p in sorted(build.rglob("link.txt")):
+for p in sorted(x for x in build.rglob("*") if x.is_file() and (x.name=="link.txt" or x.suffix==".rsp")):
     # Keep target-specific linker records including intermediate static archives.
     if "CMakeFiles" not in p.parts: continue
     rel=p.relative_to(build)
