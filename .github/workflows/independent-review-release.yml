@@ -24,10 +24,9 @@ jobs:
       - name: Build reduced review with fail-closed audit and license notices
         working-directory: independent-tools/review
         run: |
-          if test -f package-lock.json; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > npm-audit.json || true
           node build.mjs
-          node -e "const fs=require('node:fs');const b=fs.readFileSync('package-lock.json').toString('base64');for(let i=0;i<b.length;i+=10000)console.log('YH_REVIEW_LOCK '+b.slice(i,i+10000));"
       - name: Install pinned browser runner and three engines
         run: |
           npm install --prefix "$RUNNER_TEMP/review-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1

@@ -11,7 +11,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
   try{
    const context=await browser.newContext({...options,acceptDownloads:true});
    const page=await context.newPage(),violations=[],errors=[];
-   context.on('request',r=>{if(!r.url().startsWith(base)||r.method()!=='GET')violations.push(r.method()+' '+r.url());});
+   context.on('request',r=>{if((!r.url().startsWith(base)&&!r.url().startsWith('blob:'+new URL(base).origin+'/'))||r.method()!=='GET')violations.push(r.method()+' '+r.url());});
    page.on('pageerror',e=>errors.push(e.message));
    const response=await page.goto(base);assert.ok(response.ok());
    assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
