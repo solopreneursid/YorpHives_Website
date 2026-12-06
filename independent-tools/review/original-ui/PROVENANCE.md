@@ -1,0 +1,2 @@
+# Preserved interface baseline
+Exact source blobs from YorpHives commit 2680e59fa93e70fb22c8633413a9970ee258bb87 (preview/borrowed-tool-integration-20261205). Original directory configuration, CSS, renderer, search module, shell, brand asset and saved-tool module are preserved unchanged. No third-party cloned application HTML, JS, or binary engines are copied into the review output by this operation. The runtime renderer will adapt only action destinations and availability to the independent engine catalog. The original UI is the fixed visual baseline.
