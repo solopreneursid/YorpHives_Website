@@ -27,7 +27,7 @@ export async function searchableDocument(file,{operation,signal,progress=()=>{}}
   }
   const recognise=async(blob,dimensions=null)=>{
    check(signal);
-   const {data}=await ocr.recognize(blob,{}, {text:true,pdf:true});
+   const {data}=await ocr.recognize(blob,{}, {text:true,pdf:operation!=='ocr-text'});
    check(signal);
    if(operation==='ocr-text'){text.push(data.text||'');return;}
    if(!data.pdf?.byteLength)throw Error('OCR did not generate a searchable document.');

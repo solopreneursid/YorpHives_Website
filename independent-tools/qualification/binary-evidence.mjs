@@ -17,7 +17,7 @@ const rules=[
  ['assets/qpdf.wasm','@neslinesli93/qpdf-wasm',['QPDF','compression and crypto backends','Emscripten runtime']],
  ['assets/pdfjs/','pdfjs-dist',['PDF.js','OpenJPEG','JBIG2','qcms','QuickJS if distributed','fonts and CMaps']],
  ['assets/ocr/core/','tesseract.js-core',['Tesseract','Leptonica','image codecs','Emscripten runtime']],
- ['assets/ocr/eng.traineddata.gz','tesseract-ocr/tessdata_best',['official exact source model','local gzip packaging']],
+ ['assets/ocr/eng.traineddata.gz','tesseract-ocr/tessdata_fast',['official exact source model','local gzip packaging']],
  ['assets/opencv/','@techstark/opencv-js',['OpenCV','compiled modules','third-party codecs and embedded libraries']],
  ['assets/onnxruntime/','onnxruntime-web',['ONNX Runtime','MLAS and other compiled dependencies','third-party notices']],
  ['assets/models/','model',['original weights','exact conversion provenance','redistribution conditions']]
@@ -67,12 +67,12 @@ await writeFile(join(out,'registry-source-evidence.json'),JSON.stringify({releas
 // match establishes byte-level distribution provenance, not the pre-conversion training source.
 const ocrBytes=await readFile(join(dist,'assets/ocr/eng.traineddata.gz'));
 const {gunzipSync}=await import('node:zlib');
-const raw=gunzipSync(ocrBytes,{maxOutputLength:15400601});
+const raw=gunzipSync(ocrBytes,{maxOutputLength:4113088});
 const gitBlobSha=createHash('sha1').update('blob '+raw.length+String.fromCharCode(0)).update(raw).digest('hex');
-if(raw.length!==15400601||gitBlobSha!=='176dc3220de7db34d3b3aecbfa42043a6038348b')throw Error('Official OCR model provenance mismatch');
-const ocrEvidence={path:'assets/ocr/eng.traineddata.gz',bytes:ocrBytes.length,sha256:hash(ocrBytes),rawBytes:raw.length,rawSha256:hash(raw),gitBlobSha,exactUpstreamMatch:true,upstream:'https://github.com/tesseract-ocr/tessdata_best/blob/e2aad9b983032bb1beff9133104a67cdbb87ca4d/eng.traineddata',packaging:'gzip only, no model transformation',license:'Apache-2.0',releaseApproved:false};
+if(raw.length!==4113088||gitBlobSha!=='bbef4675053b5b468cdb477053e28b1c698ba08e')throw Error('Official OCR model provenance mismatch');
+const ocrEvidence={path:'assets/ocr/eng.traineddata.gz',bytes:ocrBytes.length,sha256:hash(ocrBytes),rawBytes:raw.length,rawSha256:hash(raw),gitBlobSha,exactUpstreamMatch:true,upstream:'https://github.com/tesseract-ocr/tessdata_fast/blob/65727574dfcd264acbb0c3e07860e4e9e9b22185/eng.traineddata',packaging:'gzip only, no model transformation',license:'Apache-2.0',releaseApproved:false};
 await writeFile(join(out,'ocr-model-provenance.json'),JSON.stringify(ocrEvidence,null,2));
-await copyFile(resolve(root,'../upstream/tesseract-data/LICENSE.official-best.txt'),join(out,'reference-source-notices','tesseract','LICENSE.official-best.txt'));
+await copyFile(resolve(root,'../upstream/tesseract-data/LICENSE.official-fast.txt'),join(out,'reference-source-notices','tesseract','LICENSE.official-fast.txt'));
 console.log('OCR OFFICIAL MODEL EVIDENCE',JSON.stringify(ocrEvidence));
 const pdfjsSource=resolve(root,'../upstream/pdfjs-notices'),pdfjsNotices=[];
 for(const path of await walk(pdfjsSource)){

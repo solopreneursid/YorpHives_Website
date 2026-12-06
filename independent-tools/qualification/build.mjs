@@ -45,17 +45,17 @@ for(const dir of ['cmaps','standard_fonts','wasm'])await cp(join(modules,'pdfjs-
 await cp(join(modules,'tesseract.js/dist'),join(assets,'ocr'),{recursive:true});
 const core=join(modules,'tesseract.js-core');await mkdir(join(assets,'ocr/core'),{recursive:true});
 for(const f of await readdir(core))if(/\.wasm(?:\.js)?$/.test(f))await cp(join(core,f),join(assets,'ocr/core',f));
-// Use official unmodified traineddata rather than a repackaged integerized model.
-const modelSource='https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e2aad9b983032bb1beff9133104a67cdbb87ca4d/eng.traineddata';
+// Use the official integer LSTM model: the existing WASM runtime lacks the floating-point SSE symbol required by tessdata_best.
+const modelSource='https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/65727574dfcd264acbb0c3e07860e4e9e9b22185/eng.traineddata';
 const modelResponse=await fetch(modelSource,{signal:AbortSignal.timeout(90000)});
 if(!modelResponse.ok||!modelResponse.body)throw Error('Official OCR model unavailable');
 const modelReader=modelResponse.body.getReader(),modelParts=[];let modelLength=0;
-try{while(true){const {done,value}=await modelReader.read();if(done)break;modelLength+=value.length;if(modelLength>15400601){await modelReader.cancel();throw Error('Official model exceeds pinned size');}modelParts.push(value);}}finally{modelReader.releaseLock();}
+try{while(true){const {done,value}=await modelReader.read();if(done)break;modelLength+=value.length;if(modelLength>4113088){await modelReader.cancel();throw Error('Official model exceeds pinned size');}modelParts.push(value);}}finally{modelReader.releaseLock();}
 const traineddata=Buffer.concat(modelParts);
-if(traineddata.length!==15400601||createHash('sha1').update('blob '+traineddata.length+String.fromCharCode(0)).update(traineddata).digest('hex')!=='176dc3220de7db34d3b3aecbfa42043a6038348b')throw Error('Official model integrity mismatch');
+if(traineddata.length!==4113088||createHash('sha1').update('blob '+traineddata.length+String.fromCharCode(0)).update(traineddata).digest('hex')!=='bbef4675053b5b468cdb477053e28b1c698ba08e')throw Error('Official model integrity mismatch');
 const {gzipSync}=await import('node:zlib');
 await writeFile(join(assets,'ocr/eng.traineddata.gz'),gzipSync(traineddata,{level:9}));
-await cp(join(root,'../upstream/tesseract-data/LICENSE.official-best.txt'),join(assets,'ocr/LICENSE.traineddata.txt'));
+await cp(join(root,'../upstream/tesseract-data/LICENSE.official-fast.txt'),join(assets,'ocr/LICENSE.traineddata.txt'));
 await mkdir(join(assets,'opencv'),{recursive:true});
 await cp(join(modules,'@techstark/opencv-js/dist/opencv.js'),join(assets,'opencv/opencv.js'));
 const ort=join(modules,'onnxruntime-web/dist');await mkdir(join(assets,'onnxruntime'),{recursive:true});
