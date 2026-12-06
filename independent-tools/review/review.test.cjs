@@ -35,10 +35,17 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    await page.locator('#ys-search').fill('');
    await page.locator('[data-ys-filter=pdf]').click();assert.equal(await page.locator('.ys-card:visible').count(),10);await page.locator('[data-ys-filter=all]').click();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   const card=page.locator('#ys-organize-pdf'),neighbor=page.locator('#ys-convert-pdf');
+   const before=await Promise.all([card.boundingBox(),neighbor.boundingBox()]);
+   await card.locator('[data-ys-open]').click();await card.locator('dialog').waitFor({state:'visible'});
+   const after=await Promise.all([card.boundingBox(),neighbor.boundingBox()]);
+   assert.deepEqual(after.map(r=>[r.width,r.height,r.y-after[0].y]),before.map(r=>[r.width,r.height,r.y-before[0].y]),'Opening a card must not reflow grid');
+   await page.keyboard.press('Escape');await card.locator('dialog').waitFor({state:'hidden'});
+   await card.locator('[data-ys-open]').click();await card.locator('[data-ys-close]').click();await card.locator('dialog').waitFor({state:'hidden'});
    async function openTool(name){
     const action=studio.routes.flatMap(r=>r.actions).find(a=>a.available&&a.label===name);assert.ok(action,'Missing engine: '+name);
     const link=page.locator('[data-engine="'+action.id+'"]').first();
-    const detail=link.locator('xpath=ancestor::details');if(await detail.count()&&!(await detail.evaluate(e=>e.open)))await detail.locator('summary').click();
+    const dialog=link.locator('xpath=ancestor::dialog');if(await dialog.count()&&!(await dialog.evaluate(e=>e.open)))await link.locator('xpath=ancestor::article').locator('[data-ys-open]').click();
     await link.click();
     await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('#tool-title').textContent(),name);
    }

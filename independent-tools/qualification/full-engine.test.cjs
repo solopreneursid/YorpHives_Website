@@ -36,7 +36,7 @@ const base='http://127.0.0.1:8770/';
    const [file,settings,type]=cases[route.id];assert.ok(file,'Missing route fixture');
    const p=await context.newPage();try{
     await p.goto(base);const link=p.locator('[data-engine="'+route.id+'"]');assert.equal(await link.count(),1);
-    const details=link.locator('xpath=ancestor::details');if(await details.count()&&!(await details.evaluate(e=>e.open)))await details.locator('summary').click();
+    const dialog=link.locator('xpath=ancestor::dialog');if(await dialog.count()&&!(await dialog.evaluate(e=>e.open)))await link.locator('xpath=ancestor::article').locator('[data-ys-open]').click();
     await link.click();await p.waitForURL(base+'qualification/'+route.id+'.html');
     const form=p.locator('form');assert.equal(await form.count(),1);
     await form.locator('[name=file]').setInputFiles(file);if(route.id==='pdf-compare')await form.locator('[name=second]').setInputFiles(file);
