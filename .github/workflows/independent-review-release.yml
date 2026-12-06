@@ -1,0 +1,141 @@
+name: Independent unified review release
+on:
+  push:
+    branches: [lab/independent-tools-engines-20261206]
+    paths: ['independent-tools/review/**', '.github/workflows/independent-review-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: independent-free-tools-review
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Build reduced review with fail-closed audit and license notices
+        working-directory: independent-tools/review
+        run: |
+          if test -f package-lock.json; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm audit --omit=dev --json > npm-audit.json || true
+          node build.mjs
+          node -e "const fs=require('node:fs');const b=fs.readFileSync('package-lock.json').toString('base64');for(let i=0;i<b.length;i+=10000)console.log('YH_REVIEW_LOCK '+b.slice(i,i+10000));"
+      - name: Install pinned browser runner and three engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/review-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/review-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+      - name: Test all review tools on mobile browser profiles and actual CSP
+        run: |
+          mkdir -p "$RUNNER_TEMP/review-fixtures"
+          python3 independent-tools/review/serve.py independent-tools/review-dist > "$RUNNER_TEMP/review-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/review-qa/node_modules" FIXTURE_DIR="$RUNNER_TEMP/review-fixtures" REVIEW_REPORT="$RUNNER_TEMP/mobile-review.json" node independent-tools/review/review.test.cjs
+      - name: Verify generated Office documents with independent native readers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc poppler-utils qpdf
+          mkdir -p "$RUNNER_TEMP/office-pdf"
+          for f in review.docx review.xlsx; do
+            soffice -env:UserInstallation="file://$RUNNER_TEMP/office-profile" --headless --convert-to pdf --outdir "$RUNNER_TEMP/office-pdf" "$RUNNER_TEMP/review-fixtures/$f"
+            test -s "$RUNNER_TEMP/office-pdf/review.pdf"
+            pdftotext "$RUNNER_TEMP/office-pdf/review.pdf" -
+            if [ "$f" = review.docx ]; then pdftotext "$RUNNER_TEMP/office-pdf/review.pdf" - | grep -q 'YORPHIVES CONTENT EXPORT'; else pdftotext "$RUNNER_TEMP/office-pdf/review.pdf" - | grep -q Reference; fi
+            rm "$RUNNER_TEMP/office-pdf/review.pdf"
+          done
+          qpdf --check "$RUNNER_TEMP/review-fixtures/optimized.pdf"
+          qpdf --object-streams=generate --recompress-flate --compression-level=9 "$RUNNER_TEMP/review-fixtures/input.pdf" "$RUNNER_TEMP/review-fixtures/reference.pdf"
+          wc -c "$RUNNER_TEMP/review-fixtures/"{input,optimized,reference}.pdf | tee "$RUNNER_TEMP/pdf-reference.txt"
+      - name: Package immutable reviewed files
+        run: |
+          mkdir -p "$RUNNER_TEMP/review-release"
+          tar -czf "$RUNNER_TEMP/review-release/site.tar.gz" -C independent-tools/review-dist .
+          (cd "$RUNNER_TEMP/review-release" && sha256sum site.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-review-site
+          path: ${{ runner.temp }}/review-release/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: independent-review-evidence
+          path: |
+            independent-tools/review/package-lock.json
+            independent-tools/review/npm-audit.json
+            independent-tools/review-dist/release-manifest.json
+            ${{ runner.temp }}/mobile-review.json
+            ${{ runner.temp }}/pdf-reference.txt
+          retention-days: 7
+  deploy:
+    needs: prepare
+    if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206' && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: yorphives-free-tools-preview
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: independent-review-site
+          path: ${{ runner.temp }}/review-release
+      - name: Verify exact isolated project and extract approved files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          python3 - <<'PY'
+          import os,json,urllib.request
+          u='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/pages/projects/yorphives-freemium-review'
+          with urllib.request.urlopen(urllib.request.Request(u,headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN']}),timeout=30) as f:p=json.load(f)['result']
+          assert p['name']=='yorphives-freemium-review'
+          assert p['production_branch']=='lab/freemium-upstream-clones-20261205'
+          assert p['source']['config']['production_deployments_enabled'] is False
+          assert p['source']['config']['preview_deployment_setting']=='none'
+          assert p['domains']==['yorphives-freemium-review.pages.dev']
+          PY
+          (cd "$RUNNER_TEMP/review-release" && sha256sum -c SHA256SUMS)
+          mkdir -p dist
+          python3 - <<'PY'
+          import os,tarfile,json,hashlib,pathlib
+          with tarfile.open(os.environ['RUNNER_TEMP']+'/review-release/site.tar.gz') as t:t.extractall('dist',filter='data')
+          root=pathlib.Path('dist').resolve()
+          m=json.loads((root/'release-manifest.json').read_text())
+          assert m['revision']==os.environ['GITHUB_SHA'] and m['npmAudit']['total']==0
+          for item in m['files']:
+              p=(root/item['path']).resolve()
+              assert p.is_relative_to(root) and hashlib.sha256(p.read_bytes()).hexdigest()==item['sha256']
+          PY
+      - name: Install pinned Pages uploader
+        run: npm install --prefix "$RUNNER_TEMP/review-uploader" --no-save --ignore-scripts --no-audit --no-fund wrangler@4.68.0
+      - name: Publish only independent review alias
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          "$RUNNER_TEMP/review-uploader/node_modules/.bin/wrangler" pages deploy dist --project-name=yorphives-freemium-review --branch=review-independent-tools --commit-hash="$GITHUB_SHA"
+      - name: Verify isolated hosted release and security headers
+        run: |
+          URL='https://review-independent-tools.yorphives-freemium-review.pages.dev'
+          curl -fsS --retry 4 --retry-delay 3 "$URL/release-manifest.json" > "$RUNNER_TEMP/hosted-manifest.json"
+          python3 - <<'PY'
+          import os,json
+          m=json.load(open(os.environ['RUNNER_TEMP']+'/hosted-manifest.json'))
+          assert m['revision']==os.environ['GITHUB_SHA'] and m['npmAudit']['total']==0
+          print('Verified hosted revision',m['revision'])
+          PY
+          curl -fsSI "$URL/" | grep -i 'x-robots-tag: noindex'
+          curl -fsSI "$URL/" | grep -i 'content-security-policy:'

@@ -1,0 +1,64 @@
+const assert=require('node:assert/strict');
+const {readFile,writeFile}=require('node:fs/promises');
+const {chromium,firefox,webkit,devices}=require('playwright');
+const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
+(async()=>{
+ const {PDFDocument}=await import('../vendor/pdf-lib.mjs');
+ const a=await PDFDocument.create();a.addPage([200,500]);a.addPage([300,500]);const pdf=Buffer.from(await a.save());
+ const evidence=[];
+ for(const [name,engine,options] of [['Android Chromium',chromium,devices['Pixel 7']],['mobile WebKit',webkit,devices['iPhone 13']],['Firefox narrow viewport',firefox,{viewport:{width:390,height:844},hasTouch:true}]]){
+  const browser=await engine.launch({headless:true});
+  try{
+   const context=await browser.newContext({...options,acceptDownloads:true});
+   const page=await context.newPage(),violations=[],errors=[];
+   context.on('request',r=>{if(!r.url().startsWith(base)||r.method()!=='GET')violations.push(r.method()+' '+r.url());});
+   page.on('pageerror',e=>errors.push(e.message));
+   const response=await page.goto(base);assert.ok(response.ok());
+   assert.match(response.headers()['content-security-policy']||'',/default-src 'none'/);
+   assert.match(response.headers()['x-robots-tag']||'',/noindex/);
+   await page.locator('.card').first().waitFor();
+   assert.equal(await page.locator('.card').count(),18);
+   await page.locator('#search').fill('CSV');assert.equal(await page.locator('.card').count(),2);await page.locator('#search').fill('');
+   async function run(name,files,settings={}){
+    await page.locator('.card').filter({has:page.getByText(name,{exact:true})}).click();
+    await page.locator('#files').setInputFiles(files);
+    for(const [key,val] of Object.entries(settings)){const f=page.locator('[name='+key+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(val);else await f.fill(val);}
+    await page.locator('#run').click();
+    try{await page.locator('#download').waitFor({state:'visible',timeout:45000});}catch(e){throw Error(name+': '+await page.locator('#status').textContent());}
+    const dl=page.waitForEvent('download');await page.locator('#download').click();const d=await dl;
+    const bytes=await readFile(await d.path());assert.ok(bytes.length>0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.locator('#back').click();return bytes;
+   }
+   const image=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,320,240);x.fillStyle='black';x.font='28px sans-serif';x.fillText('YORPHIVES',20,100);return c.toDataURL('image/png').split(',')[1];}),'base64');
+   const p={name:'sample.pdf',mimeType:'application/pdf',buffer:pdf};
+   const im={name:'sample.png',mimeType:'image/png',buffer:image};
+   const csv={name:'data.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Value\nReference,123\n=1+1,Text')};
+   const text={name:'note.txt',mimeType:'text/plain',buffer:Buffer.from('YORPHIVES CONTENT EXPORT')};
+   const compressed=await run('Compress image',im,{format:'image/jpeg',target:'15'});assert.ok(compressed.length<=15*1024);assert.equal(compressed[0],255);
+   const merged=await run('Merge PDFs',[p,p]);assert.equal((await PDFDocument.load(merged)).getPageCount(),4);
+   const selected=await run('Extract or reorder PDF',p,{selection:'2,1'});assert.deepEqual((await PDFDocument.load(selected)).getPages().map(x=>x.getWidth()),[300,200]);
+   const rotated=await run('Rotate PDF',p,{selection:'1',rotation:'90'});assert.equal((await PDFDocument.load(rotated)).getPage(0).getRotation().angle,90);
+   const optimized=await run('Optimize PDF',p);assert.ok(optimized.length<=pdf.length);
+   for(const n of ['PDF page numbers','PDF watermark','Clear common PDF metadata'])assert.equal((await PDFDocument.load(await run(n,p,n==='PDF watermark'?{text:'REVIEW'}:{}))).getPageCount(),2);
+   const converted=await run('CSV to JSON',csv);assert.equal(JSON.parse(converted.toString())[0].Name,'Reference');
+   const xlsx=await run('CSV to Excel',csv);assert.equal(xlsx.subarray(0,2).toString(),'PK');
+   const docx=await run('Text to Word',text);assert.equal(docx.subarray(0,2).toString(),'PK');
+   const docOut=await run('Word text to PDF',{name:'note.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:docx});
+   const sheetOut=await run('Excel cells to PDF',{name:'sheet.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx});
+   for(const b of [docOut,sheetOut])assert.ok((await PDFDocument.load(b)).getPageCount()>0);
+   const h=await run('File SHA-256',{name:'abc.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});assert.equal(h.toString().trim(),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+   const zip=await run('Create ZIP',text);const inspected=await run('Inspect ZIP',{name:'archive.zip',mimeType:'application/zip',buffer:zip});assert.equal(JSON.parse(inspected.toString()).entries[0].name,'note.txt');
+   const videoSupported=await page.evaluate(async()=>typeof VideoEncoder==='function'&&(await VideoEncoder.isConfigSupported({codec:'vp8',width:320,height:240,bitrate:600000,framerate:10})).supported);
+   if(videoSupported){const video=await run('Image to VP8 video',im,{seconds:'1'});assert.equal(video.subarray(0,4).toString(),'DKIF');}
+   else{await page.locator('.card').filter({has:page.getByText('Image to VP8 video',{exact:true})}).click();await page.locator('#files').setInputFiles(im);await page.locator('#run').click();await page.waitForFunction(()=>/unavailable|not support|Could not start/i.test(document.querySelector('#status').textContent));await page.locator('#back').click();}
+   const c=await run('Convert image',im,{format:'image/png'});assert.equal(c.subarray(1,4).toString(),'PNG');
+   assert.deepEqual(errors,[]);assert.deepEqual(violations,[]);
+   if(name==='Android Chromium'&&process.env.FIXTURE_DIR){await writeFile(process.env.FIXTURE_DIR+'/review.xlsx',xlsx);await writeFile(process.env.FIXTURE_DIR+'/review.docx',docx);await writeFile(process.env.FIXTURE_DIR+'/input.pdf',pdf);await writeFile(process.env.FIXTURE_DIR+'/optimized.pdf',optimized);}
+   evidence.push({browser:name,viewport:page.viewportSize(),tools:18,videoSupported,noUpload:true,overflow:false});
+   console.log(name+' REVIEW TESTS PASSED',JSON.stringify(evidence.at(-1)));
+   await context.close();
+  }finally{await browser.close();}
+ }
+ if(process.env.REVIEW_REPORT)await writeFile(process.env.REVIEW_REPORT,JSON.stringify(evidence,null,2));
+})().catch(e=>{console.error(e);process.exitCode=1;});

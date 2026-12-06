@@ -8,6 +8,9 @@ await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recurs
 for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs'])await cp(join(src,name),join(out,name));
 for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs'])await cp(join(root,name),join(out,name));
 await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
+// Use the exact registry release bundle, covered by the audit and retained notices.
+await cp(join(modules,'pdf-lib/dist/pdf-lib.esm.min.js'),join(out,'vendor/pdf-lib.mjs'));
+await cp(join(modules,'pdf-lib/LICENSE.md'),join(out,'vendor/licenses/pdf-lib.txt')).catch(async e=>{if(e.code!=='ENOENT')throw e;await cp(join(modules,'pdf-lib/LICENSE'),join(out,'vendor/licenses/pdf-lib.txt'));});
 const audit=JSON.parse(await readFile(join(root,'npm-audit.json'),'utf8'));
 if(!audit.metadata||audit.metadata.vulnerabilities.total!==0)throw Error('Preview dependency audit is not clean.');
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
