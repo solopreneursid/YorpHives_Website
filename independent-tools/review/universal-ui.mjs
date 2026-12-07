@@ -5,7 +5,7 @@ const button=(text,handler)=>{const b=node('button',text,'uc-secondary');b.type=
 const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
 const state={rows:[],busy:false,scanning:true,epoch:0,worker:null,controller:null,zipUrl:null,encoders:['jpg','png']};
 const list=el('uc-files'),input=el('uc-input'),status=el('uc-status'),run=el('uc-run'),cancel=el('uc-cancel'),zip=el('uc-zip'),zipLink=el('uc-zip-link'),all=el('uc-all'),form=el('uc-form');
-function revoke(row){if(row.url)URL.revokeObjectURL(row.url);row.url=null;row.result=null;}
+function revoke(row){if(row.url)URL.revokeObjectURL(row.url);row.url=null;row.result=null;row.deliveryName=null;}
 function clearZip(){if(state.zipUrl)URL.revokeObjectURL(state.zipUrl);state.zipUrl=null;zipLink.hidden=true;zipLink.removeAttribute('href');}
 function ready(){return state.rows.filter(r=>r.result);}
 function setBusy(on){state.busy=on;render();}
@@ -28,7 +28,7 @@ function render(){
    const note=noteFor(r.from,r.to);if(note)row.append(node('p',note,'uc-note'));
   }
   const message=node('p',r.error||r.state||'Ready','uc-message');if(r.error)message.classList.add('uc-error');row.append(message);
-  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const a=node('a','Download '+r.result.filename,'uc-download');a.href=r.url;a.download=r.result.filename;row.append(a);}
+  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const name=r.deliveryName||r.result.filename;const a=node('a','Download '+name,'uc-download');a.href=r.url;a.download=name;if(r.deliveryName)row.append(node('p','WebP is packaged in a ZIP for Firefox download compatibility. Extract the original WebP file.','uc-note'));row.append(a);}
   const remove=button('Remove',()=>{revoke(r);clearZip();state.rows.splice(i,1);render();});remove.setAttribute('aria-label','Remove '+r.file.name);remove.disabled=locked;row.append(remove);list.append(row);
  }
  el('uc-count').textContent=state.rows.length+' / '+limits.files+' files · '+size(state.rows.reduce((n,r)=>n+r.file.size,0));
@@ -77,7 +77,12 @@ form.addEventListener('submit',async e=>{
   try{
    const result=needsDocument(r.from,r.to)?await convertOne(r.file,r.from,r.to,opts,()=>{},state.controller.signal):await work({kind:'convert',file:r.file,from:r.from,to:r.to,settings:opts},epoch,p=>{if(p.width&&p.height)status.textContent='Converting '+(done+1)+' of '+rows.length+' · '+p.width+' × '+p.height;});
    if(epoch!==state.epoch)return;if(total+result.blob.size>limits.output)throw Error('Batch output exceeds 48 MB. Download completed files and convert smaller batches.');
-   total+=result.blob.size;r.result=result;r.url=URL.createObjectURL(new Blob([result.blob],{type:'application/octet-stream'}));r.state='Complete';
+   let delivery=result.blob,name=result.filename;
+   // Firefox's direct WebP attachment path repeatedly timed out in actual download acceptance.
+   // Deliver a single-entry ZIP instead, preserving original output bytes and the mixed-batch result.
+   if(r.to==='webp'&&/Firefox\//.test(navigator.userAgent)){const {zipSync}=await import('./assets/data.mjs');delivery=new Blob([zipSync({[result.filename]:new Uint8Array(await result.blob.arrayBuffer())},{level:0})],{type:'application/zip'});name=result.filename+'.zip';}
+   if(epoch!==state.epoch)return;
+   total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';
   }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';}done++;render();
  }
  if(epoch===state.epoch){state.controller=null;status.textContent=ready().length+' of '+rows.length+' conversions completed.';setBusy(false);}

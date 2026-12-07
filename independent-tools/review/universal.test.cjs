@@ -31,7 +31,9 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
     await sel.selectOption(to);await page.locator('#uc-run').click();
     await page.waitForFunction(()=>document.querySelector('#uc-input').disabled===false&&/conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
     assert.equal(await row.locator('a[download]').count(),1,source.name+' → '+to+': '+await row.textContent());
-    console.log('CONVERTER DOWNLOAD',name,source.name,to);const b=await download('.uc-row a[download]');assert.ok(b.length>0);return b;
+    console.log('CONVERTER DOWNLOAD',name,source.name,to);let b=await download('.uc-row a[download]');assert.ok(b.length>0);
+    if(name==='Firefox'&&to==='webp'){assert.equal(b.subarray(0,2).toString(),'PK');const files=await page.evaluate(async bytes=>{const {unzipSync}=await import('/assets/data.mjs');return Object.entries(unzipSync(Uint8Array.from(bytes))).map(([name,data])=>[name,Array.from(data)]);},Array.from(b));assert.equal(files.length,1);assert.match(files[0][0],/\.webp$/);b=Buffer.from(files[0][1]);}
+    return b;
    }
    const xlsx=await single(sources.csv,'xlsx'),docx=await single(sources.txt,'docx');assert.equal(xlsx.subarray(0,2).toString(),'PK');assert.equal(docx.subarray(0,2).toString(),'PK');
    sources.xlsx=f('source.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx);sources.docx=f('source.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',docx);
@@ -73,8 +75,14 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['Name,Value\nTest,1'],'drop.csv',{type:'text/csv'}));document.getElementById('uc-drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
    await page.locator('.uc-row').waitFor();assert.match(await page.locator('.uc-row').textContent(),/drop.csv/);await reset();
    assert.equal(await page.locator('#uc-run').isDisabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.goto(base+'tools/file-workflows/');
+   await page.locator('#files').setInputFiles([f('abc.txt','text/plain','abc'),f('second.txt','text/plain','def')]);
+   await page.locator('#hash').click();await page.waitForFunction(()=>document.getElementById('result').textContent.includes('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'));
+   await page.locator('#zip').click();await page.locator('#download').waitFor({state:'visible'});const workflowZip=await download('#download');
+   await page.locator('#archive').setInputFiles(f('files.zip','application/zip',workflowZip));await page.waitForFunction(()=>document.querySelectorAll('#entry option').length===2);
+   await page.locator('#entry').selectOption('01-abc.txt');await page.locator('#extract').click();await page.locator('#extracted').waitFor({state:'visible'});assert.equal((await download('#extracted')).toString(),'abc');
    assert.deepEqual(violations,[]);assert.deepEqual(errors,[]);
-   reports.push({browser:name,passed,unsupportedBrowserEncoders:unsupported,mixedBatch:true,zipEntries:entries,dragDrop:true,noUploads:true});console.log('UNIVERSAL CONVERTER PASSED',name,passed.length,'pairs; browser limitations',JSON.stringify(unsupported));
+   reports.push({browser:name,passed,unsupportedBrowserEncoders:unsupported,mixedBatch:true,zipEntries:entries,dragDrop:true,archiveAndChecksumWorkflow:true,webpDelivery:name==='Firefox'?'zip':'direct',noUploads:true});console.log('UNIVERSAL CONVERTER PASSED',name,passed.length,'pairs; browser limitations',JSON.stringify(unsupported));
   }finally{await browser.close();}
  }
  await writeFile(process.env.CONVERTER_REPORT,JSON.stringify(reports,null,2));

@@ -22,7 +22,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - if: runner.os == 'Linux'
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
       - run: node --test independent-tools/companion/companion.test.mjs
+        env:
+          REQUIRE_FFMPEG: ${{ runner.os == 'Linux' && '1' || '0' }}
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
