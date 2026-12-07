@@ -1,5 +1,5 @@
 import {quick,searchTools,recommendations,readRecent,recordRecent,getTool,RECENT,ENABLED} from './productivity-core.mjs';
-import {readSaved,SAVED_KEY} from '/tools/save-tool.mjs';
+import {readSaved,toggleSaved,SAVED_KEY} from '/tools/save-tool.mjs';
 import {sendFiles} from './file-handoff.mjs';
 import {validBatch,detectFormat,availableTargets,formats} from './universal-core.mjs';
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -8,6 +8,7 @@ const storage=()=>{try{return localStorage;}catch{return null;}};
 const link=t=>{const a=node('a',t.title,'yp-link');a.href=t.path;return a;};
 const direct=/^\/tools\/([a-z0-9-]+)\/$/.exec(location.pathname);if(direct)recordRecent(storage(),direct[1]);
 const bar=node('nav',undefined,'yp-bar');bar.setAttribute('aria-label','Productivity navigation');const home=node('a','All tools'),settings=node('a','Privacy & settings');home.href='/tools/';settings.href='/tools/settings/';bar.append(home,button('Search tools · Ctrl/⌘ K',openSearch),settings);document.querySelector('main')?.prepend(bar);
+if(direct&&['converter','file-workflows'].includes(direct[1])){const route='tools/'+direct[1]+'/',save=button('Save tool',()=>{toggleSaved(storage(),route);drawSave();});function drawSave(){const saved=readSaved(storage()).includes(route);save.textContent=saved?'Saved tool':'Save tool';save.setAttribute('aria-pressed',String(saved));}drawSave();bar.append(save);}
 const dialog=node('dialog',undefined,'yp-dialog'),q=node('input'),results=node('div',undefined,'yp-results');dialog.setAttribute('aria-label','Search tools');q.type='search';q.setAttribute('aria-label','Search all tools');q.placeholder='Find a task, e.g. combine PDF';dialog.append(button('Close',()=>dialog.close()),q,results);document.body.append(dialog);let focus;
 function draw(){results.replaceChildren();const items=searchTools(q.value);if(!items.length)results.append(node('p','No matching available tool.'));for(const t of items){const a=link(t);a.append(node('small',t.category+' · '+t.description));results.append(a);}}
 function openSearch(){if(dialog.open||document.querySelector('dialog[open]'))return;focus=document.activeElement;draw();dialog.showModal();q.focus();}
@@ -19,7 +20,7 @@ if(el('yp-dashboard')){
  function reset(){epoch++;input.value='';detected.replaceChildren();actions.replaceChildren();status.textContent='Choose files to see available operations.';}
  async function inspect(files){const id=++epoch;detected.replaceChildren();actions.replaceChildren();status.textContent='Checking files locally…';
  try{validBatch(files);const c=document.createElement('canvas');c.width=c.height=1;const webp=await new Promise(r=>c.toBlob(r,'image/webp')),encoders=['jpg','png',...(webp?.type==='image/webp'?['webp']:[])];const rows=[];
- for(const f of files){try{const d=await detectFormat(f);rows.push({name:f.name,format:d.format,convertible:availableTargets(d.format,f.size,encoders).length>0});}catch(e){rows.push({name:f.name,error:e.message});}}
+ for(const f of files){try{const d=await detectFormat(f);rows.push({name:f.name,bytes:f.size,format:d.format,convertible:availableTargets(d.format,f.size,encoders).length>0});}catch(e){rows.push({name:f.name,error:e.message});}}
  if(id!==epoch)return;for(const r of rows)detected.append(node('li',r.name+' — '+(r.format?formats[r.format]:r.error)));const rec=recommendations(rows);
  for(const t of rec)actions.append(button(t.title,()=>{try{sendFiles(t.path,files,m=>{if(id===epoch)status.textContent=m;});}catch(e){status.textContent=e.message;}}));
  status.textContent=rec.length?'Choose a task to open these files in a new tab.':'No compatible operation. Remove unsupported files and try again.';

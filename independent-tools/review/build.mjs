@@ -7,6 +7,7 @@ import {catalog} from './catalog.mjs';
 import {planPolicy} from './plans.mjs';
 import {launchMetadata} from './launch-metadata.mjs';
 import {productivityHead} from './productivity-markup.mjs';
+import {conversionPages} from './conversion-pages.mjs';
 import {verifyReview} from './review-release-gate.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
@@ -71,7 +72,7 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 // Generate usable, direct-addressable tool pages without indexing a review host.
 if(planPolicy.mode!=='review'||planPolicy.checkoutEnabled||planPolicy.adsEnabled||planPolicy.indexingEnabled)throw Error('Unsafe preview commercial policy.');
 const template=await readFile(join(out,'index.html'),'utf8');
-const metadata=launchMetadata();
+const metadata={...launchMetadata(),conversionPages};
 for(const [slug,name,category,kind,operation,description] of catalog){
  if(!/^[a-z0-9-]+$/.test(slug))throw Error('Invalid tool route');
  const d=join(out,'tools',slug);await mkdir(d,{recursive:true});
@@ -90,7 +91,14 @@ const v=await readdir(join(out,'vendor/licenses'));
 await writeFile(join(out,'notices.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Third-party notices</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Open-source notices</h1><p>YorpHives original application code and third-party libraries retain their respective rights. No claim of exclusive ownership of dependencies.</p><p><a href="./index.html">Return to tools</a></p><h2>pdf-lib and bundled components</h2><ul>'+v.map(x=>'<li><a href="./vendor/licenses/'+escape(x)+'">'+escape(x)+'</a></li>').join('')+'</ul><h2>Adopted source code</h2><ul><li><a href="./notices/upstream/omni-tools/LICENSE.txt">OmniTools MIT license</a> · <a href="./notices/upstream/omni-tools/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/cyberchef/LICENSE.txt">CyberChef Apache-2.0 license</a> · <a href="./notices/upstream/cyberchef/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/pica/LICENSE.txt">Pica MIT license</a> · <a href="./notices/upstream/pica/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/squoosh/LICENSE.txt">Squoosh Apache-2.0 license</a> · <a href="./notices/upstream/squoosh/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/jsqr/LICENSE.txt">jsQR Apache-2.0 license</a> · <a href="./notices/upstream/jsqr/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/jsbarcode/LICENSE.txt">JsBarcode MIT license</a> · <a href="./notices/upstream/jsbarcode/PROVENANCE.md">Source provenance</a></li></ul><h2>Bundled package notices</h2><ul>'+notices.map(x=>'<li>'+escape(x.package)+' '+escape(x.version)+' ('+escape(x.license)+') '+x.notices.map(n=>'<a href="./'+escape(n)+'">'+escape(n.split('/').pop())+'</a>').join(' ')+'</li>').join('')+'</ul></main></body></html>');
 await writeFile(join(out,'_headers'),"/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-store\n");
 await mkdir(join(out,'tools','converter'),{recursive:true});
-await writeFile(join(out,'tools','converter','index.html'),(await readFile(join(root,'universal.html'),'utf8')).replace('</head>',productivityHead+'</head>'));
+const converterTemplate=(await readFile(join(root,'universal.html'),'utf8')).replace('</head>',productivityHead+'</head>');
+const pairLinks='<section class="uc-panel"><h2>Image conversion shortcuts</h2><ul>'+conversionPages.map(p=>'<li><a href="'+escape(p.path)+'">'+escape(p.title)+'</a></li>').join('')+'</ul></section>';
+await writeFile(join(out,'tools','converter','index.html'),converterTemplate.replace('<footer>',pairLinks+'<footer>'));
+for(const p of conversionPages){
+ const d=join(out,p.path.slice(1));await mkdir(d,{recursive:true});
+ const page=converterTemplate.replace('<title>File Converter | YorpHives</title>','<title>'+escape(p.title)+' | YorpHives Preview</title>').replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+escape(p.detail)+'">').replace('<main class="uc-main">','<main class="uc-main" data-pair-from="'+p.from+'" data-pair-to="'+p.to+'">').replace('<h1>Convert files.</h1>','<h1>'+escape(p.title)+'</h1><p>'+escape(p.detail)+'</p>').replace('<footer>',pairLinks+'<footer>');
+ await writeFile(join(d,'index.html'),page);
+}
 await mkdir(join(out,'tools','file-workflows'),{recursive:true});
 await writeFile(join(out,'tools','file-workflows','index.html'),(await readFile(join(root,'file-workflows.html'),'utf8')).replace('</head>',productivityHead+'</head>'));
 await mkdir(join(out,'tools','settings'),{recursive:true});await cp(join(root,'productivity-settings.html'),join(out,'tools','settings','index.html'));

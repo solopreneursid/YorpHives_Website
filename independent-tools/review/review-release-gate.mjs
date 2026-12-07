@@ -17,6 +17,7 @@ export async function verifyReview(dir){
  assert.match(await readFile(join(root,'robots.txt'),'utf8'),/Disallow: \//);const headers=await readFile(join(root,'_headers'),'utf8');assert.match(headers,/X-Robots-Tag: noindex/);assert.match(headers,/default-src 'none'/);
  assert.equal(files.includes('sitemap.xml'),false);assert.ok(seo.candidates.length>=59);
  for(const p of seo.candidates){assert.equal(p.indexingApproved,false);assert.match(p.path,/^\/tools\/[a-z0-9-]+\/$/);assert.ok((await stat(join(root,p.path.slice(1),'index.html'))).isFile());}
+ for(const p of seo.conversionPages||[]){assert.equal(p.indexingApproved,false);assert.match(p.path,/^\/tools\/converter\/[a-z]+-to-[a-z]+\/$/);const body=await readFile(join(root,p.path.slice(1),'index.html'),'utf8');assert.match(body,/noindex,nofollow/);assert.ok(body.includes('data-pair-from="'+p.from+'"')&&body.includes('data-pair-to="'+p.to+'"'));}
  for(const notice of manifest.notices)for(const p of notice.notices)assert.ok(known.has(p));
  console.log('REVIEW RELEASE GATE PASSED',JSON.stringify({files:files.length,candidates:seo.candidates.length,commercialActivation:false,advancedBinaryDistribution:false}));
 }

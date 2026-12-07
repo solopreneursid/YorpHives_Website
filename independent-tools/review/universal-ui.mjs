@@ -3,6 +3,7 @@ import {limits,formats,routes,validBatch,detectFormat,availableTargets,noteFor,n
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,handler)=>{const b=node('button',text,'uc-secondary');b.type='button';b.addEventListener('click',handler);return b;};
 const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
+const pair=document.querySelector('main[data-pair-from]')?.dataset;
 const state={rows:[],busy:false,scanning:true,epoch:0,worker:null,controller:null,zipUrl:null,encoders:['jpg','png']};
 const list=el('uc-files'),input=el('uc-input'),status=el('uc-status'),run=el('uc-run'),cancel=el('uc-cancel'),zip=el('uc-zip'),zipLink=el('uc-zip-link'),all=el('uc-all'),form=el('uc-form');
 function revoke(row){if(row.url)URL.revokeObjectURL(row.url);if(row.previewUrl)URL.revokeObjectURL(row.previewUrl);row.previewUrl=null;row.url=null;row.result=null;row.deliveryName=null;}
@@ -44,10 +45,10 @@ async function add(files){
  try{
   for(const f of files){
    const row={file:f,from:null,to:null,options:[],state:'Ready',error:'',result:null,url:null};
-   try{const d=await detectFormat(f);row.from=d.format;row.options=availableTargets(d.format,f.size,state.encoders);row.to=row.options[0]||null;if(!row.to)row.error=d.format==='pdf'?'PDF input conversion is not enabled in this preview.':'No compatible output within the current size and browser limits.';}catch(e){row.error=String(e.message||e);}
+   try{const d=await detectFormat(f);row.from=d.format;row.options=availableTargets(d.format,f.size,state.encoders);row.to=(pair&&row.from===pair.pairFrom&&row.options.includes(pair.pairTo)?pair.pairTo:row.options[0])||null;if(!row.to)row.error=d.format==='pdf'?'PDF input conversion is not enabled in this preview.':'No compatible output within the current size and browser limits.';}catch(e){row.error=String(e.message||e);}
    state.rows.push(row);
   }
-  status.textContent='Choose output formats and convert.';clearZip();
+  status.textContent=pair&&state.rows.some(r=>r.from!==pair.pairFrom)?'Some files differ from this shortcut. Review each detected format and selected output.':'Choose output formats and convert.';clearZip();
  }finally{state.scanning=false;input.value='';render();}
 }
 function stop(){
