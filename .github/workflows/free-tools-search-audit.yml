@@ -1,0 +1,25 @@
+name: Free Tools search-visible route audit (read-only)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/search-index-audit.mjs', '.github/workflows/free-tools-search-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node independent-tools/launch/search-index-audit.mjs "$RUNNER_TEMP/search-audit.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: public-route-index-audit
+          path: ${{ runner.temp }}/search-audit.json
+          retention-days: 14

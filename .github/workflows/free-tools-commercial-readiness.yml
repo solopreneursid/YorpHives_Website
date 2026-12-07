@@ -33,6 +33,25 @@ jobs:
           node build.mjs
       - name: Verify candidate route inventory
         run: node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/growth-plan"
+      - name: Verify five improved tools on three browser engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/growth-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/growth-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          python3 independent-tools/review/serve.py independent-tools/review-dist > "$RUNNER_TEMP/growth-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" node independent-tools/review/growth-browser.test.cjs
+      - name: Package candidate only (no deployment)
+        run: |
+          mkdir -p "$RUNNER_TEMP/growth-candidate"
+          tar -czf "$RUNNER_TEMP/growth-candidate/site.tar.gz" -C independent-tools/review-dist .
+          (cd "$RUNNER_TEMP/growth-candidate" && sha256sum site.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: growth-candidate-not-approved-for-production
+          path: ${{ runner.temp }}/growth-candidate/
+          retention-days: 7
       - name: Record narrow live integrity evidence without approving release
         run: node independent-tools/launch/live-integrity-diagnostic.mjs "$RUNNER_TEMP/live-integrity.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

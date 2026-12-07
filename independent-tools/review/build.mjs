@@ -77,7 +77,7 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 // Generate usable, direct-addressable tool pages without indexing a review host.
 if(planPolicy.mode!=='review'||planPolicy.checkoutEnabled||planPolicy.adsEnabled||planPolicy.indexingEnabled)throw Error('Unsafe preview commercial policy.');
 const template=await readFile(join(out,'index.html'),'utf8');
-const metadata={...launchMetadata(),conversionPages};
+const metadata={...launchMetadata(),candidates:[...launchMetadata().candidates],conversionPages};
 for(const [slug,name,category,kind,operation,description] of catalog){
  if(!/^[a-z0-9-]+$/.test(slug))throw Error('Invalid tool route');
  const d=join(out,'tools',slug);await mkdir(d,{recursive:true});
