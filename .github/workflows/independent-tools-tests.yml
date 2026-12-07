@@ -150,6 +150,7 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" FULL_ENGINE_REPORT="$RUNNER_TEMP/full-engine-routes.json" node independent-tools/qualification/full-engine.test.cjs
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" node independent-tools/qualification/pdf-thumbnail.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" LOCAL_CONVERTER_REPORT="$RUNNER_TEMP/local-converter.json" node independent-tools/qualification/universal-local.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" MEDIA_FIXTURE_DIR="$RUNNER_TEMP/media-fixtures" LOCAL_MEDIA_REPORT="$RUNNER_TEMP/local-media.json" node independent-tools/qualification/universal-media.test.cjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime

@@ -27,7 +27,8 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
  list.setAttribute('aria-label','Selected files');source.hidden=true;result.hidden=true;upload.after(list,source);output.before(result);
  let epoch=0,resultEpoch=0,disposed=false;
  function clearResult(){resultEpoch++;result.replaceChildren();result.hidden=true;}
- function reset(){epoch++;clearResult();source.replaceChildren();source.hidden=true;list.replaceChildren();list.hidden=input.disabled;upload.hidden=input.disabled;}
+ function readiness(on){form.dataset.previewBusy=String(on);form.dispatchEvent(new Event('workspace-readiness'));}
+ function reset(){epoch++;readiness(false);clearResult();source.replaceChildren();source.hidden=true;list.replaceChildren();list.hidden=input.disabled;upload.hidden=input.disabled;}
  function setFiles(files){
   if(input.disabled||!files.length&&!input.files.length)return;
   if(!input.multiple&&files.length>1)files=files.slice(0,1);
@@ -76,7 +77,8 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
   }
  }
  async function refresh(){
-  const id=++epoch;clearResult();fileList();source.replaceChildren();source.hidden=true;const f=input.files[0],op=operation();if(!f||input.disabled)return;
+  const id=++epoch;clearResult();fileList();source.replaceChildren();source.hidden=true;const f=input.files[0],op=operation();if(!f||input.disabled){readiness(false);return;}
+  readiness(true);
   try{
    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
     if(advanced&&op==='pdf-redaction'){const m=await import('./workspace-pdf-preview.mjs');if(id===epoch)await m.attachRedaction(source,form,f,()=>id===epoch&&!disposed);return;}
@@ -103,7 +105,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
      c.addEventListener('pointermove',e=>{if(drag<0)return;points[drag]=percent(e,c);draw();});c.addEventListener('pointerup',()=>{if(drag>=0){drag=-1;sync();}});c.addEventListener('pointercancel',()=>{drag=-1;draw();});
     }
    }finally{b.close();}
-  }catch(e){if(id===epoch){source.append(node('p','Preview unavailable. You can still use the file and settings controls.','ws-hint'));source.hidden=false;}}
+  }catch(e){if(id===epoch){source.append(node('p','Preview unavailable. You can still use the file and settings controls.','ws-hint'));source.hidden=false;}}finally{if(id===epoch)readiness(false);}
  }
  input.addEventListener('change',()=>{
   // A new file must never inherit another document's redaction or field mapping.

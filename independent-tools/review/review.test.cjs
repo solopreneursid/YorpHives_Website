@@ -59,8 +59,9 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
     await openTool(name);
     if(files!==null)await page.locator('#files').setInputFiles(files);
     for(const [key,val] of Object.entries(settings)){const f=page.locator('[name='+key+']');if(await f.evaluate(e=>e.tagName==='SELECT'))await f.selectOption(val);else await f.fill(val);}
+    await page.waitForFunction(()=>document.getElementById('tool-form').dataset.previewBusy!=='true'&&!document.getElementById('run').disabled);
     await page.locator('#run').click();
-    try{await page.locator('#download').waitFor({state:'visible',timeout:45000});}catch(e){throw Error(name+': '+await page.locator('#status').textContent());}
+    try{await page.locator('#download').waitFor({state:'visible',timeout:45000});}catch(e){const details=await page.evaluate(()=>({status:document.getElementById('status').textContent,files:document.getElementById('files').files.length,previewBusy:document.getElementById('tool-form').dataset.previewBusy,valid:document.getElementById('tool-form').checkValidity(),runDisabled:document.getElementById('run').disabled,active:document.activeElement?.id}));throw Error(name+': '+JSON.stringify(details),{cause:e});}
     const dl=page.waitForEvent('download');await page.locator('#download').click();const d=await dl;
     const bytes=await readFile(await d.path());assert.ok(bytes.length>0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
