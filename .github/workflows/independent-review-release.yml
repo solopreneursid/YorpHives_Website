@@ -15,12 +15,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5, Node 24 runtime
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Build reduced review with fail-closed audit and license notices
         working-directory: independent-tools/review
         run: |
@@ -66,13 +67,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/review-release"
           tar -czf "$RUNNER_TEMP/review-release/site.tar.gz" -C independent-tools/review-dist .
           (cd "$RUNNER_TEMP/review-release" && sha256sum site.tar.gz > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime
         with:
           name: independent-review-site
           path: ${{ runner.temp }}/review-release/
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime
         if: always()
         with:
           name: independent-review-evidence
@@ -91,13 +92,14 @@ jobs:
     timeout-minutes: 20
     environment: yorphives-free-tools-preview
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5, Node 24 runtime
         with:
           node-version: '22'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7, Node 24 runtime
         with:
           name: independent-review-site
           path: ${{ runner.temp }}/review-release
@@ -193,7 +195,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/hosted-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
           "$RUNNER_TEMP/hosted-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           NODE_PATH="$RUNNER_TEMP/hosted-qa/node_modules" REVIEW_URL=https://review-independent-tools.yorphives-freemium-review.pages.dev/ CONVERTER_REPORT="$RUNNER_TEMP/hosted-converter.json" node independent-tools/review/universal.test.cjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime
         if: always()
         with:
           name: hosted-converter-evidence

@@ -33,6 +33,8 @@ export async function convertMedia(file,from,to,signal,progress=()=>{}){
  if(!(file instanceof Blob)||!file.size||file.size>MAX||!Object.hasOwn(table,from)||!Object.hasOwn(table,to)||from===to)throw Error('Unsupported media conversion or input exceeds 8 MB.');
  const bytes=new Uint8Array(await file.arrayBuffer());if(detectMedia(bytes)!==from)throw Error('Media signature does not match input format.');
  const {FFmpeg}=await import(new URL('ffmpeg/index.js',base)),ffmpeg=new FFmpeg();
+ const logs=[];ffmpeg.on('log',({type,message})=>{if(type==='stderr'){logs.push(String(message).slice(0,300));if(logs.length>8)logs.shift();}});
+ const diagnostic=(stage,code)=>Error(stage+' (exit '+code+', '+from+' → '+to+'): '+(logs.join(' | ')||'no engine diagnostics'));
  const abort=()=>ffmpeg.terminate();signal?.addEventListener('abort',abort,{once:true});
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};
  const input='input.'+from,output='output.'+to;
@@ -41,8 +43,8 @@ export async function convertMedia(file,from,to,signal,progress=()=>{}){
   await ffmpeg.load({coreURL:new URL('core/ffmpeg-core.js',base).href,wasmURL:new URL('core/ffmpeg-core.wasm',base).href});check();
   await ffmpeg.writeFile(input,bytes);
   async function probe(path,format,report){
-   check();const code=await ffmpeg.ffprobe(['-v','error','-protocol_whitelist','file','-f',format,'-show_streams','-show_format','-of','json','-o',report,path],20000);
-   if(code!==0)throw Error('Cannot verify media format and duration.');
+   check();logs.length=0;const code=await ffmpeg.ffprobe(['-v','error','-protocol_whitelist','file','-f',format,'-show_streams','-show_format','-of','json','-o',report,path],20000);
+   if(code!==0)throw diagnostic('Cannot verify '+path+' format and duration',code);
    const raw=await ffmpeg.readFile(report);if(!(raw instanceof Uint8Array)||raw.length>128*1024)throw Error('Invalid probe response.');
    return describe(JSON.parse(new TextDecoder().decode(raw)),video);
   }
@@ -55,7 +57,7 @@ export async function convertMedia(file,from,to,signal,progress=()=>{}){
    args.push('-map','0:a:0','-vn','-c:a',target.codec);if(['mp3','aac'].includes(to))args.push('-b:a','192k');
   }
   args.push('-fs',String(20*1048576),'-t','30.2',output);
-  progress('Converting media…');const code=await ffmpeg.exec(args,90000);check();if(code!==0)throw Error('Media encoder failed or timed out.');
+  progress('Converting media…');logs.length=0;const code=await ffmpeg.exec(args,90000);check();if(code!==0)throw diagnostic('Media encoder failed or timed out',code);
   const result=await ffmpeg.readFile(output);if(!(result instanceof Uint8Array)||!result.length||result.length>20*1048576||detectMedia(result)!==to)throw Error('Invalid or oversized media output.');
   const after=await probe(output,target.demux,'output.json');
   if(Math.abs(after.duration-meta.duration)>.2||Boolean(after.audio)!==Boolean(meta.audio))throw Error('Media duration or track count changed beyond tolerance.');
@@ -63,7 +65,7 @@ export async function convertMedia(file,from,to,signal,progress=()=>{}){
   if(!video&&after.audio.codec_name!==(target.expected||target.codec))throw Error('Output audio codec does not match.');
   if(meta.audio&&(after.audio.channels!==meta.audio.channels||Number(after.audio.sample_rate)!==Number(meta.audio.sample_rate)&&!(video&&to==='webm'&&Number(after.audio.sample_rate)===48000)))throw Error('Audio channel count or sample rate changed unexpectedly.');
   // Decode every output stream, not just its container header.
-  progress('Verifying converted media…');if(await ffmpeg.exec(['-nostdin','-v','error','-f',target.demux,'-i',output,'-map','0','-f','null','-'],60000)!==0)throw Error('Converted media cannot be decoded.');
+  progress('Verifying converted media…');logs.length=0;const decoded=await ffmpeg.exec(['-nostdin','-v','error','-xerror','-protocol_whitelist','file','-f',target.demux,'-i',output,'-map','0','-f','null','-'],60000);if(decoded!==0)throw diagnostic('Converted media cannot be decoded',decoded);
   check();return {blob:new Blob([result],{type:target.mime}),note:'Internal qualification only. Output streams decoded and duration checked. Metadata, chapters and unsupported extra tracks are not preserved.'};
  }finally{signal?.removeEventListener('abort',abort);ffmpeg.terminate();}
 }

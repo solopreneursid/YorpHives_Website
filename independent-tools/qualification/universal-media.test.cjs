@@ -3,6 +3,20 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  const page=await browser.newPage(),bad=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8770/')&&!r.url().startsWith('blob:http://127.0.0.1:8770/'))bad.push(r.url());});
  await page.goto('http://127.0.0.1:8770/tools/converter/');
  const fixtures={};for(const type of ['wav','mp3','flac','aac','mp4','mov','webm','mkv'])fixtures[type]=Array.from(await readFile(join(process.env.MEDIA_FIXTURE_DIR,'sample.'+type)));
+ const probe=await page.evaluate(async wav=>{
+  const {FFmpeg}=await import('/media-assets/ffmpeg/index.js'),engine=new FFmpeg();
+  try{
+   await engine.load({coreURL:location.origin+'/media-assets/core/ffmpeg-core.js',wasmURL:location.origin+'/media-assets/core/ffmpeg-core.wasm'});
+   await engine.writeFile('probe.wav',Uint8Array.from(wav));
+   const args=['-v','error','-protocol_whitelist','file','-f','wav','-show_streams','-show_format','-of','json'];
+   const valid=await engine.ffprobe([...args,'probe.wav','-o','probe.json'],20000);
+   let duration=null;if(valid===0){const raw=await engine.readFile('probe.json');duration=Number(JSON.parse(new TextDecoder().decode(raw)).format.duration);}
+   await engine.writeFile('invalid.wav',new Uint8Array([1,2,3,4]));
+   const invalid=await engine.ffprobe([...args,'invalid.wav','-o','invalid.json'],20000);
+   return {valid,invalid,duration};
+  }finally{engine.terminate();}
+ },fixtures.wav);
+ console.log('FFPROBE STATUS CONTRACT',JSON.stringify(probe));assert.equal(probe.valid,0);assert.notEqual(probe.invalid,0);assert.ok(Math.abs(probe.duration-1)<.05);
  const result=await page.evaluate(async fixtures=>{
   const m=await import('/universal-core.mjs'),results=[],failures=[];
   for(const [from,targets] of Object.entries(m.routes).filter(([from])=>Object.hasOwn(fixtures,from))){

@@ -12,27 +12,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5, Node 24 runtime
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Syntax and functional tests
         run: |
           for f in independent-tools/*.mjs; do node --check "$f"; done
-          node --test independent-tools/engines.test.mjs independent-tools/quality.test.mjs
+          node --test independent-tools/engines.test.mjs independent-tools/quality.test.mjs independent-tools/qualification/patch-ffprobe-return.test.mjs
   browser:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5, Node 24 runtime
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install pinned browser test runner
         run: |
           npm install --prefix "$RUNNER_TEMP/independent-tools-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
@@ -49,12 +51,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5, Node 24 runtime
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Compile pinned strict-CSP OpenCV for the integrated build
         run: bash independent-tools/reference/opencv-source/build.sh "$RUNNER_TEMP/integrated-opencv"
       - name: Resolve pinned qualification dependencies without lifecycle scripts
@@ -113,6 +116,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/local-media/assets/ffmpeg" "$RUNNER_TEMP/local-media/assets/core"
           cp -R node_modules/@ffmpeg/ffmpeg/dist/esm/. "$RUNNER_TEMP/local-media/assets/ffmpeg/"
           cp -R node_modules/@ffmpeg/core/dist/esm/. "$RUNNER_TEMP/local-media/assets/core/"
+          node ../../qualification/patch-ffprobe-return.mjs "$RUNNER_TEMP/local-media/assets/core/ffmpeg-core.js" "$RUNNER_TEMP/local-media/ffprobe-patch.json"
           cp package-lock.json "$RUNNER_TEMP/local-media/dependency-lock.json"
           (cd "$RUNNER_TEMP/local-media" && find assets -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - name: Generate independent synthetic media reference inputs
@@ -145,7 +149,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" FULL_ENGINE_REPORT="$RUNNER_TEMP/full-engine-routes.json" node independent-tools/qualification/full-engine.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" LOCAL_CONVERTER_REPORT="$RUNNER_TEMP/local-converter.json" node independent-tools/qualification/universal-local.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" MEDIA_FIXTURE_DIR="$RUNNER_TEMP/media-fixtures" LOCAL_MEDIA_REPORT="$RUNNER_TEMP/local-media.json" node independent-tools/qualification/universal-media.test.cjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime
         if: always()
         with:
           name: private-engine-qualification-evidence
@@ -165,6 +169,7 @@ jobs:
             ${{ runner.temp }}/local-media.json
             ${{ runner.temp }}/local-media/dependency-lock.json
             ${{ runner.temp }}/local-media/SHA256SUMS
+            ${{ runner.temp }}/local-media/ffprobe-patch.json
             ${{ runner.temp }}/integrated-opencv/SHA256SUMS
             ${{ runner.temp }}/integrated-opencv/build-provenance.json
             ${{ runner.temp }}/integrated-opencv/LICENSE
