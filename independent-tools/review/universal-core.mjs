@@ -15,7 +15,7 @@ const ext=f=>String(f.name||'').split('.').at(-1).toLowerCase();
 export function pairLimit(from,to){
  if(['zip','tar','tgz'].includes(from))return 12*MiB;
  if(from==='pdf')return 12*MiB;
- if(['heic','wav','mp3','flac','aac','mp4','mov','webm','mkv'].includes(from))return 8*MiB;
+ if(['heic','avif','wav','mp3','flac','aac','mp4','mov','webm','mkv'].includes(from))return 8*MiB;
  if(image.includes(from))return to==='pdf'?8*MiB:20*MiB;
  if(from==='xlsx'&&to!=='pdf')return 8*MiB;
  return 2*MiB;
@@ -26,7 +26,8 @@ export function availableTargets(from,bytes,encoders=['jpg','png','webp']){
 export function noteFor(from,to){
  if(['wav','mp3','flac','aac','mp4','mov','webm','mkv'].includes(from))return 'Internal qualification only: clips up to 30 seconds; video up to 1080p/30 fps. Metadata is not retained.';
  if(from==='pdf')return to==='txt'?'Digital text only; scanned pages need OCR.':'ZIP containing a PNG for each page.';
- if(to==='avif')return 'Local qualification only; output limited to 4 megapixels.';
+ if(to==='avif')return 'Local qualification only; maximum edge 2000 pixels and output limited to 4 megapixels.';
+ if(from==='avif')return 'Local qualification only; static AVIF decoding depends on browser support.';
  if(from==='heic')return 'Local qualification only; verify orientation.';
  if(['zip','tar','tgz'].includes(from))return 'Regular files only; original filesystem metadata is not retained.';
  if((from==='docx'||from==='xlsx')&&to==='pdf')return 'Text/cell content only; printable ASCII. Original layout, charts and styling are not preserved.';

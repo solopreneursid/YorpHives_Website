@@ -49,7 +49,7 @@ await mkdir(join(out,'media-assets'),{recursive:true});
 await cp(join(mediaRoot,'assets'),join(out,'media-assets'),{recursive:true});
 const converterPage=join(out,'tools','converter','index.html');
 const converterHtml=await readFile(converterPage,'utf8');
-await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, audio, video and full Office conversion are not yet enabled here.','Local qualification adds HEIC to JPEG, JPEG/PNG/WebP to AVIF, PDF to TXT and PDF to ZIP of PNG pages. These are not approved for hosted distribution. Local media conversion supports WAV, MP3, FLAC and AAC (ADTS), and MP4, MOV, WebM and MKV within the short-clip limits. Full Office conversion remains a separate native reference.'));
+await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, audio, video and full Office conversion are not yet enabled here.','Local qualification adds HEIC to JPEG, JPEG/PNG/WebP to AVIF and static AVIF to JPEG/PNG/WebP, PDF to TXT and PDF to ZIP of PNG pages. These are not approved for hosted distribution. Local media conversion supports WAV, MP3, FLAC and AAC (ADTS), and MP4, MOV, WebM and MKV within the short-clip limits. Full Office conversion remains a separate native reference.'));
 await restoreStudioDirectory(join(src,'review'),out,{internalRoutes:advancedRoutes});
 // Prevent confusion between this local build and the approved reduced review artifact.
 await writeFile(join(out,'release-manifest.json'),JSON.stringify({scope:'LOCAL FULL ENGINE QUALIFICATION ONLY',releaseApproved:false,sourceReviewRevision:publicManifest.revision,toolCount:69,studioCardCount:34,originalOperationCount:63,qualificationOnly:Object.keys(advancedRoutes),noUpload:true},null,2));

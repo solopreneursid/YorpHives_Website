@@ -105,6 +105,19 @@ jobs:
           cp -R node_modules/@ffmpeg/core/dist/esm/. "$RUNNER_TEMP/local-media/assets/core/"
           cp package-lock.json "$RUNNER_TEMP/local-media/dependency-lock.json"
           (cd "$RUNNER_TEMP/local-media" && find assets -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Generate independent synthetic media reference inputs
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends ffmpeg; }
+          mkdir -p "$RUNNER_TEMP/media-fixtures"
+          cd "$RUNNER_TEMP/media-fixtures"
+          ffmpeg -nostdin -v error -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -ac 1 -c:a pcm_s16le sample.wav
+          ffmpeg -nostdin -v error -i sample.wav -c:a libmp3lame sample.mp3
+          ffmpeg -nostdin -v error -i sample.wav -c:a flac sample.flac
+          ffmpeg -nostdin -v error -i sample.wav -c:a aac sample.aac
+          ffmpeg -nostdin -v error -f lavfi -i testsrc2=size=160x120:rate=15 -i sample.wav -t 1 -c:v libx264 -pix_fmt yuv420p -c:a aac sample.mp4
+          ffmpeg -nostdin -v error -i sample.mp4 -c copy sample.mov
+          ffmpeg -nostdin -v error -i sample.mp4 -c copy sample.mkv
+          ffmpeg -nostdin -v error -i sample.mp4 -c:v libvpx-vp9 -c:a libopus sample.webm
       - name: Integrate all ten advanced engines into the original studio directory locally
         env:
           MEDIA_SOURCE_DIR: ${{ runner.temp }}/local-media
@@ -121,6 +134,7 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" FULL_ENGINE_REPORT="$RUNNER_TEMP/full-engine-routes.json" node independent-tools/qualification/full-engine.test.cjs
           NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" HEIC_FIXTURE="$RUNNER_TEMP/heic-fixture.heic" LOCAL_CONVERTER_REPORT="$RUNNER_TEMP/local-converter.json" node independent-tools/qualification/universal-local.test.cjs
+          NODE_PATH="$RUNNER_TEMP/advanced-qa/node_modules" MEDIA_FIXTURE_DIR="$RUNNER_TEMP/media-fixtures" LOCAL_MEDIA_REPORT="$RUNNER_TEMP/local-media.json" node independent-tools/qualification/universal-media.test.cjs
       - name: Phase 2 compare scanner, OCR and PDF processing on pinned fixtures
         run: |
           mkdir -p independent-tools/qualification-dist/legacy
@@ -148,6 +162,7 @@ jobs:
             ${{ runner.temp }}/phase2-benchmark.json
             ${{ runner.temp }}/full-engine-routes.json
             ${{ runner.temp }}/local-converter.json
+            ${{ runner.temp }}/local-media.json
             ${{ runner.temp }}/local-media/dependency-lock.json
             ${{ runner.temp }}/local-media/SHA256SUMS
             ${{ runner.temp }}/integrated-opencv/SHA256SUMS
