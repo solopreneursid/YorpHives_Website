@@ -1,0 +1,237 @@
+{
+  "source": "2026-12-07 Search Console Pages export; public paths only; no raw metrics",
+  "routes": [
+    {
+      "path": "/tools/business-days-calculator/",
+      "title": "Business Days Calculator"
+    },
+    {
+      "path": "/tools/word-frequency-counter/",
+      "title": "Word Frequency Counter"
+    },
+    {
+      "path": "/tools/reverse-sales-tax-calculator/",
+      "title": "Reverse Sales Tax Calculator"
+    },
+    {
+      "path": "/tools/json-merge-patch/",
+      "title": "JSON Merge Patch"
+    },
+    {
+      "path": "/tools/text-to-hex/",
+      "title": "Text to Hex Converter"
+    },
+    {
+      "path": "/tools/batch-image-converter/",
+      "title": "Batch Image Converter"
+    },
+    {
+      "path": "/tools/video-thumbnail-extractor/",
+      "title": "Video Thumbnail Extractor"
+    },
+    {
+      "path": "/tools/query-string-builder/",
+      "title": "URL Query Parameter Builder"
+    },
+    {
+      "path": "/tools/file-sha256/",
+      "title": "File SHA-256 Checksum"
+    },
+    {
+      "path": "/tools/unicode-inspector/",
+      "title": "Unicode Code Point Inspector"
+    },
+    {
+      "path": "/tools/url-tracking-remover/",
+      "title": "URL Tracking Parameter Remover"
+    },
+    {
+      "path": "/tools/mailto-link-generator/",
+      "title": "Email Link Generator"
+    },
+    {
+      "path": "/tools/zip-contents-viewer/",
+      "title": "ZIP Contents Viewer"
+    },
+    {
+      "path": "/tools/date-calculator/",
+      "title": "Add or Subtract Days"
+    },
+    {
+      "path": "/tools/whitespace-cleaner/",
+      "title": "Whitespace Cleaner"
+    },
+    {
+      "path": "/tools/manual-currency-converter/",
+      "title": "Currency Converter with Manual Rate"
+    },
+    {
+      "path": "/tools/batch-find-replace/",
+      "title": "Batch Find and Replace in Files"
+    },
+    {
+      "path": "/tools/business-proposal-generator/",
+      "title": "Business Proposal PDF Generator"
+    },
+    {
+      "path": "/tools/image-privacy-redactor/",
+      "title": "Image Blur & Privacy Redactor"
+    },
+    {
+      "path": "/tools/tip-calculator/",
+      "title": "Tip & Bill Split Calculator"
+    },
+    {
+      "path": "/tools/conversion-command-builder/",
+      "title": "Open-Source Conversion Command Builder"
+    },
+    {
+      "path": "/tools/qr-code-scanner/",
+      "title": "QR Code Scanner from Image"
+    },
+    {
+      "path": "/tools/image-metadata-cleaner/",
+      "title": "Remove Image EXIF Metadata"
+    },
+    {
+      "path": "/tools/csv-cleaner/",
+      "title": "CSV Cleaner"
+    },
+    {
+      "path": "/tools/text-diff/",
+      "title": "Text Difference Checker"
+    },
+    {
+      "path": "/tools/roi-calculator/",
+      "title": "Return on Investment Calculator"
+    },
+    {
+      "path": "/tools/password-strength-analyzer/",
+      "title": "Password Strength & Pattern Analyzer"
+    },
+    {
+      "path": "/tools/unix-timestamp/",
+      "title": "Unix Timestamp Converter"
+    },
+    {
+      "path": "/tools/robots-txt-generator/",
+      "title": "Robots.txt Generator"
+    },
+    {
+      "path": "/tools/contrast-checker/",
+      "title": "Color Contrast Checker"
+    },
+    {
+      "path": "/tools/social-preview-builder/",
+      "title": "Social Share Preview Builder"
+    },
+    {
+      "path": "/tools/resume-builder/",
+      "title": "Resume / CV Builder"
+    },
+    {
+      "path": "/tools/color-converter/",
+      "title": "Hex Color Converter"
+    },
+    {
+      "path": "/tools/file-format-inspector/",
+      "title": "File Format Inspector"
+    },
+    {
+      "path": "/tools/hash-generator/",
+      "title": "SHA Hash Generator"
+    },
+    {
+      "path": "/tools/zip-file-creator/",
+      "title": "ZIP File Creator"
+    },
+    {
+      "path": "/tools/certificate-generator/",
+      "title": "Certificate Generator"
+    },
+    {
+      "path": "/tools/spreadsheet-merger/",
+      "title": "Excel & CSV Merger"
+    },
+    {
+      "path": "/tools/slug-generator/",
+      "title": "URL Slug Generator"
+    },
+    {
+      "path": "/tools/ipv4-subnet-calculator/",
+      "title": "IPv4 Subnet Calculator"
+    },
+    {
+      "path": "/tools/meme-maker/",
+      "title": "Meme Maker"
+    },
+    {
+      "path": "/tools/number-base-converter/",
+      "title": "Number Base Converter"
+    },
+    {
+      "path": "/tools/screen-recorder/",
+      "title": "Screen Recorder"
+    },
+    {
+      "path": "/tools/document-scanner/",
+      "title": "Document Scanner from Photo"
+    },
+    {
+      "path": "/tools/audio-merger/",
+      "title": "Audio File Merger"
+    },
+    {
+      "path": "/tools/html-entities/",
+      "title": "HTML Entity Encoder & Decoder"
+    },
+    {
+      "path": "/tools/line-sorter/",
+      "title": "Line Sorter"
+    },
+    {
+      "path": "/tools/url-parser/",
+      "title": "URL Parser"
+    },
+    {
+      "path": "/tools/image-rotate-flip/",
+      "title": "Rotate and Flip Image"
+    },
+    {
+      "path": "/tools/reverse-text/",
+      "title": "Reverse Text"
+    },
+    {
+      "path": "/tools/json-lines-converter/",
+      "title": "JSON Lines Converter"
+    },
+    {
+      "path": "/tools/word-counter/",
+      "title": "Word & Character Counter"
+    },
+    {
+      "path": "/tools/pdf-remove-pages/",
+      "title": "Remove PDF Pages"
+    },
+    {
+      "path": "/tools/duplicate-file-finder/",
+      "title": "Duplicate File Finder"
+    },
+    {
+      "path": "/tools/break-even-calculator/",
+      "title": "Break-even Calculator"
+    },
+    {
+      "path": "/tools/pdf-rearrange-pages/",
+      "title": "Rearrange PDF Pages"
+    },
+    {
+      "path": "/tools/image-cropper/",
+      "title": "Image Cropper"
+    },
+    {
+      "path": "/tools/jwt-decoder/",
+      "title": "JWT Decoder"
+    }
+  ]
+}

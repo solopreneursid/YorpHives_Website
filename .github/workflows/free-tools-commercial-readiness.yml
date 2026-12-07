@@ -2,7 +2,7 @@ name: Free Tools commercial readiness (read-only)
 on:
   push:
     branches: [lab/free-tools-commercial-readiness-20261207]
-    paths: ['independent-tools/launch/**', '.github/workflows/free-tools-commercial-readiness.yml']
+    paths: ['independent-tools/review/**', 'independent-tools/launch/**', '.github/workflows/free-tools-commercial-readiness.yml']
 permissions:
   contents: read
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   readiness:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -24,6 +24,15 @@ jobs:
         run: |
           node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
           python3 independent-tools/launch/search-console-report.test.py
+          node --test independent-tools/review/growth.test.mjs
+      - name: Build isolated growth candidate (no deployment)
+        working-directory: independent-tools/review
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > npm-audit.json || true
+          node build.mjs
+      - name: Verify candidate route inventory
+        run: node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/growth-plan"
       - name: Record narrow live integrity evidence without approving release
         run: node independent-tools/launch/live-integrity-diagnostic.mjs "$RUNNER_TEMP/live-integrity.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

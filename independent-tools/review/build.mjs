@@ -12,6 +12,7 @@ import {verifyReview} from './review-release-gate.mjs';
 import {buildOffline} from './offline-build.mjs';
 import {buildPwa} from './pwa-build.mjs';
 import {validateSponsorPolicy} from './sponsor-policy.mjs';
+import {addGrowth} from './growth-build.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
@@ -108,6 +109,7 @@ await writeFile(join(out,'tools','file-workflows','index.html'),(await readFile(
 await mkdir(join(out,'tools','settings'),{recursive:true});await cp(join(root,'productivity-settings.html'),join(out,'tools','settings','index.html'));
 for(const [kind,title,slug] of [['pdf','PDF workspace','pdf-workspace'],['photo','Photo workspace','photo-workspace']]){const d=join(out,'tools',slug);await mkdir(d,{recursive:true});const page=(await readFile(join(root,'workspace-studio.html'),'utf8')).replaceAll('STUDIO_TITLE',title).replace('data-kind="KIND"','data-kind="'+kind+'"').replace('</head>',productivityHead+'</head>');await writeFile(join(d,'index.html'),page);}
 await restoreStudioDirectory(root,out);
+await addGrowth(root,out,metadata);
 await writeFile(join(out,'launch-metadata.json'),JSON.stringify(metadata,null,2));
 await writeFile(join(out,'sponsor-policy.json'),JSON.stringify(validateSponsorPolicy(),null,2));await buildPwa(out);await buildOffline(out);
 async function walk(d){let result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
