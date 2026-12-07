@@ -13,7 +13,7 @@ jobs:
   prepare:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24 runtime
         with:
@@ -54,6 +54,13 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/review-qa/node_modules" PRODUCTIVITY_REPORT="$RUNNER_TEMP/productivity.json" node independent-tools/review/productivity.test.cjs
+      - name: Verify consolidated workspaces, saved projects, locale and offline processing
+        run: |
+          python3 independent-tools/review/serve.py independent-tools/review-dist > "$RUNNER_TEMP/workspace-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/review-qa/node_modules" WORKSPACE_REPORT="$RUNNER_TEMP/workspace-review.json" node independent-tools/review/workspace-studio.test.cjs
       - name: Verify generated Office documents with independent native readers
         run: |
           sudo apt-get update -qq
@@ -91,6 +98,7 @@ jobs:
             ${{ runner.temp }}/mobile-review.json
             ${{ runner.temp }}/converter-review.json
             ${{ runner.temp }}/productivity.json
+            ${{ runner.temp }}/workspace-review.json
             ${{ runner.temp }}/pdf-reference.txt
           retention-days: 7
   deploy:
