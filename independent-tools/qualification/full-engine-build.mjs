@@ -41,6 +41,10 @@ for(const [slug,r] of Object.entries(advancedRoutes)){
  const page='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(r.title)+' | YorpHives</title><link rel="stylesheet" href="/style.css"><script type="module" src="./qualification.mjs"></script></head><body><main><p><a href="/tools/">← All tools</a></p><h1>'+esc(r.title)+'</h1><p>'+esc(r.description)+'</p><p><strong>Local qualification only.</strong> Synthetic files only. Not approved for hosted distribution.</p>'+form+'<footer><a href="/tools/">Return to studios</a> · <a href="./qualification-manifest.json">Engine evidence</a></footer></main></body></html>';
  await writeFile(join(out,'qualification',slug+'.html'),page);
 }
+await cp(join(root,'universal-local-extension.mjs'),join(out,'universal-extension.mjs'));
+const converterPage=join(out,'tools','converter','index.html');
+const converterHtml=await readFile(converterPage,'utf8');
+await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, audio, video and full Office conversion are not yet enabled here.','Local qualification adds HEIC to JPEG, JPEG/PNG/WebP to AVIF, PDF to TXT and PDF to ZIP of PNG pages. These are not approved for hosted distribution. Audio, video and full Office conversion remain separate.'));
 await restoreStudioDirectory(join(src,'review'),out,{internalRoutes:advancedRoutes});
 // Prevent confusion between this local build and the approved reduced review artifact.
 await writeFile(join(out,'release-manifest.json'),JSON.stringify({scope:'LOCAL FULL ENGINE QUALIFICATION ONLY',releaseApproved:false,sourceReviewRevision:publicManifest.revision,toolCount:69,studioCardCount:34,originalOperationCount:63,qualificationOnly:Object.keys(advancedRoutes),noUpload:true},null,2));

@@ -1,17 +1,21 @@
 // Local format routing; no new processing dependencies or network endpoints.
 import {MiB,imageHeader} from './core.mjs';
 import {inspectZip} from './safe-zip.mjs';
+import {advancedFormats,advancedRoutes,detectAdvanced,advancedConvert} from './universal-extension.mjs';
 export const limits=Object.freeze({files:12,each:20*MiB,input:40*MiB,output:48*MiB});
-export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF'});
-const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf'};
+export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF',zip:'ZIP',tar:'TAR',tgz:'TAR.GZ',...advancedFormats});
+const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif'};
 const image=['jpg','png','webp'];
-export const routes=Object.freeze(Object.fromEntries(Object.entries({
+const basicRoutes={
  jpg:['png','webp','jpg','pdf'],png:['jpg','webp','png','pdf'],webp:['jpg','png','webp','pdf'],
- svg:['png'],csv:['json','xlsx'],json:['csv'],xlsx:['csv','json','pdf'],txt:['docx'],docx:['pdf']
-}).map(([k,v])=>[k,Object.freeze(v)])));
+ svg:['png'],csv:['json','xlsx'],json:['csv'],xlsx:['csv','json','pdf'],txt:['docx'],docx:['pdf'],zip:['tar','tgz'],tar:['zip','tgz'],tgz:['zip','tar']};
+export const routes=Object.freeze(Object.fromEntries([...new Set([...Object.keys(basicRoutes),...Object.keys(advancedRoutes)])].map(k=>[k,Object.freeze([...(basicRoutes[k]||[]),...(advancedRoutes[k]||[])])])));
 export const pairCount=Object.values(routes).reduce((n,v)=>n+v.length,0);
 const ext=f=>String(f.name||'').split('.').at(-1).toLowerCase();
 export function pairLimit(from,to){
+ if(['zip','tar','tgz'].includes(from))return 12*MiB;
+ if(from==='pdf')return 12*MiB;
+ if(from==='heic')return 8*MiB;
  if(image.includes(from))return to==='pdf'?8*MiB:20*MiB;
  if(from==='xlsx'&&to!=='pdf')return 8*MiB;
  return 2*MiB;
@@ -20,6 +24,10 @@ export function availableTargets(from,bytes,encoders=['jpg','png','webp']){
  return (routes[from]||[]).filter(to=>bytes<=pairLimit(from,to)&&(!image.includes(to)||encoders.includes(to)));
 }
 export function noteFor(from,to){
+ if(from==='pdf')return to==='txt'?'Digital text only; scanned pages need OCR.':'ZIP containing a PNG for each page.';
+ if(to==='avif')return 'Local qualification only; output limited to 4 megapixels.';
+ if(from==='heic')return 'Local qualification only; verify orientation.';
+ if(['zip','tar','tgz'].includes(from))return 'Regular files only; original filesystem metadata is not retained.';
  if((from==='docx'||from==='xlsx')&&to==='pdf')return 'Text/cell content only; printable ASCII. Original layout, charts and styling are not preserved.';
  if(from==='xlsx')return 'First worksheet, cached values only. Formulas are not recalculated; formatting is not preserved.';
  if(from==='csv'&&to==='xlsx')return 'Cells are written as text; formulas are not executed.';
@@ -40,9 +48,13 @@ export async function detectFormat(file){
   const h=imageHeader(b);return {format:({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[h.mime],width:h.width,height:h.height};
  }
  if(prefix.startsWith('%PDF-'))return {format:'pdf'};
+ const advanced=await detectAdvanced(file,b);if(advanced)return advanced;
+ if(b[0]===31&&b[1]===139){if(!/\.(tgz|tar\.gz)$/i.test(file.name||''))throw Error('Only GZIP-compressed TAR archives (.tar.gz or .tgz) are supported.');return {format:'tgz'};}
+ if(b.length>=512&&String.fromCharCode(...b.subarray(257,262))==='ustar')return {format:'tar'};
  if(b[0]===80&&b[1]===75){
-  if(file.size>8*MiB)throw Error('Office documents are limited to 8 MB.');
   const {entries}=inspectZip(b);
+  if(!entries.has('[Content_Types].xml'))return {format:'zip'};
+  if(file.size>8*MiB)throw Error('Office documents are limited to 8 MB.');
   const word=entries.has('word/document.xml'),excel=entries.has('xl/workbook.xml');
   if(!entries.has('[Content_Types].xml')||word===excel||[...entries.keys()].some(p=>/vbaProject\.bin$/i.test(p)))throw Error('Unsupported archive or macro-enabled Office file.');
   return {format:word?'docx':'xlsx'};
@@ -67,13 +79,15 @@ export async function detectFormat(file){
  throw Error('Unsupported format. Select a supported image, CSV, JSON, TXT, DOCX or XLSX.');
 }
 export function conversionName(name,to){const stem=String(name||'file').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,90)||'file';return stem+'.'+to;}
-export function needsDocument(from,to){return from==='svg'||from==='xlsx'||from==='docx';}
+export function needsDocument(from,to){return from==='svg'||from==='xlsx'||from==='docx'||(advancedRoutes[from]||[]).includes(to);}
 export async function convertOne(file,from,to,settings={},progress=()=>{},signal){
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};check();
  if(!(file instanceof Blob)||!(routes[from]||[]).includes(to)||file.size>pairLimit(from,to))throw Error('Unsupported conversion or file exceeds its format limit.');
  const actual=await detectFormat(file);if(actual.format!==from)throw Error('File type changed. Select the file again.');check();
  let r;
- if(image.includes(from)){
+ if((advancedRoutes[from]||[]).includes(to)){r=await advancedConvert(file,from,to,settings,progress,signal);}
+ else if(['zip','tar','tgz'].includes(from)){r=await (await import('./archive-convert.mjs')).archiveConvert(file,from,to);}
+ else if(image.includes(from)){
   if(to==='pdf'){r=await (await import('./studio-ops.mjs')).studioOperation([file],{operation:'images-to-pdf'},progress);}
   else {
    const quality=Number(settings.quality??90),maxEdge=Number(settings.maxEdge??6000),target=String(settings.target??'').trim();
