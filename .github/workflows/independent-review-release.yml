@@ -88,9 +88,12 @@ jobs:
     needs: prepare
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206' && needs.prepare.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: yorphives-free-tools-preview
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
@@ -185,3 +188,14 @@ jobs:
               if not verified: failed.append(label)
           if failed: raise SystemExit('Hosted release not verified: '+', '.join(failed))
           PY
+      - name: Verify hosted converter on three browser engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hosted-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/hosted-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          NODE_PATH="$RUNNER_TEMP/hosted-qa/node_modules" REVIEW_URL=https://review-independent-tools.yorphives-freemium-review.pages.dev/ CONVERTER_REPORT="$RUNNER_TEMP/hosted-converter.json" node independent-tools/review/universal.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hosted-converter-evidence
+          path: ${{ runner.temp }}/hosted-converter.json
+          retention-days: 7

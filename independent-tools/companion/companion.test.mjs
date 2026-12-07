@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {validatePreset,presets} from '../review/conversion-presets.mjs';
+const cli=join(dirname(fileURLToPath(import.meta.url)),'yhconvert.mjs');
+const run=(...args)=>spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:20000});
+test('portable presets are strict and round trip',()=>{for(const p of presets)assert.deepEqual(validatePreset(JSON.parse(JSON.stringify(p))),p);assert.throws(()=>validatePreset({version:1,name:'bad',to:'exe',quality:90,maxEdge:100}));assert.throws(()=>validatePreset({...presets[0],quality:101}));});
+test('checksum and errors',async()=>{const dir=await mkdtemp(join(tmpdir(),'yh-test-'));try{const p=join(dir,'input file.txt');await writeFile(p,'abc');const r=run('checksum',p);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout)[0].sha256,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');assert.notEqual(run('convert','--invalid').status,0);assert.equal(run('formats').status,0);}finally{await rm(dir,{recursive:true,force:true});}});

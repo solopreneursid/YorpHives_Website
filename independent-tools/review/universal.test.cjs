@@ -67,6 +67,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const entries=await page.evaluate(async bytes=>{const {unzipSync}=await import('/assets/data.mjs');return Object.keys(unzipSync(Uint8Array.from(bytes)));},Array.from(zip));
    assert.deepEqual(entries.sort(),['01-wrong-extension.jpg','02-source.json']);
    await reset();
+   await selectFiles([sources.png,sources.jpg]);await page.locator('#uc-preset').selectOption('1');await page.locator('#uc-apply-preset').click();assert.equal(await page.locator('.uc-row').nth(0).locator('select').inputValue(),'jpg');assert.equal(await page.locator('#uc-quality').inputValue(),'75');await page.locator('#uc-export-preset').click();const preset=JSON.parse((await download('#uc-preset-status a')).toString());assert.equal(preset.to,'jpg');assert.equal(preset.quality,75);await reset();
    const rejected=await page.evaluate(async()=>{const {zipSync}=await import('/assets/data.mjs');const {archiveConvert}=await import('/archive-convert.mjs');try{await archiveConvert(new Blob([zipSync({'../bad.txt':new Uint8Array([1])})]),'zip','tar');return false;}catch{return true;}});
    assert.equal(rejected,true,'Unsafe archive path must fail');
    await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['Name,Value\nTest,1'],'drop.csv',{type:'text/csv'}));document.getElementById('uc-drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});

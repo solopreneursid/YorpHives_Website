@@ -1,3 +1,4 @@
+import {presets,validatePreset} from './conversion-presets.mjs';
 import {limits,formats,routes,validBatch,detectFormat,availableTargets,noteFor,needsDocument,convertOne} from './universal-core.mjs';
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,handler)=>{const b=node('button',text,'uc-secondary');b.type='button';b.addEventListener('click',handler);return b;};
@@ -10,6 +11,7 @@ function ready(){return state.rows.filter(r=>r.result);}
 function setBusy(on){state.busy=on;render();}
 function render(){
  const locked=state.busy||state.scanning;
+ for(const id of ['uc-preset','uc-apply-preset','uc-export-preset','uc-import-preset'])el(id).disabled=locked;
  input.disabled=locked;run.disabled=locked||!state.rows.some(r=>r.to);cancel.disabled=!state.busy;zip.disabled=locked||!ready().length;el('uc-clear').disabled=locked||!state.rows.length;
  
  const compatible=state.rows.filter(r=>r.options.length);
@@ -94,3 +96,24 @@ cancel.addEventListener('click',stop);
 window.addEventListener('pagehide',()=>{stop();for(const r of state.rows)revoke(r);clearZip();});
 (async()=>{try{const c=new OffscreenCanvas(2,2);const b=await c.convertToBlob({type:'image/webp'});if(b.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
 render();
+
+const presetSelect=el('uc-preset'),presetStatus=el('uc-preset-status');
+presetSelect.replaceChildren(...presets.map((p,i)=>new Option(p.name,String(i))));
+function applyPreset(p){
+ if(state.busy||state.scanning)return;
+ p=validatePreset(p);el('uc-quality').value=p.quality;el('uc-edge').value=p.maxEdge;el('uc-target').value='';
+ let count=0;
+ for(const r of state.rows)if(['jpg','png','webp','avif','heic'].includes(r.from)&&r.options.includes(p.to)){revoke(r);r.to=p.to;r.state='Ready';r.error='';count++;}
+ clearZip();render();presetStatus.textContent=p.name+' applied to '+count+' compatible files. Incompatible rows unchanged.';
+}
+el('uc-apply-preset').addEventListener('click',()=>applyPreset(presets[Number(presetSelect.value)]));
+el('uc-import-preset').addEventListener('change',async e=>{
+ const file=e.target.files[0];try{if(!file||file.size>8192)throw Error('Choose a preset JSON under 8 KB.');applyPreset(validatePreset(JSON.parse(await file.text())));}catch(err){presetStatus.textContent=err.message;}finally{e.target.value='';}
+});
+el('uc-export-preset').addEventListener('click',()=>{
+ try{const targets=[...new Set(state.rows.filter(r=>['jpg','png','webp'].includes(r.from)&&['jpg','png','webp'].includes(r.to)).map(r=>r.to))];if(targets.length!==1)throw Error('Select one common image output format before exporting.');
+ const p=validatePreset({version:1,name:'Custom image preset',to:targets[0],quality:Number(el('uc-quality').value),maxEdge:Number(el('uc-edge').value)});
+ if(el('uc-target').value)throw Error('Target-size settings are not portable in preset version 1.');
+ const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/octet-stream'}));const a=node('a','Download preset','uc-download');a.href=url;a.download='conversion-preset.json';presetStatus.replaceChildren(a);setTimeout(()=>{URL.revokeObjectURL(url);if(a.isConnected)a.replaceWith('Preset link expired; export again.');},60000);
+ }catch(err){presetStatus.textContent=err.message;}
+});
