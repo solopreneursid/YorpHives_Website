@@ -1,0 +1,1 @@
+import {clearProjects} from './local-projects.mjs';const b=document.getElementById('yp-delete-projects');if(b)b.onclick=async()=>{b.disabled=true;try{await clearProjects();document.getElementById('yp-project-status').textContent='Saved projects deleted.';}catch(e){document.getElementById('yp-project-status').textContent=e.message;}finally{b.disabled=false;}};

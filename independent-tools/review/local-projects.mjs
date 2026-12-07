@@ -1,0 +1,7 @@
+const DB='yh-local-projects-v1',MAX=40*1048576;
+function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('projects',{keyPath:'kind'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Project storage blocked; close other tool tabs.'));});}
+async function tx(mode,fn){const db=await open();try{return await new Promise((resolve,reject)=>{const t=db.transaction('projects',mode),r=fn(t.objectStore('projects'));t.oncomplete=()=>resolve(r?.result);t.onabort=t.onerror=()=>reject(t.error||Error('Storage failed.'));});}finally{db.close();}}
+function valid(kind,files){if(!['pdf','photo'].includes(kind)||!Array.isArray(files)||!files.length||files.length>12||files.some(f=>!(f instanceof File)||!f.size)||files.reduce((n,f)=>n+f.size,0)>MAX)throw Error('Invalid local project.');}
+export async function saveProject(kind,files,state){valid(kind,files);await tx('readwrite',s=>s.put({kind,version:1,files:files.map(f=>({blob:f,name:f.name,type:f.type})),state}));}
+export async function loadProject(kind){const p=await tx('readonly',s=>s.get(kind));if(!p)return null;if(p.version!==1)throw Error('Unsupported project version');const files=p.files.map(f=>new File([f.blob],f.name,{type:f.type}));valid(kind,files);return {files,state:p.state};}
+export async function clearProjects(kind){await tx('readwrite',s=>kind?s.delete(kind):s.clear());}
