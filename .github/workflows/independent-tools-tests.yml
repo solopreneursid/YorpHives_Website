@@ -74,6 +74,7 @@ jobs:
           node build.mjs
           node binary-evidence.mjs
           node distribution-source-review.mjs
+          node pdfjs-distribution-audit.mjs
           python3 font-source-evidence.py
           node -e "const a=JSON.parse(require('node:fs').readFileSync('npm-audit.json'));if(!a.metadata||a.metadata.vulnerabilities.total!==0)process.exit(1);console.log('Qualification npm audit: zero known findings');"
       - name: Install browser runner for advanced qualification
