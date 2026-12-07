@@ -75,3 +75,5 @@ form.onsubmit=async e=>{e.preventDefault();if(!current||active)return;clear();co
 for(const [name,reason] of pending){const li=document.createElement('li');li.textContent=name+' — '+reason;el('pending-list').append(li);}
 window.addEventListener('pagehide',()=>{cancel();clear();});render();
 const direct=/^\/tools\/([a-z0-9-]+)\/?(?:index\.html)?$/.exec(location.pathname);if(direct){const tool=catalog.find(t=>t[0]===direct[1]);if(tool)open(tool);}
+
+if(direct&&current){import('./file-handoff.mjs').then(({receiveFiles})=>receiveFiles(async files=>{if(file.disabled||(!file.multiple&&files.length!==1))throw Error('Incompatible selection');const dt=new DataTransfer();for(const f of files)dt.items.add(f);file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));}));}

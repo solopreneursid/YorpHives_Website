@@ -122,3 +122,5 @@ el('uc-export-preset').addEventListener('click',()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/octet-stream'}));const a=node('a','Download preset','uc-download');a.href=url;a.download='conversion-preset.json';presetStatus.replaceChildren(a);setTimeout(()=>{URL.revokeObjectURL(url);if(a.isConnected)a.replaceWith('Preset link expired; export again.');},60000);
  }catch(err){presetStatus.textContent=err.message;}
 });
+
+import('./file-handoff.mjs').then(({receiveFiles})=>receiveFiles(async files=>{for(let i=0;state.scanning&&i<100;i++)await new Promise(r=>setTimeout(r,50));if(state.scanning||state.busy)throw Error('Converter not ready');await add(files);if(!state.rows.length)throw Error('Files rejected');}));
