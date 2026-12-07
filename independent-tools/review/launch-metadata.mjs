@@ -1,6 +1,6 @@
 // Preview-only launch metadata. No public indexing, claims or payment activation.
 import {catalog} from './catalog.mjs';
-const extras=[['converter','File converter','Files','Convert supported files locally in batches.'],['file-workflows','File workflows','Files','Create ZIP archives, calculate checksums and inspect supported media.']];
+const extras=[['converter','File converter','Files','Convert supported files locally in batches.'],['file-workflows','File workflows','Files','Create ZIP archives, calculate checksums and inspect supported media.'],['pdf-workspace','PDF workspace','PDF','Organize, rotate, duplicate and watermark PDF pages.'],['photo-workspace','Photo workspace','Image','Crop, rotate, flip, resize and convert images.']];
 export const launchCandidates=Object.freeze([...catalog.map(([slug,title,category,,,description])=>({slug,title,category,description})),...extras.map(([slug,title,category,description])=>({slug,title,category,description}))].map(x=>Object.freeze({...x,path:'/tools/'+x.slug+'/',indexingApproved:false,related:catalog.filter(t=>t[2]===x.category&&t[0]!==x.slug).slice(0,4).map(t=>'/tools/'+t[0]+'/')})));
 export function launchMetadata(){
  const paths=new Set();

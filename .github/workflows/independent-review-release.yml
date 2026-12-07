@@ -28,6 +28,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > npm-audit.json || true
           node build.mjs
+      - name: Generate private launch readiness evidence
+        run: node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/launch-plan"
       - name: Install pinned browser runner and three engines
         run: |
           npm install --prefix "$RUNNER_TEMP/review-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
@@ -100,6 +102,7 @@ jobs:
             ${{ runner.temp }}/productivity.json
             ${{ runner.temp }}/workspace-review.json
             ${{ runner.temp }}/pdf-reference.txt
+            ${{ runner.temp }}/launch-plan/seo-launch-plan.json
           retention-days: 7
   deploy:
     needs: prepare

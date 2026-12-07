@@ -319,3 +319,322 @@ const rows=[
 export const localizedTitles=Object.freeze(Object.fromEntries(rows.map(([id,hi,es])=>[id,Object.freeze({hi,es})])));
 export function titleFor(t,lang){return localizedTitles[t.id]?.[lang]||t.title;}
 export function currentLanguage(){try{const x=localStorage.getItem('yh-preview-language-v1');return ['en','hi','es'].includes(x)?x:'en';}catch{return 'en';}}
+
+const descriptions=[
+ [
+  "image-compress",
+  "लक्ष्य KB या गुणवत्ता के अनुसार फ़ाइल का आकार घटाएँ।",
+  "Reduce el tamaño mediante un objetivo en KB o un ajuste de calidad."
+ ],
+ [
+  "image-convert",
+  "JPEG, PNG या WebP बदलें और आकार समायोजित करें।",
+  "Convierte JPEG, PNG o WebP y cambia sus dimensiones."
+ ],
+ [
+  "pdf-merge",
+  "चुने हुए क्रम में कई दस्तावेज़ जोड़ें।",
+  "Combina varios documentos en el orden elegido."
+ ],
+ [
+  "pdf-select",
+  "पृष्ठों को किसी भी क्रम में चुनें।",
+  "Selecciona páginas en cualquier orden."
+ ],
+ [
+  "pdf-rotate",
+  "चुने हुए पृष्ठ घुमाएँ।",
+  "Gira las páginas seleccionadas."
+ ],
+ [
+  "pdf-optimize",
+  "छवियों को दोबारा संपीड़ित किए बिना संरचना अनुकूलित करें।",
+  "Optimiza la estructura sin recomprimir imágenes."
+ ],
+ [
+  "pdf-number",
+  "पृष्ठ संख्या जोड़ें।",
+  "Añade números de página."
+ ],
+ [
+  "pdf-watermark",
+  "टेक्स्ट वॉटरमार्क जोड़ें।",
+  "Añade una marca de agua de texto."
+ ],
+ [
+  "pdf-metadata",
+  "सामान्य फ़ील्ड हटाएँ; यह पूर्ण डेटा सफ़ाई नहीं है।",
+  "Borra campos básicos; no es un saneamiento completo."
+ ],
+ [
+  "csv-json",
+  "संरचित CSV डेटा को JSON में बदलें।",
+  "Convierte datos CSV estructurados a JSON."
+ ],
+ [
+  "csv-xlsx",
+  "टेक्स्ट सेल वाली XLSX वर्कबुक बनाएँ।",
+  "Crea un libro XLSX con celdas de texto."
+ ],
+ [
+  "text-docx",
+  "UTF-8 टेक्स्ट से DOCX बनाएँ।",
+  "Crea un DOCX a partir de texto UTF-8."
+ ],
+ [
+  "docx-content-pdf",
+  "केवल प्रिंट योग्य ASCII टेक्स्ट निकालें, मूल लेआउट नहीं।",
+  "Extrae texto ASCII imprimible, sin conservar el diseño."
+ ],
+ [
+  "xlsx-content-pdf",
+  "कैश किए हुए प्रिंट योग्य ASCII सेल मान निर्यात करें, लेआउट नहीं।",
+  "Exporta valores de celda ASCII imprimibles almacenados, sin conservar el diseño."
+ ],
+ [
+  "sha256",
+  "फ़ाइल की अखंडता का हैश निकालें।",
+  "Calcula el hash de integridad del archivo."
+ ],
+ [
+  "zip",
+  "एक फ़ाइल को ZIP में संपीड़ित करें।",
+  "Comprime un archivo en ZIP."
+ ],
+ [
+  "zip-inspect",
+  "बिना निकाले फ़ाइलों के नाम और आकार देखें।",
+  "Enumera nombres y tamaños sin extraer archivos."
+ ],
+ [
+  "still-video",
+  "संगत ब्राउज़र में छोटा IVF वीडियो बनाएँ।",
+  "Crea un vídeo IVF corto en un navegador compatible."
+ ],
+ [
+  "json-csv",
+  "नेस्टेड JSON को समतल करें और स्प्रेडशीट फ़ॉर्मूले निष्क्रिय करें।",
+  "Aplana JSON anidado y neutraliza fórmulas de hojas de cálculo."
+ ],
+ [
+  "json-format",
+  "JSON की जाँच करें और कुंजियों को क्रम में फ़ॉर्मैट करें।",
+  "Valida y formatea JSON con claves ordenadas."
+ ],
+ [
+  "url-decode",
+  "प्रतिशत-एन्कोडेड UTF-8 को सख्ती से डिकोड करें।",
+  "Decodifica UTF-8 codificado con porcentajes de forma estricta."
+ ],
+ [
+  "image-smart",
+  "मापी गई गुणवत्ता सीमा पूरी करने वाला सबसे छोटा मूल एन्कोडिंग चुनें।",
+  "Selecciona la codificación nativa más pequeña que cumpla los umbrales de calidad medidos."
+ ],
+ [
+  "pdf-remove-pages",
+  "बाकी पृष्ठों का क्रम बनाए रखते हुए चुने हुए पृष्ठ हटाएँ।",
+  "Elimina páginas seleccionadas conservando el orden de las restantes."
+ ],
+ [
+  "pdf-page-counter",
+  "बिना एन्क्रिप्शन वाले PDF के पृष्ठ गिनें।",
+  "Cuenta las páginas de un PDF sin cifrar."
+ ],
+ [
+  "pdf-flatten",
+  "समर्थित इंटरैक्टिव फ़ॉर्म फ़ील्ड स्थिर करें।",
+  "Aplana los campos interactivos compatibles."
+ ],
+ [
+  "images-to-pdf",
+  "JPEG, PNG और WebP छवियों को PDF में जोड़ें।",
+  "Combina imágenes JPEG, PNG y WebP en un PDF."
+ ],
+ [
+  "batch-image-converter",
+  "कई छवियाँ बदलें और ZIP डाउनलोड करें।",
+  "Convierte varias imágenes y descarga un ZIP."
+ ],
+ [
+  "file-format-inspector",
+  "समर्थित फ़ाइल सिग्नेचर पहचानें; मैलवेयर स्कैन नहीं।",
+  "Identifica firmas de archivo compatibles; no analiza malware."
+ ],
+ [
+  "batch-file-renamer",
+  "क्रमिक नाम वाली प्रतियाँ ZIP में बनाएँ।",
+  "Crea copias con nombres secuenciales en un ZIP."
+ ],
+ [
+  "duplicate-file-finder",
+  "SHA-256 मिलाएँ और समान बाइट की पुष्टि करें।",
+  "Compara SHA-256 y verifica que los bytes sean idénticos."
+ ],
+ [
+  "batch-find-replace",
+  "चुनी हुई UTF-8 फ़ाइलों में सटीक टेक्स्ट बदलें।",
+  "Reemplaza texto literal en los archivos UTF-8 seleccionados."
+ ],
+ [
+  "csv-cleaner",
+  "मानों की अतिरिक्त जगह, खाली और दोहराई गई पंक्तियाँ हटाएँ; फ़ॉर्मूला उपसर्ग निष्क्रिय करें।",
+  "Recorta espacios, elimina filas vacías o duplicadas y neutraliza prefijos de fórmulas."
+ ],
+ [
+  "csv-column-extractor",
+  "कॉलम संख्या और क्रम के अनुसार चुनें।",
+  "Selecciona columnas por número y orden."
+ ],
+ [
+  "word-counter",
+  "रिक्त स्थान से अलग शब्द, यूनिकोड कोड पॉइंट और पंक्तियाँ गिनें।",
+  "Cuenta palabras separadas por espacios, puntos de código Unicode y líneas."
+ ],
+ [
+  "case-converter",
+  "UTF-8 टेक्स्ट को बड़े या छोटे अक्षरों में बदलें।",
+  "Convierte texto UTF-8 a mayúsculas o minúsculas."
+ ],
+ [
+  "text-find-replace",
+  "UTF-8 टेक्स्ट में अक्षर-केस संवेदनशील सटीक बदलाव करें।",
+  "Reemplaza texto literal en UTF-8 respetando mayúsculas y minúsculas."
+ ],
+ [
+  "pdf-visual-signature",
+  "टाइप किया हुआ दृश्य हस्ताक्षर जोड़ें; क्रिप्टोग्राफ़िक हस्ताक्षर नहीं।",
+  "Añade una firma visual escrita; no es una firma criptográfica."
+ ],
+ [
+  "pdf-form-filler",
+  "फ़ील्ड नामों की मैपिंग से समर्थित फ़ॉर्म भरें।",
+  "Rellena campos interactivos compatibles mediante un mapa de nombres."
+ ],
+ [
+  "image-cropper",
+  "प्रतिशत निर्देशांकों से छवि काटें।",
+  "Recorta una imagen mediante coordenadas porcentuales."
+ ],
+ [
+  "image-rotate-flip",
+  "घुमाव और प्रतिबिंब लागू करें।",
+  "Aplica rotación y reflejo."
+ ],
+ [
+  "image-watermark",
+  "दिखाई देने वाला टेक्स्ट वॉटरमार्क जोड़ें।",
+  "Añade una marca de agua de texto visible."
+ ],
+ [
+  "image-metadata-cleaner",
+  "मूल मेटाडेटा कॉपी किए बिना पिक्सेल को PNG में फिर से एन्कोड करें।",
+  "Recodifica los píxeles como PNG sin copiar los metadatos originales."
+ ],
+ [
+  "image-privacy-redactor",
+  "चुने हुए पिक्सेल को ठोस काले रंग से बदलें।",
+  "Sustituye los píxeles seleccionados por negro sólido."
+ ],
+ [
+  "passport-photo-maker",
+  "चुने हुए पिक्सेल आकार में छवि फ़िट करें; आधिकारिक मानक की पुष्टि नहीं।",
+  "Ajusta la imagen a dimensiones elegidas; no verifica requisitos oficiales."
+ ],
+ [
+  "image-publishing-pack",
+  "PNG के कई संस्करण ZIP में बनाएँ।",
+  "Genera variantes PNG en un ZIP."
+ ],
+ [
+  "xlsx-file-to-csv",
+  "वर्कशीट के कैश किए गए सेल मान निर्यात करें।",
+  "Exporta valores de celda almacenados de una hoja."
+ ],
+ [
+  "xlsx-file-to-json",
+  "पहली पंक्ति को JSON फ़ील्ड नामों की तरह उपयोग करें।",
+  "Usa la primera fila como nombres de campos JSON."
+ ],
+ [
+  "spreadsheet-merger",
+  "समान हेडर वाली वर्कशीट टेक्स्ट सेल के रूप में जोड़ें।",
+  "Combina hojas con encabezados coincidentes como celdas de texto."
+ ],
+ [
+  "zip-extractor",
+  "CRC और आकार की जाँच के साथ एक नामित एंट्री निकालें।",
+  "Extrae una entrada por nombre verificando CRC y tamaño."
+ ],
+ [
+  "invoice-generator",
+  "सटीक दशमलव कुल वाली मदवार PDF चालान बनाएँ।",
+  "Crea una factura PDF detallada con totales decimales exactos."
+ ],
+ [
+  "quotation-generator",
+  "सटीक दशमलव कुल वाला मदवार PDF मूल्य प्रस्ताव बनाएँ।",
+  "Crea un presupuesto PDF detallado con totales decimales exactos."
+ ],
+ [
+  "certificate-generator",
+  "प्रिंट करने योग्य उपलब्धि प्रमाणपत्र बनाएँ।",
+  "Crea un certificado de logro imprimible."
+ ],
+ [
+  "business-proposal-generator",
+  "कई पृष्ठों वाला PDF व्यावसायिक प्रस्ताव बनाएँ।",
+  "Crea una propuesta comercial PDF de varias páginas."
+ ],
+ [
+  "text-diff",
+  "सीमित पंक्ति-दर-पंक्ति तुलना करें।",
+  "Compara línea por línea con límites de procesamiento."
+ ],
+ [
+  "regex-tester",
+  "समय सीमा वाले वर्कर में रेगुलर एक्सप्रेशन चलाएँ।",
+  "Ejecuta expresiones regulares en un worker con límite de tiempo."
+ ],
+ [
+  "qr-code-generator",
+  "खाली सीमा सहित UTF-8 QR PNG बनाएँ।",
+  "Crea un QR PNG UTF-8 con zona silenciosa."
+ ],
+ [
+  "svg-to-png",
+  "सुरक्षित सीमित SVG प्रारूप को रास्टर छवि बनाएँ।",
+  "Rasteriza un subconjunto seguro y restringido de SVG."
+ ],
+ [
+  "qr-code-scanner",
+  "लिंक खोले बिना QR छवियाँ स्थानीय रूप से डिकोड करें।",
+  "Decodifica imágenes QR localmente sin abrir enlaces."
+ ],
+ [
+  "barcode-generator",
+  "CODE128, CODE39 या EAN-13 PNG बनाएँ।",
+  "Genera PNG CODE128, CODE39 o EAN-13."
+ ],
+ [
+  "converter",
+  "समर्थित फ़ाइलों का एक साथ रूपांतरण करें।",
+  "Convierte archivos compatibles por lotes."
+ ],
+ [
+  "file-workflows",
+  "आर्काइव और चेकसम उपयोगिताएँ।",
+  "Utilidades de archivos comprimidos y sumas de verificación."
+ ],
+ [
+  "pdf-workspace",
+  "PDF पृष्ठ व्यवस्थित, घुमाएँ, दोहराएँ और वॉटरमार्क जोड़ें।",
+  "Organiza, gira, duplica páginas y añade marcas de agua."
+ ],
+ [
+  "photo-workspace",
+  "छवि काटें, घुमाएँ, पलटें, आकार और प्रारूप बदलें।",
+  "Recorta, gira, voltea, redimensiona y convierte imágenes."
+ ]
+];
+export const localizedDescriptions=Object.freeze(Object.fromEntries(descriptions.map(([id,hi,es])=>[id,Object.freeze({hi,es})])));
