@@ -4,7 +4,7 @@ import {inspectZip} from './safe-zip.mjs';
 import {advancedFormats,advancedRoutes,detectAdvanced,advancedConvert} from './universal-extension.mjs';
 export const limits=Object.freeze({files:12,each:20*MiB,input:40*MiB,output:48*MiB});
 export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF',zip:'ZIP',tar:'TAR',tgz:'TAR.GZ',...advancedFormats});
-const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif',wav:'audio/wav',mp3:'audio/mpeg',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska'};
+const mime={txt:'text/plain',jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif',wav:'audio/wav',mp3:'audio/mpeg',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska'};
 const image=['jpg','png','webp'];
 const basicRoutes={
  jpg:['png','webp','jpg','pdf'],png:['jpg','webp','png','pdf'],webp:['jpg','png','webp','pdf'],
@@ -108,7 +108,7 @@ export async function convertOne(file,from,to,settings={},progress=()=>{},signal
   r=await (await import('./release-ops.mjs')).releaseOperation(file,{operation:op});
  }
  check();
- if(!(r?.blob instanceof Blob)||!r.blob.size||r.blob.size>40*MiB||r.blob.type!==mime[to])throw Error('Unexpected output format or size.');
+ if(!(r?.blob instanceof Blob)||!r.blob.size||r.blob.size>40*MiB||r.blob.type!==mime[to])throw Error(`Unexpected output for ${from} to ${to}: expected ${mime[to]}, received ${r?.blob?.type || 'unknown'} (${r?.blob?.size ?? 0} bytes).`);
  return {...r,filename:conversionName(file.name,to),note:[noteFor(from,to),r.note,r.metTarget===false?'Target size not reached.':''].filter(Boolean).join(' ')};
 }
 export async function packResults(entries){
