@@ -1,0 +1,3 @@
+// Exact known first-party agents, not a claim that remaining requests are human.
+export const monitorAgents=Object.freeze(['YorpHivesHQ-ReadOnly/1.0 (+founder owned research)','YorpHives-ReadOnly-FreeTools-Watchdog/1.0','YorpHives-ReadOnly-SEO-Audit/1.0','YorpHives-Public-Cutover-Comparison/1.0','YorpHives-ReadOnly-Commercial-Preflight/1.0']);
+export function splitRequests(rows){let total=0,monitor=0;for(const row of rows){if(!Number.isSafeInteger(row.count)||row.count<0||typeof row.agent!=='string')throw Error('Invalid aggregate row');total+=row.count;if(monitorAgents.includes(row.agent))monitor+=row.count;if(!Number.isSafeInteger(total))throw Error('Count exceeds safe integer');}return {total,knownMonitor:monitor,unclassified:total-monitor,humanVisitors:null};}

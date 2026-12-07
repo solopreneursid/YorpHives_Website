@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "revision": "f05cd224f37b6b7c88050de5cb1a34aef476a71b",
+  "scope": "physical-device-only",
+  "devices": [
+    {
+      "platform": "Android Chrome",
+      "state": "not-tested-on-physical-device",
+      "required": [
+        "record exact OS and browser version",
+        "install via supported native browser action or document unavailable",
+        "disconnect and reopen",
+        "convert sample CSV to JSON and inspect output",
+        "save/restore PDF and photo projects",
+        "download and inspect files",
+        "remove offline cache and uninstall where supported"
+      ]
+    },
+    {
+      "platform": "iPhone Safari",
+      "state": "not-tested-on-physical-device",
+      "required": [
+        "record exact OS and browser version",
+        "install via supported native browser action or document unavailable",
+        "disconnect and reopen",
+        "convert sample CSV to JSON and inspect output",
+        "save/restore PDF and photo projects",
+        "download and inspect files",
+        "remove offline cache and uninstall where supported"
+      ]
+    },
+    {
+      "platform": "Windows Edge or Chrome",
+      "state": "not-tested-on-physical-device",
+      "required": [
+        "record exact OS and browser version",
+        "install via supported native browser action or document unavailable",
+        "disconnect and reopen",
+        "convert sample CSV to JSON and inspect output",
+        "save/restore PDF and photo projects",
+        "download and inspect files",
+        "remove offline cache and uninstall where supported"
+      ]
+    },
+    {
+      "platform": "macOS Safari",
+      "state": "not-tested-on-physical-device",
+      "required": [
+        "record exact OS and browser version",
+        "install via supported native browser action or document unavailable",
+        "disconnect and reopen",
+        "convert sample CSV to JSON and inspect output",
+        "save/restore PDF and photo projects",
+        "download and inspect files",
+        "remove offline cache and uninstall where supported"
+      ]
+    },
+    {
+      "platform": "Linux Firefox",
+      "state": "not-tested-on-physical-device",
+      "required": [
+        "record exact OS and browser version",
+        "install via supported native browser action or document unavailable",
+        "disconnect and reopen",
+        "convert sample CSV to JSON and inspect output",
+        "save/restore PDF and photo projects",
+        "download and inspect files",
+        "remove offline cache and uninstall where supported"
+      ]
+    }
+  ],
+  "founderAcceptance": false
+}

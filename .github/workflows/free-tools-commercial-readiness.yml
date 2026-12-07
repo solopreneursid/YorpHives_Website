@@ -1,0 +1,33 @@
+name: Free Tools commercial readiness (read-only)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/**', '.github/workflows/free-tools-commercial-readiness.yml']
+permissions:
+  contents: read
+concurrency:
+  group: free-tools-commercial-readiness
+  cancel-in-progress: true
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Validate migration and measurement controls
+        run: |
+          node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
+          python3 independent-tools/launch/search-console-report.test.py
+      - name: Record narrow live integrity evidence without approving release
+        run: node independent-tools/launch/live-integrity-diagnostic.mjs "$RUNNER_TEMP/live-integrity.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: live-integrity-diagnostic
+          path: ${{ runner.temp }}/live-integrity.json
+          retention-days: 14
