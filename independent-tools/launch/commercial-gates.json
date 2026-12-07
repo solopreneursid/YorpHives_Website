@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "productionApproved": false,
+  "advancedDistributionApproved": false,
+  "channels": {
+    "adsense": "awaiting current provider approval and scoped integration",
+    "razorpay": "verify existing support link and settlement eligibility",
+    "sponsorship": "local proposal only; terms/contact/audience evidence pending",
+    "affiliate": "no program or placement approved",
+    "premium": "no prices or paid entitlements approved",
+    "api": "defer until validated demand and budget"
+  },
+  "analytics": {
+    "localPilot": "qualified",
+    "centralCollectorEnabled": false,
+    "required": [
+      "consent",
+      "bounded anonymous events",
+      "bot/CI exclusion",
+      "retention and cost cap",
+      "privacy review"
+    ]
+  },
+  "launchRequired": [
+    "issue109-origin-and-rendered-integrity",
+    "route-equivalence-and-retention",
+    "production-artifact-backup-and-rollback-rehearsal",
+    "device-acceptance",
+    "founder-approval"
+  ]
+}

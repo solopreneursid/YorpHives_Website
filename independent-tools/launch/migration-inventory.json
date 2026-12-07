@@ -1,0 +1,1043 @@
+{
+  "schema": 1,
+  "activationApproved": false,
+  "counts": {
+    "legacy": 143,
+    "candidates": 69,
+    "overlap": 39,
+    "legacyOnly": 104,
+    "newOnly": 30
+  },
+  "routes": [
+    {
+      "path": "/tools/word-counter/",
+      "title": "Word & Character Counter",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Count words and characters"
+    },
+    {
+      "path": "/tools/case-converter/",
+      "title": "Text Case Converter",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Convert text case"
+    },
+    {
+      "path": "/tools/slug-generator/",
+      "title": "URL Slug Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/duplicate-line-remover/",
+      "title": "Duplicate Line Remover",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/line-sorter/",
+      "title": "Line Sorter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/whitespace-cleaner/",
+      "title": "Whitespace Cleaner",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/text-find-replace/",
+      "title": "Text Find & Replace",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Find and replace text"
+    },
+    {
+      "path": "/tools/text-diff/",
+      "title": "Text Difference Checker",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Compare text files"
+    },
+    {
+      "path": "/tools/base64-tool/",
+      "title": "Base64 Encoder & Decoder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/url-encoder/",
+      "title": "URL Encoder & Decoder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/html-entities/",
+      "title": "HTML Entity Encoder & Decoder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/json-to-csv/",
+      "title": "JSON to CSV Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/csv-to-json/",
+      "title": "CSV to JSON Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/url-parser/",
+      "title": "URL Parser",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/uuid-generator/",
+      "title": "UUID Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/hash-generator/",
+      "title": "SHA Hash Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/jwt-decoder/",
+      "title": "JWT Decoder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/unix-timestamp/",
+      "title": "Unix Timestamp Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/percentage-calculator/",
+      "title": "Percentage Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/discount-calculator/",
+      "title": "Discount Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/profit-margin/",
+      "title": "Profit Margin Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/tip-calculator/",
+      "title": "Tip & Bill Split Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/sales-tax-calculator/",
+      "title": "Sales Tax Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/unit-converter/",
+      "title": "Unit Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/time-duration/",
+      "title": "Time Duration Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/average-calculator/",
+      "title": "Average & Median Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/color-converter/",
+      "title": "Hex Color Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/contrast-checker/",
+      "title": "Color Contrast Checker",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/gradient-generator/",
+      "title": "CSS Gradient Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/aspect-ratio-calculator/",
+      "title": "Aspect Ratio Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/color-palette/",
+      "title": "Color Palette Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/password-generator/",
+      "title": "Password Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/json-formatter/",
+      "title": "JSON Formatter & Validator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/campaign-url-builder/",
+      "title": "Campaign URL Builder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-resizer/",
+      "title": "Image Resizer & Compressor",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/qr-code-generator/",
+      "title": "QR Code Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate QR code"
+    },
+    {
+      "path": "/tools/markdown-to-html/",
+      "title": "Markdown to HTML Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/regex-tester/",
+      "title": "Regular Expression Tester",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Test regular expression"
+    },
+    {
+      "path": "/tools/json-pointer/",
+      "title": "JSON Pointer Explorer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/json-merge-patch/",
+      "title": "JSON Merge Patch",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/json-lines-converter/",
+      "title": "JSON Lines Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/number-base-converter/",
+      "title": "Number Base Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/text-to-hex/",
+      "title": "Text to Hex Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/ipv4-subnet-calculator/",
+      "title": "IPv4 Subnet Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/word-frequency-counter/",
+      "title": "Word Frequency Counter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/lorem-ipsum-generator/",
+      "title": "Lorem Ipsum Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/reverse-text/",
+      "title": "Reverse Text",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/unicode-inspector/",
+      "title": "Unicode Code Point Inspector",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/list-to-delimited/",
+      "title": "List and Delimiter Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/csv-to-markdown/",
+      "title": "CSV to Markdown Table",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/url-tracking-remover/",
+      "title": "URL Tracking Parameter Remover",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/query-string-builder/",
+      "title": "URL Query Parameter Builder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/mailto-link-generator/",
+      "title": "Email Link Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/meta-tag-generator/",
+      "title": "SEO and Open Graph Meta Tag Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/robots-txt-generator/",
+      "title": "Robots.txt Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/xml-sitemap-generator/",
+      "title": "XML Sitemap Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/business-days-calculator/",
+      "title": "Business Days Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/date-calculator/",
+      "title": "Add or Subtract Days",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/compound-interest-calculator/",
+      "title": "Compound Interest Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/loan-payment-calculator/",
+      "title": "Loan Payment Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/roi-calculator/",
+      "title": "Return on Investment Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/break-even-calculator/",
+      "title": "Break-even Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/reverse-sales-tax-calculator/",
+      "title": "Reverse Sales Tax Calculator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/manual-currency-converter/",
+      "title": "Currency Converter with Manual Rate",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/box-shadow-generator/",
+      "title": "CSS Box Shadow Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/px-to-rem-converter/",
+      "title": "PX to REM Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/css-grid-generator/",
+      "title": "CSS Grid Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-merge/",
+      "title": "Merge PDF Files",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Merge PDFs"
+    },
+    {
+      "path": "/tools/pdf-extract-pages/",
+      "title": "Extract PDF Pages",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-remove-pages/",
+      "title": "Remove PDF Pages",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Delete PDF pages"
+    },
+    {
+      "path": "/tools/pdf-rotate-pages/",
+      "title": "Rotate PDF Pages",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-page-counter/",
+      "title": "PDF Page Counter",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Count PDF pages"
+    },
+    {
+      "path": "/tools/images-to-pdf/",
+      "title": "Images to PDF",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Images to PDF"
+    },
+    {
+      "path": "/tools/image-cropper/",
+      "title": "Image Cropper",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Crop image"
+    },
+    {
+      "path": "/tools/image-rotate-flip/",
+      "title": "Rotate and Flip Image",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Rotate or flip image"
+    },
+    {
+      "path": "/tools/image-watermark/",
+      "title": "Add Text Watermark",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Watermark image"
+    },
+    {
+      "path": "/tools/csv-file-to-xlsx/",
+      "title": "CSV File to Excel",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/xlsx-file-to-csv/",
+      "title": "Excel to CSV",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Excel to CSV"
+    },
+    {
+      "path": "/tools/xlsx-file-to-json/",
+      "title": "Excel to JSON",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Excel to JSON"
+    },
+    {
+      "path": "/tools/images-to-powerpoint/",
+      "title": "Images to PowerPoint",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/powerpoint-text-extractor/",
+      "title": "PowerPoint Text Extractor",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/file-sha256/",
+      "title": "File SHA-256 Checksum",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/file-format-inspector/",
+      "title": "File Format Inspector",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Inspect file format"
+    },
+    {
+      "path": "/tools/batch-file-renamer/",
+      "title": "Batch File Renamer",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Rename files in batch"
+    },
+    {
+      "path": "/tools/zip-file-creator/",
+      "title": "ZIP File Creator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/zip-contents-viewer/",
+      "title": "ZIP Contents Viewer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/conversion-command-builder/",
+      "title": "Open-Source Conversion Command Builder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/json-key-sorter/",
+      "title": "JSON Key Sorter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/csv-column-extractor/",
+      "title": "CSV Column Extractor",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Extract CSV columns"
+    },
+    {
+      "path": "/tools/csv-to-html-table/",
+      "title": "CSV to HTML Table",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/duplicate-file-finder/",
+      "title": "Duplicate File Finder",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Find duplicate files"
+    },
+    {
+      "path": "/tools/batch-find-replace/",
+      "title": "Batch Find and Replace in Files",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Batch text replacement"
+    },
+    {
+      "path": "/tools/pdf-compressor/",
+      "title": "PDF Compressor",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-to-images/",
+      "title": "PDF to JPG or PNG",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-size-target/",
+      "title": "Image to 50KB / 100KB / 200KB",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-page-numbers/",
+      "title": "Add Page Numbers to PDF",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-watermark/",
+      "title": "PDF Text Watermark",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "PDF watermark"
+    },
+    {
+      "path": "/tools/pdf-visual-signature/",
+      "title": "Sign PDF (Visible Signature)",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Add visual PDF signature"
+    },
+    {
+      "path": "/tools/pdf-rearrange-pages/",
+      "title": "Rearrange PDF Pages",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-metadata-cleaner/",
+      "title": "Remove Image EXIF Metadata",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Remove image metadata"
+    },
+    {
+      "path": "/tools/passport-photo-maker/",
+      "title": "Passport Photo Size Maker",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Size passport photo"
+    },
+    {
+      "path": "/tools/qr-code-scanner/",
+      "title": "QR Code Scanner from Image",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Scan QR code image"
+    },
+    {
+      "path": "/tools/invoice-generator/",
+      "title": "Invoice PDF Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate invoice"
+    },
+    {
+      "path": "/tools/image-ocr/",
+      "title": "Image to Text (OCR)",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-to-text/",
+      "title": "PDF to Text Extractor",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/svg-to-png/",
+      "title": "SVG to PNG Converter",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "SVG to PNG"
+    },
+    {
+      "path": "/tools/barcode-generator/",
+      "title": "Barcode Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate barcode"
+    },
+    {
+      "path": "/tools/pdf-form-filler/",
+      "title": "Fill PDF Forms",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Fill PDF forms"
+    },
+    {
+      "path": "/tools/pdf-flatten/",
+      "title": "Flatten PDF Forms",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Flatten PDF forms"
+    },
+    {
+      "path": "/tools/zip-extractor/",
+      "title": "ZIP File Extractor",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Extract ZIP entry"
+    },
+    {
+      "path": "/tools/csv-cleaner/",
+      "title": "CSV Cleaner",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Clean CSV"
+    },
+    {
+      "path": "/tools/image-collage-maker/",
+      "title": "Photo Collage Maker",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/resume-builder/",
+      "title": "Resume / CV Builder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/heic-to-jpg/",
+      "title": "HEIC to JPG Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/audio-trimmer/",
+      "title": "Audio Trimmer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pdf-redaction/",
+      "title": "PDF Redaction Tool",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/scanned-pdf-to-searchable-pdf/",
+      "title": "Scanned PDF to Searchable PDF",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/video-trimmer/",
+      "title": "Video Trimmer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/subtitle-converter/",
+      "title": "Subtitle Editor & Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/social-preview-builder/",
+      "title": "Social Share Preview Builder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/quotation-generator/",
+      "title": "Quotation PDF Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate quotation"
+    },
+    {
+      "path": "/tools/certificate-generator/",
+      "title": "Certificate Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate certificate"
+    },
+    {
+      "path": "/tools/favicon-generator/",
+      "title": "Favicon Pack Generator",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-privacy-redactor/",
+      "title": "Image Blur & Privacy Redactor",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Mask image region"
+    },
+    {
+      "path": "/tools/pdf-compare/",
+      "title": "PDF Comparison Tool",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/screen-recorder/",
+      "title": "Screen Recorder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/svg-optimizer/",
+      "title": "SVG Optimizer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/video-to-gif/",
+      "title": "Video to GIF Converter",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/document-scanner/",
+      "title": "Document Scanner from Photo",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/meme-maker/",
+      "title": "Meme Maker",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-color-picker/",
+      "title": "Color Picker from Image",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/pixel-art-maker/",
+      "title": "Pixel Art Maker",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/audio-volume-adjuster/",
+      "title": "Audio Volume Booster & Normalizer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/video-thumbnail-extractor/",
+      "title": "Video Thumbnail Extractor",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/batch-image-converter/",
+      "title": "Batch Image Converter",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Batch image conversion"
+    },
+    {
+      "path": "/tools/pdf-metadata-cleaner/",
+      "title": "PDF Metadata Inspector & Cleaner",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/spreadsheet-merger/",
+      "title": "Excel & CSV Merger",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Merge spreadsheets"
+    },
+    {
+      "path": "/tools/audio-merger/",
+      "title": "Audio File Merger",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/voice-recorder/",
+      "title": "Voice Recorder",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/password-strength-analyzer/",
+      "title": "Password Strength & Pattern Analyzer",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/business-proposal-generator/",
+      "title": "Business Proposal PDF Generator",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Generate proposal"
+    },
+    {
+      "path": "/tools/image-publishing-pack/",
+      "title": "Image Publishing Pack Workflow",
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Image publishing pack"
+    },
+    {
+      "path": "/tools/ai-background-remover/",
+      "title": "AI Background Remover",
+      "disposition": "retain-existing",
+      "replacementCandidate": null
+    },
+    {
+      "path": "/tools/image-compress/",
+      "title": "Compress image",
+      "description": "Reduce file size using a target KB or quality setting.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/image-convert/",
+      "title": "Convert image",
+      "description": "Convert JPEG, PNG or WebP and resize.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-select/",
+      "title": "Extract or reorder PDF",
+      "description": "Choose pages in any order.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-rotate/",
+      "title": "Rotate PDF",
+      "description": "Rotate selected pages.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-optimize/",
+      "title": "Optimize PDF",
+      "description": "Structural optimization without image recompression.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-number/",
+      "title": "PDF page numbers",
+      "description": "Add page numbers.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-metadata/",
+      "title": "Clear common PDF metadata",
+      "description": "Clear basic fields, not full sanitization.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/csv-json/",
+      "title": "CSV to JSON",
+      "description": "Convert structured CSV data to JSON.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/csv-xlsx/",
+      "title": "CSV to Excel",
+      "description": "Create a text-cell XLSX workbook.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/text-docx/",
+      "title": "Text to Word",
+      "description": "Create a DOCX from UTF-8 text.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/docx-content-pdf/",
+      "title": "Word text to PDF",
+      "description": "Extract printable ASCII text, not layout.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/xlsx-content-pdf/",
+      "title": "Excel cells to PDF",
+      "description": "Export cached printable ASCII cell values, not layout.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/sha256/",
+      "title": "File SHA-256",
+      "description": "Calculate file integrity hash.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/zip/",
+      "title": "Create ZIP",
+      "description": "Compress one file into ZIP.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/zip-inspect/",
+      "title": "Inspect ZIP",
+      "description": "List file names and sizes without extraction.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/still-video/",
+      "title": "Image to VP8 video",
+      "description": "Create a short IVF video in a compatible browser.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/json-csv/",
+      "title": "JSON to CSV",
+      "description": "Flatten nested JSON and neutralize spreadsheet formulas.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/json-format/",
+      "title": "Format JSON",
+      "description": "Validate and format JSON with sorted keys.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/url-decode/",
+      "title": "Decode URL text",
+      "description": "Decode strict percent-encoded UTF-8.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/image-smart/",
+      "title": "Quality-aware image compression",
+      "description": "Select the smallest native encoding meeting measured quality thresholds.",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/",
+      "title": "File converter",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/file-workflows/",
+      "title": "File workflows",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/pdf-workspace/",
+      "title": "PDF workspace",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/photo-workspace/",
+      "title": "Photo workspace",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/jpg-to-png/",
+      "title": "JPG to PNG",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/png-to-jpg/",
+      "title": "PNG to JPG",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/jpg-to-webp/",
+      "title": "JPG to WEBP",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/png-to-webp/",
+      "title": "PNG to WEBP",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/webp-to-jpg/",
+      "title": "WEBP to JPG",
+      "disposition": "candidate-addition-not-approved"
+    },
+    {
+      "path": "/tools/converter/webp-to-png/",
+      "title": "WEBP to PNG",
+      "disposition": "candidate-addition-not-approved"
+    }
+  ],
+  "redirects": [],
+  "preserveNonToolRoutes": true
+}

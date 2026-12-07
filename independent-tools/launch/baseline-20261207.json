@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "previewCommit": "f05cd224f37b6b7c88050de5cb1a34aef476a71b",
+  "previewCheckpoint": "checkpoint/free-tools-verified-20261207",
+  "previewRun": 47852582815,
+  "qualificationRun": 47852582812,
+  "hostedAssets": 191,
+  "hostedConverterTests": 81,
+  "mediaPairs": 24,
+  "immutablePreview": "https://84fc9989.yorphives-freemium-review.pages.dev/",
+  "productionSourceReference": "7d82217612e1f535fef4401807f491f82bd1e637",
+  "productionMain": "e935fce80625efdf14d457a342f9965bb99a0791",
+  "productionWorkers": [
+    {
+      "name": "yorphives-edge-static-live",
+      "deployment": "c98e1634-752a-472e-b171-8af1dc3fc4dc",
+      "version": "04c14ac9-9152-494b-8bcf-c6a097716938"
+    },
+    {
+      "name": "yorphives-adsense-verify-home",
+      "deployment": "f1623f40-584c-4117-9990-a090c522afbe",
+      "version": "7015acbd-0435-4f72-9ec1-0f36cbed969a"
+    }
+  ],
+  "integrityIssue": 109,
+  "artifactRetentionDeadline": "2026-12-14T15:23:01Z",
+  "reviewArtifact": {
+    "id": 16075321821,
+    "sha256": "61c5a36fb157528b00bac7c9a331db02db74dd9d4b4f57ca200c537fc07fff81"
+  },
+  "productionByteBackupVerified": false,
+  "productionRollbackRehearsed": false
+}

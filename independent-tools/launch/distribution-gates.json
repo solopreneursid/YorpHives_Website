@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "publicAdvancedDistributionApproved": false,
+  "qualificationRun": 47852582812,
+  "engines": [
+    {
+      "engine": "PDF.js",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "exact WASM and font source closure; Liberation 1.07.4 corresponding source"
+    },
+    {
+      "engine": "QPDF",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "linked codec/runtime evidence; fidelity dependency"
+    },
+    {
+      "engine": "OpenCV",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "linked component/compiler runtime notice closure"
+    },
+    {
+      "engine": "Tesseract",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "WASM/submodule and model notices"
+    },
+    {
+      "engine": "HEIC/libheif",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "LGPL source/relink and codec patents"
+    },
+    {
+      "engine": "AVIF/jSquash",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "exact codec source and linked components"
+    },
+    {
+      "engine": "ONNX/models",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "runtime source and model redistribution"
+    },
+    {
+      "engine": "FFmpeg",
+      "internalQualification": "passed",
+      "publicDistribution": "blocked",
+      "remaining": "configured build source, GPL/LGPL and codec patents"
+    }
+  ]
+}

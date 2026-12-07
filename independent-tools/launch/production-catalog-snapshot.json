@@ -1,0 +1,579 @@
+{
+  "sourceCommit": "7d82217612e1f535fef4401807f491f82bd1e637",
+  "sourceFile": "catalog.json",
+  "status": "source inventory, not live reachability proof",
+  "routes": [
+    {
+      "path": "/tools/word-counter/",
+      "title": "Word & Character Counter"
+    },
+    {
+      "path": "/tools/case-converter/",
+      "title": "Text Case Converter"
+    },
+    {
+      "path": "/tools/slug-generator/",
+      "title": "URL Slug Generator"
+    },
+    {
+      "path": "/tools/duplicate-line-remover/",
+      "title": "Duplicate Line Remover"
+    },
+    {
+      "path": "/tools/line-sorter/",
+      "title": "Line Sorter"
+    },
+    {
+      "path": "/tools/whitespace-cleaner/",
+      "title": "Whitespace Cleaner"
+    },
+    {
+      "path": "/tools/text-find-replace/",
+      "title": "Text Find & Replace"
+    },
+    {
+      "path": "/tools/text-diff/",
+      "title": "Text Difference Checker"
+    },
+    {
+      "path": "/tools/base64-tool/",
+      "title": "Base64 Encoder & Decoder"
+    },
+    {
+      "path": "/tools/url-encoder/",
+      "title": "URL Encoder & Decoder"
+    },
+    {
+      "path": "/tools/html-entities/",
+      "title": "HTML Entity Encoder & Decoder"
+    },
+    {
+      "path": "/tools/json-to-csv/",
+      "title": "JSON to CSV Converter"
+    },
+    {
+      "path": "/tools/csv-to-json/",
+      "title": "CSV to JSON Converter"
+    },
+    {
+      "path": "/tools/url-parser/",
+      "title": "URL Parser"
+    },
+    {
+      "path": "/tools/uuid-generator/",
+      "title": "UUID Generator"
+    },
+    {
+      "path": "/tools/hash-generator/",
+      "title": "SHA Hash Generator"
+    },
+    {
+      "path": "/tools/jwt-decoder/",
+      "title": "JWT Decoder"
+    },
+    {
+      "path": "/tools/unix-timestamp/",
+      "title": "Unix Timestamp Converter"
+    },
+    {
+      "path": "/tools/percentage-calculator/",
+      "title": "Percentage Calculator"
+    },
+    {
+      "path": "/tools/discount-calculator/",
+      "title": "Discount Calculator"
+    },
+    {
+      "path": "/tools/profit-margin/",
+      "title": "Profit Margin Calculator"
+    },
+    {
+      "path": "/tools/tip-calculator/",
+      "title": "Tip & Bill Split Calculator"
+    },
+    {
+      "path": "/tools/sales-tax-calculator/",
+      "title": "Sales Tax Calculator"
+    },
+    {
+      "path": "/tools/unit-converter/",
+      "title": "Unit Converter"
+    },
+    {
+      "path": "/tools/time-duration/",
+      "title": "Time Duration Calculator"
+    },
+    {
+      "path": "/tools/average-calculator/",
+      "title": "Average & Median Calculator"
+    },
+    {
+      "path": "/tools/color-converter/",
+      "title": "Hex Color Converter"
+    },
+    {
+      "path": "/tools/contrast-checker/",
+      "title": "Color Contrast Checker"
+    },
+    {
+      "path": "/tools/gradient-generator/",
+      "title": "CSS Gradient Generator"
+    },
+    {
+      "path": "/tools/aspect-ratio-calculator/",
+      "title": "Aspect Ratio Calculator"
+    },
+    {
+      "path": "/tools/color-palette/",
+      "title": "Color Palette Generator"
+    },
+    {
+      "path": "/tools/password-generator/",
+      "title": "Password Generator"
+    },
+    {
+      "path": "/tools/json-formatter/",
+      "title": "JSON Formatter & Validator"
+    },
+    {
+      "path": "/tools/campaign-url-builder/",
+      "title": "Campaign URL Builder"
+    },
+    {
+      "path": "/tools/image-resizer/",
+      "title": "Image Resizer & Compressor"
+    },
+    {
+      "path": "/tools/qr-code-generator/",
+      "title": "QR Code Generator"
+    },
+    {
+      "path": "/tools/markdown-to-html/",
+      "title": "Markdown to HTML Converter"
+    },
+    {
+      "path": "/tools/regex-tester/",
+      "title": "Regular Expression Tester"
+    },
+    {
+      "path": "/tools/json-pointer/",
+      "title": "JSON Pointer Explorer"
+    },
+    {
+      "path": "/tools/json-merge-patch/",
+      "title": "JSON Merge Patch"
+    },
+    {
+      "path": "/tools/json-lines-converter/",
+      "title": "JSON Lines Converter"
+    },
+    {
+      "path": "/tools/number-base-converter/",
+      "title": "Number Base Converter"
+    },
+    {
+      "path": "/tools/text-to-hex/",
+      "title": "Text to Hex Converter"
+    },
+    {
+      "path": "/tools/ipv4-subnet-calculator/",
+      "title": "IPv4 Subnet Calculator"
+    },
+    {
+      "path": "/tools/word-frequency-counter/",
+      "title": "Word Frequency Counter"
+    },
+    {
+      "path": "/tools/lorem-ipsum-generator/",
+      "title": "Lorem Ipsum Generator"
+    },
+    {
+      "path": "/tools/reverse-text/",
+      "title": "Reverse Text"
+    },
+    {
+      "path": "/tools/unicode-inspector/",
+      "title": "Unicode Code Point Inspector"
+    },
+    {
+      "path": "/tools/list-to-delimited/",
+      "title": "List and Delimiter Converter"
+    },
+    {
+      "path": "/tools/csv-to-markdown/",
+      "title": "CSV to Markdown Table"
+    },
+    {
+      "path": "/tools/url-tracking-remover/",
+      "title": "URL Tracking Parameter Remover"
+    },
+    {
+      "path": "/tools/query-string-builder/",
+      "title": "URL Query Parameter Builder"
+    },
+    {
+      "path": "/tools/mailto-link-generator/",
+      "title": "Email Link Generator"
+    },
+    {
+      "path": "/tools/meta-tag-generator/",
+      "title": "SEO and Open Graph Meta Tag Generator"
+    },
+    {
+      "path": "/tools/robots-txt-generator/",
+      "title": "Robots.txt Generator"
+    },
+    {
+      "path": "/tools/xml-sitemap-generator/",
+      "title": "XML Sitemap Generator"
+    },
+    {
+      "path": "/tools/business-days-calculator/",
+      "title": "Business Days Calculator"
+    },
+    {
+      "path": "/tools/date-calculator/",
+      "title": "Add or Subtract Days"
+    },
+    {
+      "path": "/tools/compound-interest-calculator/",
+      "title": "Compound Interest Calculator"
+    },
+    {
+      "path": "/tools/loan-payment-calculator/",
+      "title": "Loan Payment Calculator"
+    },
+    {
+      "path": "/tools/roi-calculator/",
+      "title": "Return on Investment Calculator"
+    },
+    {
+      "path": "/tools/break-even-calculator/",
+      "title": "Break-even Calculator"
+    },
+    {
+      "path": "/tools/reverse-sales-tax-calculator/",
+      "title": "Reverse Sales Tax Calculator"
+    },
+    {
+      "path": "/tools/manual-currency-converter/",
+      "title": "Currency Converter with Manual Rate"
+    },
+    {
+      "path": "/tools/box-shadow-generator/",
+      "title": "CSS Box Shadow Generator"
+    },
+    {
+      "path": "/tools/px-to-rem-converter/",
+      "title": "PX to REM Converter"
+    },
+    {
+      "path": "/tools/css-grid-generator/",
+      "title": "CSS Grid Generator"
+    },
+    {
+      "path": "/tools/pdf-merge/",
+      "title": "Merge PDF Files"
+    },
+    {
+      "path": "/tools/pdf-extract-pages/",
+      "title": "Extract PDF Pages"
+    },
+    {
+      "path": "/tools/pdf-remove-pages/",
+      "title": "Remove PDF Pages"
+    },
+    {
+      "path": "/tools/pdf-rotate-pages/",
+      "title": "Rotate PDF Pages"
+    },
+    {
+      "path": "/tools/pdf-page-counter/",
+      "title": "PDF Page Counter"
+    },
+    {
+      "path": "/tools/images-to-pdf/",
+      "title": "Images to PDF"
+    },
+    {
+      "path": "/tools/image-cropper/",
+      "title": "Image Cropper"
+    },
+    {
+      "path": "/tools/image-rotate-flip/",
+      "title": "Rotate and Flip Image"
+    },
+    {
+      "path": "/tools/image-watermark/",
+      "title": "Add Text Watermark"
+    },
+    {
+      "path": "/tools/csv-file-to-xlsx/",
+      "title": "CSV File to Excel"
+    },
+    {
+      "path": "/tools/xlsx-file-to-csv/",
+      "title": "Excel to CSV"
+    },
+    {
+      "path": "/tools/xlsx-file-to-json/",
+      "title": "Excel to JSON"
+    },
+    {
+      "path": "/tools/images-to-powerpoint/",
+      "title": "Images to PowerPoint"
+    },
+    {
+      "path": "/tools/powerpoint-text-extractor/",
+      "title": "PowerPoint Text Extractor"
+    },
+    {
+      "path": "/tools/file-sha256/",
+      "title": "File SHA-256 Checksum"
+    },
+    {
+      "path": "/tools/file-format-inspector/",
+      "title": "File Format Inspector"
+    },
+    {
+      "path": "/tools/batch-file-renamer/",
+      "title": "Batch File Renamer"
+    },
+    {
+      "path": "/tools/zip-file-creator/",
+      "title": "ZIP File Creator"
+    },
+    {
+      "path": "/tools/zip-contents-viewer/",
+      "title": "ZIP Contents Viewer"
+    },
+    {
+      "path": "/tools/conversion-command-builder/",
+      "title": "Open-Source Conversion Command Builder"
+    },
+    {
+      "path": "/tools/json-key-sorter/",
+      "title": "JSON Key Sorter"
+    },
+    {
+      "path": "/tools/csv-column-extractor/",
+      "title": "CSV Column Extractor"
+    },
+    {
+      "path": "/tools/csv-to-html-table/",
+      "title": "CSV to HTML Table"
+    },
+    {
+      "path": "/tools/duplicate-file-finder/",
+      "title": "Duplicate File Finder"
+    },
+    {
+      "path": "/tools/batch-find-replace/",
+      "title": "Batch Find and Replace in Files"
+    },
+    {
+      "path": "/tools/pdf-compressor/",
+      "title": "PDF Compressor"
+    },
+    {
+      "path": "/tools/pdf-to-images/",
+      "title": "PDF to JPG or PNG"
+    },
+    {
+      "path": "/tools/image-size-target/",
+      "title": "Image to 50KB / 100KB / 200KB"
+    },
+    {
+      "path": "/tools/pdf-page-numbers/",
+      "title": "Add Page Numbers to PDF"
+    },
+    {
+      "path": "/tools/pdf-watermark/",
+      "title": "PDF Text Watermark"
+    },
+    {
+      "path": "/tools/pdf-visual-signature/",
+      "title": "Sign PDF (Visible Signature)"
+    },
+    {
+      "path": "/tools/pdf-rearrange-pages/",
+      "title": "Rearrange PDF Pages"
+    },
+    {
+      "path": "/tools/image-metadata-cleaner/",
+      "title": "Remove Image EXIF Metadata"
+    },
+    {
+      "path": "/tools/passport-photo-maker/",
+      "title": "Passport Photo Size Maker"
+    },
+    {
+      "path": "/tools/qr-code-scanner/",
+      "title": "QR Code Scanner from Image"
+    },
+    {
+      "path": "/tools/invoice-generator/",
+      "title": "Invoice PDF Generator"
+    },
+    {
+      "path": "/tools/image-ocr/",
+      "title": "Image to Text (OCR)"
+    },
+    {
+      "path": "/tools/pdf-to-text/",
+      "title": "PDF to Text Extractor"
+    },
+    {
+      "path": "/tools/svg-to-png/",
+      "title": "SVG to PNG Converter"
+    },
+    {
+      "path": "/tools/barcode-generator/",
+      "title": "Barcode Generator"
+    },
+    {
+      "path": "/tools/pdf-form-filler/",
+      "title": "Fill PDF Forms"
+    },
+    {
+      "path": "/tools/pdf-flatten/",
+      "title": "Flatten PDF Forms"
+    },
+    {
+      "path": "/tools/zip-extractor/",
+      "title": "ZIP File Extractor"
+    },
+    {
+      "path": "/tools/csv-cleaner/",
+      "title": "CSV Cleaner"
+    },
+    {
+      "path": "/tools/image-collage-maker/",
+      "title": "Photo Collage Maker"
+    },
+    {
+      "path": "/tools/resume-builder/",
+      "title": "Resume / CV Builder"
+    },
+    {
+      "path": "/tools/heic-to-jpg/",
+      "title": "HEIC to JPG Converter"
+    },
+    {
+      "path": "/tools/audio-trimmer/",
+      "title": "Audio Trimmer"
+    },
+    {
+      "path": "/tools/pdf-redaction/",
+      "title": "PDF Redaction Tool"
+    },
+    {
+      "path": "/tools/scanned-pdf-to-searchable-pdf/",
+      "title": "Scanned PDF to Searchable PDF"
+    },
+    {
+      "path": "/tools/video-trimmer/",
+      "title": "Video Trimmer"
+    },
+    {
+      "path": "/tools/subtitle-converter/",
+      "title": "Subtitle Editor & Converter"
+    },
+    {
+      "path": "/tools/social-preview-builder/",
+      "title": "Social Share Preview Builder"
+    },
+    {
+      "path": "/tools/quotation-generator/",
+      "title": "Quotation PDF Generator"
+    },
+    {
+      "path": "/tools/certificate-generator/",
+      "title": "Certificate Generator"
+    },
+    {
+      "path": "/tools/favicon-generator/",
+      "title": "Favicon Pack Generator"
+    },
+    {
+      "path": "/tools/image-privacy-redactor/",
+      "title": "Image Blur & Privacy Redactor"
+    },
+    {
+      "path": "/tools/pdf-compare/",
+      "title": "PDF Comparison Tool"
+    },
+    {
+      "path": "/tools/screen-recorder/",
+      "title": "Screen Recorder"
+    },
+    {
+      "path": "/tools/svg-optimizer/",
+      "title": "SVG Optimizer"
+    },
+    {
+      "path": "/tools/video-to-gif/",
+      "title": "Video to GIF Converter"
+    },
+    {
+      "path": "/tools/document-scanner/",
+      "title": "Document Scanner from Photo"
+    },
+    {
+      "path": "/tools/meme-maker/",
+      "title": "Meme Maker"
+    },
+    {
+      "path": "/tools/image-color-picker/",
+      "title": "Color Picker from Image"
+    },
+    {
+      "path": "/tools/pixel-art-maker/",
+      "title": "Pixel Art Maker"
+    },
+    {
+      "path": "/tools/audio-volume-adjuster/",
+      "title": "Audio Volume Booster & Normalizer"
+    },
+    {
+      "path": "/tools/video-thumbnail-extractor/",
+      "title": "Video Thumbnail Extractor"
+    },
+    {
+      "path": "/tools/batch-image-converter/",
+      "title": "Batch Image Converter"
+    },
+    {
+      "path": "/tools/pdf-metadata-cleaner/",
+      "title": "PDF Metadata Inspector & Cleaner"
+    },
+    {
+      "path": "/tools/spreadsheet-merger/",
+      "title": "Excel & CSV Merger"
+    },
+    {
+      "path": "/tools/audio-merger/",
+      "title": "Audio File Merger"
+    },
+    {
+      "path": "/tools/voice-recorder/",
+      "title": "Voice Recorder"
+    },
+    {
+      "path": "/tools/password-strength-analyzer/",
+      "title": "Password Strength & Pattern Analyzer"
+    },
+    {
+      "path": "/tools/business-proposal-generator/",
+      "title": "Business Proposal PDF Generator"
+    },
+    {
+      "path": "/tools/image-publishing-pack/",
+      "title": "Image Publishing Pack Workflow"
+    },
+    {
+      "path": "/tools/ai-background-remover/",
+      "title": "AI Background Remover"
+    }
+  ]
+}
