@@ -78,7 +78,7 @@ export async function detectFormat(file){
  if(name==='txt'||file.type==='text/plain'||!file.name||!String(file.name).includes('.'))return {format:'txt'};
  throw Error('Unsupported format. Select a supported image, CSV, JSON, TXT, DOCX or XLSX.');
 }
-export function conversionName(name,to){const stem=String(name||'file').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,90)||'file';return stem+'.'+to;}
+export function conversionName(name,to){const stem=String(name||'file').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,90)||'file';return stem+'.'+(to==='tgz'?'tar.gz':to);}
 export function needsDocument(from,to){return from==='svg'||from==='xlsx'||from==='docx'||(advancedRoutes[from]||[]).includes(to);}
 export async function convertOne(file,from,to,settings={},progress=()=>{},signal){
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};check();
@@ -114,7 +114,7 @@ export async function packResults(entries){
  const total=entries.reduce((n,e)=>n+(e.blob?.size||0),0);if(total>limits.output)throw Error('Batch output exceeds 48 MB.');
  const files=Object.create(null);
  for(const [i,e] of entries.entries()){
-  if(!(e.blob instanceof Blob)||!e.blob.size||!/^[a-zA-Z0-9_-]+\.[a-z0-9]+$/.test(e.filename))throw Error('Invalid output file.');
+  if(!(e.blob instanceof Blob)||!e.blob.size||!/^[a-zA-Z0-9_-]+\.(?:[a-z0-9]+|tar\.gz)$/.test(e.filename))throw Error('Invalid output file.');
   files[String(i+1).padStart(2,'0')+'-'+e.filename]=new Uint8Array(await e.blob.arrayBuffer());
  }
  const {zipSync}=await import('./assets/data.mjs');return {blob:new Blob([zipSync(files,{level:0})],{type:'application/zip'}),filename:'converted-files.zip'};

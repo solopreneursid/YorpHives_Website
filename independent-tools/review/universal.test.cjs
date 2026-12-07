@@ -31,10 +31,14 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
     await sel.selectOption(to);await page.locator('#uc-run').click();
     await page.waitForFunction(()=>document.querySelector('#uc-input').disabled===false&&/conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
     assert.equal(await row.locator('a[download]').count(),1,source.name+' → '+to+': '+await row.textContent());
-    const b=await download('.uc-row a[download]');assert.ok(b.length>0);return b;
+    console.log('CONVERTER DOWNLOAD',name,source.name,to);const b=await download('.uc-row a[download]');assert.ok(b.length>0);return b;
    }
    const xlsx=await single(sources.csv,'xlsx'),docx=await single(sources.txt,'docx');assert.equal(xlsx.subarray(0,2).toString(),'PK');assert.equal(docx.subarray(0,2).toString(),'PK');
    sources.xlsx=f('source.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx);sources.docx=f('source.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',docx);
+   const zipFixture=await page.evaluate(async()=>{const {zipSync}=await import('/assets/data.mjs');return Array.from(zipSync({'hello.txt':new TextEncoder().encode('YORPHIVES ARCHIVE'),'folder/data.txt':new Uint8Array([1,2,3,4])}));});
+   sources.zip=f('source.zip','application/zip',zipFixture);
+   sources.tar=f('source.tar','application/x-tar',await single(sources.zip,'tar'));
+   sources.tgz=f('source.tar.gz','application/gzip',await single(sources.zip,'tgz'));
    const passed=[],unsupported=[];
    for(const [from,targets] of Object.entries(paths)){
     if(!sources[from]){unsupported.push(...targets.map(to=>from+':'+to));continue;}
@@ -47,6 +51,10 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
      if(to==='xlsx'||to==='docx')assert.equal(b.subarray(0,2).toString(),'PK');
      if(to==='json')assert.ok(Array.isArray(JSON.parse(b.toString())));
      if(to==='csv')assert.match(b.toString(),/Sample/);
+     if(['zip','tar','tgz'].includes(to)){
+      const entries=await page.evaluate(async({bytes,to})=>{const {tarEntries}=await import('/archive-convert.mjs');let b=Uint8Array.from(bytes);if(to==='tgz')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());const entries=to==='zip'?Object.entries((await import('/assets/data.mjs')).unzipSync(b)):[...tarEntries(b)];return Object.fromEntries(entries.map(([k,v])=>[k,Array.from(v)]));},{bytes:Array.from(b),to});
+      assert.deepEqual(entries,{'hello.txt':Array.from(Buffer.from('YORPHIVES ARCHIVE')),'folder/data.txt':[1,2,3,4]});
+     }
      passed.push(from+':'+to);
     }
    }
@@ -59,6 +67,8 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    const entries=await page.evaluate(async bytes=>{const {unzipSync}=await import('/assets/data.mjs');return Object.keys(unzipSync(Uint8Array.from(bytes)));},Array.from(zip));
    assert.deepEqual(entries.sort(),['01-wrong-extension.jpg','02-source.json']);
    await reset();
+   const rejected=await page.evaluate(async()=>{const {zipSync}=await import('/assets/data.mjs');const {archiveConvert}=await import('/archive-convert.mjs');try{await archiveConvert(new Blob([zipSync({'../bad.txt':new Uint8Array([1])})]),'zip','tar');return false;}catch{return true;}});
+   assert.equal(rejected,true,'Unsafe archive path must fail');
    await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['Name,Value\nTest,1'],'drop.csv',{type:'text/csv'}));document.getElementById('uc-drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
    await page.locator('.uc-row').waitFor();assert.match(await page.locator('.uc-row').textContent(),/drop.csv/);await reset();
    assert.equal(await page.locator('#uc-run').isDisabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

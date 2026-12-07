@@ -2,7 +2,7 @@
 import {inspectZip,readZipEntry} from './safe-zip.mjs';
 const MAX=32*1048576,ENTRY=12*1048576,COUNT=500,decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder();
 const ascii=(b)=>decoder.decode(b).replace(/\0.*$/s,'');
-function path(s){if(!s||s.length>240||s.startsWith('/')||/[\\:\x00-\x1f\x7f]/.test(s)||s.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Unsafe archive entry name.');return s;}
+function path(s){if(!s||s.length>240||s.startsWith('/')||/[\\:\x00-\x1f\x7f]/.test(s)||s.split('/').some(p=>!p||p==='.'||p==='..'||['__proto__','constructor','prototype'].includes(p)))throw Error('Unsafe archive entry name.');return s;}
 function octal(b){const s=ascii(b).trim();if(!/^[0-7]+$/.test(s))throw Error('Invalid TAR number.');const n=parseInt(s,8);if(!Number.isSafeInteger(n))throw Error('TAR number too large.');return n;}
 function headerSum(b){let n=0;for(let i=0;i<512;i++)n+=i>=148&&i<156?32:b[i];return n;}
 export function tarEntries(bytes){

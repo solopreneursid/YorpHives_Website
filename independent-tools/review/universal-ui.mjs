@@ -75,14 +75,14 @@ form.addEventListener('submit',async e=>{
   try{
    const result=needsDocument(r.from,r.to)?await convertOne(r.file,r.from,r.to,opts,()=>{},state.controller.signal):await work({kind:'convert',file:r.file,from:r.from,to:r.to,settings:opts},epoch,p=>{if(p.width&&p.height)status.textContent='Converting '+(done+1)+' of '+rows.length+' · '+p.width+' × '+p.height;});
    if(epoch!==state.epoch)return;if(total+result.blob.size>limits.output)throw Error('Batch output exceeds 48 MB. Download completed files and convert smaller batches.');
-   total+=result.blob.size;r.result=result;r.url=URL.createObjectURL(result.blob);r.state='Complete';
+   total+=result.blob.size;r.result=result;r.url=URL.createObjectURL(new Blob([result.blob],{type:'application/octet-stream'}));r.state='Complete';
   }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';}done++;render();
  }
  if(epoch===state.epoch){state.controller=null;status.textContent=ready().length+' of '+rows.length+' conversions completed.';setBusy(false);}
 });
 zip.addEventListener('click',async()=>{
  if(state.busy||state.scanning||!ready().length)return;const epoch=++state.epoch;state.controller=new AbortController();clearZip();setBusy(true);status.textContent='Preparing ZIP locally…';
- try{const r=await work({kind:'zip',entries:ready().map(x=>({blob:x.result.blob,filename:x.result.filename}))},epoch);if(epoch!==state.epoch)return;state.zipUrl=URL.createObjectURL(r.blob);zipLink.href=state.zipUrl;zipLink.download=r.filename;zipLink.hidden=false;status.textContent='ZIP ready. Download all completed files.';}
+ try{const r=await work({kind:'zip',entries:ready().map(x=>({blob:x.result.blob,filename:x.result.filename}))},epoch);if(epoch!==state.epoch)return;state.zipUrl=URL.createObjectURL(new Blob([r.blob],{type:'application/octet-stream'}));zipLink.href=state.zipUrl;zipLink.download=r.filename;zipLink.hidden=false;status.textContent='ZIP ready. Download all completed files.';}
  catch(e){if(epoch===state.epoch)status.textContent=String(e.message||e);}finally{if(epoch===state.epoch){state.controller=null;setBusy(false);}}
 });
 input.addEventListener('change',()=>void add([...input.files]));
