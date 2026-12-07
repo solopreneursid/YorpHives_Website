@@ -39,7 +39,8 @@ const notices=[];
 for(const key of [...used].sort()){
  const p=lock.packages[key];if(!p||!allowed.has(p.license)||!p.integrity)throw Error('Unqualified distributed dependency '+key+' '+p?.license);
  const dir=join(root,key);const files=(await readdir(dir)).filter(n=>/^(licen[sc]e|notice|copying)/i.test(n));
- const legal=[];for(const name of files){const path=join(dir,name);if(!(await stat(path)).isFile())continue;const dest=join(out,'notices',key,name);await mkdir(dirname(dest),{recursive:true});await cp(path,dest);legal.push(relative(out,dest).replaceAll('\\','/'));}
+ const legal=[];for(const name of files){const path=join(dir,name);if(!(await stat(path)).isFile())continue;// Pages deliberately excludes node_modules at any depth. Preserve the original bytes at an upload-safe URL.
+  const publicKey=key.replace(/(^|\/)node_modules(?=\/|$)/g,'$1packages');const dest=join(out,'notices',publicKey,name.endsWith('.txt')?name:name+'.txt');await mkdir(dirname(dest),{recursive:true});await cp(path,dest);legal.push(relative(out,dest).replaceAll('\\','/'));}
  if(!legal.length)throw Error('Missing distributed package notices: '+key);
  notices.push({package:key,version:p.version,license:p.license,integrity:p.integrity,notices:legal});
 }

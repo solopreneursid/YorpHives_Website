@@ -30,6 +30,7 @@ jobs:
           node build.mjs
       - name: Generate private launch readiness evidence
         run: |
+          python3 independent-tools/review/verify-hosted-assets.test.py
           node --test independent-tools/review/usage-metrics.test.mjs
           node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/launch-plan"
       - name: Install pinned browser runner and three engines
@@ -211,6 +212,8 @@ jobs:
               if not verified: failed.append(label)
           if failed: raise SystemExit('Hosted release not verified: '+', '.join(failed))
           PY
+      - name: Verify every hosted application asset and license notice
+        run: python3 independent-tools/review/verify-hosted-assets.py dist https://review-independent-tools.yorphives-freemium-review.pages.dev "$RUNNER_TEMP/hosted-assets.json"
       - name: Verify hosted converter on three browser engines
         run: |
           npm install --prefix "$RUNNER_TEMP/hosted-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
@@ -226,4 +229,5 @@ jobs:
           path: |
             ${{ runner.temp }}/hosted-converter.json
             ${{ runner.temp }}/hosted-workspace.json
+            ${{ runner.temp }}/hosted-assets.json
           retention-days: 7
