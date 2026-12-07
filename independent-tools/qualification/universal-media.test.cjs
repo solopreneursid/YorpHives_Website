@@ -47,26 +47,30 @@ function nativeProbe(path){
  });
  const outputDir=join(dirname(report),'media-outputs');await mkdir(outputDir,{recursive:true});
  for(const group of groups)for(const from of group)for(const to of group.filter(x=>x!==from)){
-  const start=performance.now();let stage='browser launch';
+  const start=performance.now();let stage='browser launch',engineStage=null;
   console.log('MEDIA PAIR START',from,to);
   try{
-   const r=await isolated(async page=>{stage='browser conversion';return page.evaluate(async({bytes,from,to})=>{
+   const r=await isolated(async page=>{stage='browser conversion';page.on('console',m=>{if(m.text().startsWith('MEDIA ENGINE STAGE ')){engineStage=m.text().slice(19);console.log(m.text());}});return page.evaluate(async({bytes,from,to})=>{
     const m=await import('/universal-core.mjs');const f=new File([Uint8Array.from(bytes)],'sample.'+from);
     if((await m.detectFormat(f)).format!==from||!m.availableTargets(from,f.size).includes(to))throw Error('Route unavailable');
-    const r=await m.convertOne(f,from,to,{});if(!r.blob.size||r.blob.size>20*1048576)throw Error('Invalid output size');
+    const r=await m.convertOne(f,from,to,{},p=>console.log('MEDIA ENGINE STAGE '+String(p)));if(!r.blob.size||r.blob.size>20*1048576)throw Error('Invalid output size');
     return {bytes:Array.from(new Uint8Array(await r.blob.arrayBuffer())),mime:r.blob.type};
    },{bytes:fixtures[from],from,to});});
    stage='native validation';const out=join(outputDir,from+'-to-'+to+'.'+to);await writeFile(out,Buffer.from(r.bytes));
    const before=nativeProbe(join(fixturesDir,'sample.'+from)),after=nativeProbe(out);
    const dur=Number(after.format.duration);assert.ok(Number.isFinite(dur)&&Math.abs(dur-Number(before.format.duration))<=.2,'Independent duration mismatch');
    assert.deepEqual(after.streams.map(s=>s.codec_type).sort(),before.streams.map(s=>s.codec_type).sort());
-   const expected={wav:'pcm_s16le',mp3:'mp3',flac:'flac',aac:'aac',mp4:'h264',mov:'h264',mkv:'h264',webm:'vp9'}[to];
+   const expected={wav:'pcm_s16le',mp3:'mp3',flac:'flac',aac:'aac',mp4:'h264',mov:'h264',mkv:'h264',webm:'vp8'}[to];
    assert.ok(after.streams.some(s=>s.codec_name===expected),'Independent codec mismatch');
+   const bv=before.streams.find(s=>s.codec_type==='video'),av=after.streams.find(s=>s.codec_type==='video');
+   if(bv){assert.equal(av.codec_name,expected);assert.ok(Math.abs(bv.width-av.width)<=1&&Math.abs(bv.height-av.height)<=1,'Independent dimension mismatch');}
+   const ba=before.streams.find(s=>s.codec_type==='audio'),aa=after.streams.find(s=>s.codec_type==='audio');
+   if(ba){assert.equal(aa.channels,ba.channels);assert.ok(Number(aa.sample_rate)===Number(ba.sample_rate)||(to==='webm'&&Number(aa.sample_rate)===48000),'Independent sample rate mismatch');if(bv)assert.equal(aa.codec_name,to==='webm'?'opus':'aac');}
    const decode=spawnSync('ffmpeg',['-nostdin','-v','error','-xerror','-threads','1','-i',out,'-map','0','-f','null','-'],{encoding:'utf8',timeout:30000,maxBuffer:65536});
    assert.equal(decode.status,0,decode.stderr||decode.error?.message);
-   results.push({from,to,bytes:r.bytes.length,mime:r.mime,duration:dur,seconds:(performance.now()-start)/1000,independentDecode:true});
+   results.push({from,to,bytes:r.bytes.length,mime:r.mime,duration:dur,codecs:after.streams.map(s=>s.codec_name),seconds:(performance.now()-start)/1000,independentDecode:true});
    console.log('MEDIA PAIR PASSED',from,to);
-  }catch(e){failures.push({from,to,stage,error:String(e?.message||e).slice(0,1000)});console.error('MEDIA PAIR FAILED',from,to,stage,e?.message);}
+  }catch(e){failures.push({from,to,stage,engineStage,error:String(e?.message||e).slice(0,1000)});console.error('MEDIA PAIR FAILED',from,to,stage,e?.message);}
   await save();
  }
  console.log('LOCAL MEDIA PAIRS',JSON.stringify({results,failures}));assert.deepEqual(bad,[]);assert.deepEqual(failures,[]);assert.equal(results.length,24);

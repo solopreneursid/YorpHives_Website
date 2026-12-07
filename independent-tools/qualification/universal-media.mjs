@@ -2,7 +2,7 @@
 // Never publish this module or its compiled assets with the public preview.
 const base=new URL('./media-assets/',import.meta.url),MAX=8*1048576;
 export const audioFormats=Object.freeze({wav:{demux:'wav',codec:'pcm_s16le',mime:'audio/wav'},mp3:{demux:'mp3',codec:'libmp3lame',expected:'mp3',mime:'audio/mpeg'},flac:{demux:'flac',codec:'flac',mime:'audio/flac'},aac:{demux:'aac',codec:'aac',mime:'audio/aac'}});
-export const videoFormats=Object.freeze({mp4:{demux:'mov',codec:'libx264',expected:'h264',audio:'aac',mime:'video/mp4'},mov:{demux:'mov',codec:'libx264',expected:'h264',audio:'aac',mime:'video/quicktime'},webm:{demux:'matroska',codec:'libvpx-vp9',expected:'vp9',audio:'libopus',mime:'video/webm'},mkv:{demux:'matroska',codec:'libx264',expected:'h264',audio:'aac',mime:'video/x-matroska'}});
+export const videoFormats=Object.freeze({mp4:{demux:'mov',codec:'libx264',expected:'h264',audio:'aac',mime:'video/mp4'},mov:{demux:'mov',codec:'libx264',expected:'h264',audio:'aac',mime:'video/quicktime'},webm:{demux:'matroska',codec:'libvpx',expected:'vp8',audio:'libopus',mime:'video/webm'},mkv:{demux:'matroska',codec:'libx264',expected:'h264',audio:'aac',mime:'video/x-matroska'}});
 const str=(b,p,n)=>String.fromCharCode(...b.subarray(p,p+n));
 export function detectMedia(b){
  if(b.length<12)return null;
@@ -48,24 +48,26 @@ export async function convertMedia(file,from,to,signal,progress=()=>{}){
    const raw=await ffmpeg.readFile(report);if(!(raw instanceof Uint8Array)||raw.length>128*1024)throw Error('Invalid probe response.');
    return describe(JSON.parse(new TextDecoder().decode(raw)),video);
   }
-  const meta=await probe(input,table[from].demux,'input.json');if(meta.duration>30)throw Error('Choose clips no longer than 30 seconds.');
+  progress('Inspecting input media…');const meta=await probe(input,table[from].demux,'input.json');if(meta.duration>30)throw Error('Choose clips no longer than 30 seconds.');
   const target=table[to];const args=['-nostdin','-v','error','-protocol_whitelist','file','-threads','1','-f',table[from].demux,'-i',input,'-map_metadata','-1','-map_chapters','-1'];
   if(video){
    args.push('-map','0:v:0','-map','0:a:0?','-c:v',target.codec,'-pix_fmt','yuv420p','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:a',target.audio,'-b:a','128k');
-   if(to==='webm')args.push('-crf','33','-b:v','0','-deadline','realtime','-cpu-used','5');else args.push('-preset','ultrafast','-crf','25');
+   // VP9 realtime encoding crashed the renderer for all three WebM output routes.
+   // Use standards-compatible VP8 with bounded single-threaded encoding; keep VP9 input decoding.
+   if(to==='webm')args.push('-crf','18','-b:v','2M','-deadline','good','-cpu-used','4','-lag-in-frames','0','-auto-alt-ref','0');else args.push('-preset','ultrafast','-crf','25');
   }else{
    args.push('-map','0:a:0','-vn','-c:a',target.codec);if(['mp3','aac'].includes(to))args.push('-b:a','192k');
   }
   args.push('-threads','1','-fs',String(20*1048576),'-t','30.2',output);
   progress('Converting media…');logs.length=0;const code=await ffmpeg.exec(args,90000);check();if(code!==0)throw diagnostic('Media encoder failed or timed out',code);
   const result=await ffmpeg.readFile(output);if(!(result instanceof Uint8Array)||!result.length||result.length>20*1048576||detectMedia(result)!==to)throw Error('Invalid or oversized media output.');
-  const after=await probe(output,target.demux,'output.json');
+  progress('Inspecting output media…');const after=await probe(output,target.demux,'output.json');
   if(Math.abs(after.duration-meta.duration)>.2||Boolean(after.audio)!==Boolean(meta.audio))throw Error('Media duration or track count changed beyond tolerance.');
   if(video&&(after.video.codec_name!==target.expected||Math.abs(after.video.width-meta.video.width)>1||Math.abs(after.video.height-meta.video.height)>1))throw Error('Output video codec or dimensions do not match.');
   if(!video&&after.audio.codec_name!==(target.expected||target.codec))throw Error('Output audio codec does not match.');
   if(meta.audio&&(after.audio.channels!==meta.audio.channels||Number(after.audio.sample_rate)!==Number(meta.audio.sample_rate)&&!(video&&to==='webm'&&Number(after.audio.sample_rate)===48000)))throw Error('Audio channel count or sample rate changed unexpectedly.');
   // Decode every output stream, not just its container header.
   progress('Verifying converted media…');logs.length=0;const decoded=await ffmpeg.exec(['-nostdin','-v','error','-xerror','-threads','1','-protocol_whitelist','file','-f',target.demux,'-i',output,'-map','0','-f','null','-'],60000);if(decoded!==0)throw diagnostic('Converted media cannot be decoded',decoded);
-  check();return {blob:new Blob([result],{type:target.mime}),note:'Internal qualification only. Output streams decoded and duration checked. Metadata, chapters and unsupported extra tracks are not preserved.'};
+  check();return {blob:new Blob([result],{type:target.mime}),note:'Internal qualification only. '+(to==='webm'?'WebM output uses VP8 video and Opus audio when present. ':'')+'Output streams decoded and duration checked. Metadata, chapters and unsupported extra tracks are not preserved.'};
  }finally{signal?.removeEventListener('abort',abort);ffmpeg.terminate();}
 }
