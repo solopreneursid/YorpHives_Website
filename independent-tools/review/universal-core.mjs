@@ -4,7 +4,7 @@ import {inspectZip} from './safe-zip.mjs';
 import {advancedFormats,advancedRoutes,detectAdvanced,advancedConvert} from './universal-extension.mjs';
 export const limits=Object.freeze({files:12,each:20*MiB,input:40*MiB,output:48*MiB});
 export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF',zip:'ZIP',tar:'TAR',tgz:'TAR.GZ',...advancedFormats});
-const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif'};
+const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif',wav:'audio/wav',mp3:'audio/mpeg',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska'};
 const image=['jpg','png','webp'];
 const basicRoutes={
  jpg:['png','webp','jpg','pdf'],png:['jpg','webp','png','pdf'],webp:['jpg','png','webp','pdf'],
@@ -15,7 +15,7 @@ const ext=f=>String(f.name||'').split('.').at(-1).toLowerCase();
 export function pairLimit(from,to){
  if(['zip','tar','tgz'].includes(from))return 12*MiB;
  if(from==='pdf')return 12*MiB;
- if(from==='heic')return 8*MiB;
+ if(['heic','wav','mp3','flac','aac','mp4','mov','webm','mkv'].includes(from))return 8*MiB;
  if(image.includes(from))return to==='pdf'?8*MiB:20*MiB;
  if(from==='xlsx'&&to!=='pdf')return 8*MiB;
  return 2*MiB;
@@ -24,6 +24,7 @@ export function availableTargets(from,bytes,encoders=['jpg','png','webp']){
  return (routes[from]||[]).filter(to=>bytes<=pairLimit(from,to)&&(!image.includes(to)||encoders.includes(to)));
 }
 export function noteFor(from,to){
+ if(['wav','mp3','flac','aac','mp4','mov','webm','mkv'].includes(from))return 'Internal qualification only: clips up to 30 seconds; video up to 1080p/30 fps. Metadata is not retained.';
  if(from==='pdf')return to==='txt'?'Digital text only; scanned pages need OCR.':'ZIP containing a PNG for each page.';
  if(to==='avif')return 'Local qualification only; output limited to 4 megapixels.';
  if(from==='heic')return 'Local qualification only; verify orientation.';

@@ -42,9 +42,14 @@ for(const [slug,r] of Object.entries(advancedRoutes)){
  await writeFile(join(out,'qualification',slug+'.html'),page);
 }
 await cp(join(root,'universal-local-extension.mjs'),join(out,'universal-extension.mjs'));
+await cp(join(root,'universal-media.mjs'),join(out,'universal-media.mjs'));
+const mediaRoot=process.env.MEDIA_SOURCE_DIR;
+if(!mediaRoot)throw Error('MEDIA_SOURCE_DIR required for local media qualification');
+await mkdir(join(out,'media-assets'),{recursive:true});
+await cp(join(mediaRoot,'assets'),join(out,'media-assets'),{recursive:true});
 const converterPage=join(out,'tools','converter','index.html');
 const converterHtml=await readFile(converterPage,'utf8');
-await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, audio, video and full Office conversion are not yet enabled here.','Local qualification adds HEIC to JPEG, JPEG/PNG/WebP to AVIF, PDF to TXT and PDF to ZIP of PNG pages. These are not approved for hosted distribution. Audio, video and full Office conversion remain separate.'));
+await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, audio, video and full Office conversion are not yet enabled here.','Local qualification adds HEIC to JPEG, JPEG/PNG/WebP to AVIF, PDF to TXT and PDF to ZIP of PNG pages. These are not approved for hosted distribution. Local media conversion supports WAV, MP3, FLAC and AAC (ADTS), and MP4, MOV, WebM and MKV within the short-clip limits. Full Office conversion remains a separate native reference.'));
 await restoreStudioDirectory(join(src,'review'),out,{internalRoutes:advancedRoutes});
 // Prevent confusion between this local build and the approved reduced review artifact.
 await writeFile(join(out,'release-manifest.json'),JSON.stringify({scope:'LOCAL FULL ENGINE QUALIFICATION ONLY',releaseApproved:false,sourceReviewRevision:publicManifest.revision,toolCount:69,studioCardCount:34,originalOperationCount:63,qualificationOnly:Object.keys(advancedRoutes),noUpload:true},null,2));
