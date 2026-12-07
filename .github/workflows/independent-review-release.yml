@@ -29,7 +29,9 @@ jobs:
           npm audit --omit=dev --json > npm-audit.json || true
           node build.mjs
       - name: Generate private launch readiness evidence
-        run: node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/launch-plan"
+        run: |
+          node --test independent-tools/review/usage-metrics.test.mjs
+          node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/launch-plan"
       - name: Install pinned browser runner and three engines
         run: |
           npm install --prefix "$RUNNER_TEMP/review-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
@@ -214,9 +216,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/hosted-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
           "$RUNNER_TEMP/hosted-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           NODE_PATH="$RUNNER_TEMP/hosted-qa/node_modules" REVIEW_URL=https://review-independent-tools.yorphives-freemium-review.pages.dev/ CONVERTER_REPORT="$RUNNER_TEMP/hosted-converter.json" node independent-tools/review/universal.test.cjs
+      - name: Verify hosted workspace and offline acceptance
+        run: |
+          NODE_PATH="$RUNNER_TEMP/hosted-qa/node_modules" REVIEW_URL=https://review-independent-tools.yorphives-freemium-review.pages.dev/ WORKSPACE_REPORT="$RUNNER_TEMP/hosted-workspace.json" node independent-tools/review/workspace-studio.test.cjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24 runtime
         if: always()
         with:
           name: hosted-converter-evidence
-          path: ${{ runner.temp }}/hosted-converter.json
+          path: |
+            ${{ runner.temp }}/hosted-converter.json
+            ${{ runner.temp }}/hosted-workspace.json
           retention-days: 7

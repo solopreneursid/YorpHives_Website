@@ -1,3 +1,4 @@
+import {countEvent,bindDownload} from './usage-metrics.mjs';
 import {presets,validatePreset} from './conversion-presets.mjs';
 import {limits,formats,routes,validBatch,detectFormat,availableTargets,noteFor,needsDocument,convertOne} from './universal-core.mjs';
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -29,7 +30,7 @@ function render(){
    const note=noteFor(r.from,r.to);if(note)row.append(node('p',note,'uc-note'));
   }
   const message=node('p',r.error||r.state||'Ready','uc-message');if(r.error)message.classList.add('uc-error');row.append(message);
-  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const name=r.deliveryName||r.result.filename;const a=node('a','Download '+name,'uc-download');a.href=r.url;a.download=name;if(r.deliveryName)row.append(node('p','WebP is packaged in a ZIP for Firefox download compatibility. Extract the original WebP file.','uc-note'));row.append(a);if(r.previewUrl){const details=node('details');details.append(node('summary','Preview image'));const img=node('img');img.src=r.previewUrl;img.alt='Converted image preview';img.loading='lazy';img.className='uc-result-preview';details.append(img);row.append(details);}}
+  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const name=r.deliveryName||r.result.filename;const a=node('a','Download '+name,'uc-download');a.href=r.url;a.download=name;bindDownload(a,()=> 'converter');if(r.deliveryName)row.append(node('p','WebP is packaged in a ZIP for Firefox download compatibility. Extract the original WebP file.','uc-note'));row.append(a);if(r.previewUrl){const details=node('details');details.append(node('summary','Preview image'));const img=node('img');img.src=r.previewUrl;img.alt='Converted image preview';img.loading='lazy';img.className='uc-result-preview';details.append(img);row.append(details);}}
   const remove=button('Remove',()=>{revoke(r);clearZip();state.rows.splice(i,1);render();});remove.setAttribute('aria-label','Remove '+r.file.name);remove.disabled=locked;row.append(remove);list.append(row);
  }
  el('uc-count').textContent=state.rows.length+' / '+limits.files+' files · '+size(state.rows.reduce((n,r)=>n+r.file.size,0));
@@ -74,7 +75,7 @@ form.addEventListener('submit',async e=>{
  const opts=settings(),epoch=++state.epoch;state.controller=new AbortController();clearZip();for(const r of rows){revoke(r);r.error='';r.state='Queued';}setBusy(true);
  let total=ready().reduce((sum,r)=>sum+r.result.blob.size,0),done=0;
  for(const r of rows){
-  if(epoch!==state.epoch)return;r.state='Converting…';status.textContent='Converting '+(done+1)+' of '+rows.length+'…';render();
+  if(epoch!==state.epoch)return;r.state='Converting…';countEvent('converter','attempt');status.textContent='Converting '+(done+1)+' of '+rows.length+'…';render();
   try{
    const result=needsDocument(r.from,r.to)?await convertOne(r.file,r.from,r.to,opts,()=>{},state.controller.signal):await work({kind:'convert',file:r.file,from:r.from,to:r.to,settings:opts},epoch,p=>{if(p.width&&p.height)status.textContent='Converting '+(done+1)+' of '+rows.length+' · '+p.width+' × '+p.height;});
    if(epoch!==state.epoch)return;if(total+result.blob.size>limits.output)throw Error('Batch output exceeds 48 MB. Download completed files and convert smaller batches.');
@@ -83,8 +84,8 @@ form.addEventListener('submit',async e=>{
    // Deliver a single-entry ZIP instead, preserving original output bytes and the mixed-batch result.
    if(r.to==='webp'&&/Firefox\//.test(navigator.userAgent)){const {zipSync}=await import('./assets/data.mjs');delivery=new Blob([zipSync({[result.filename]:new Uint8Array(await result.blob.arrayBuffer())},{level:0})],{type:'application/zip'});name=result.filename+'.zip';}
    if(epoch!==state.epoch)return;
-   total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';if(['image/png','image/jpeg','image/webp'].includes(result.blob.type)&&result.blob.size<=4*1048576)r.previewUrl=URL.createObjectURL(result.blob);
-  }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';}done++;render();
+   total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';countEvent('converter','success');if(['image/png','image/jpeg','image/webp'].includes(result.blob.type)&&result.blob.size<=4*1048576)r.previewUrl=URL.createObjectURL(result.blob);
+  }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';countEvent('converter','failure');}done++;render();
  }
  if(epoch===state.epoch){state.controller=null;status.textContent=ready().length+' of '+state.rows.filter(r=>r.to).length+' conversions completed.';setBusy(false);}
 });
