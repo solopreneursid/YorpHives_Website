@@ -17,7 +17,8 @@ export async function processImage(file, options, progress) {
   if(!['image/jpeg','image/png','image/webp'].includes(format))throw Error('Unsupported output format.');
   const maxEdge=Number(options.maxEdge),quality=Number(options.quality);
   if(!Number.isInteger(maxEdge)||maxEdge<64||maxEdge>6000||!Number.isFinite(quality)||quality<.1||quality>1)throw Error('Invalid resize or quality setting.');
-  if(typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function')throw Error('This browser does not support the local image engine.');
+  const useDOM=options.format==='image/webp'&&typeof document!=='undefined';
+  if((!useDOM&&typeof OffscreenCanvas!=='function')||typeof createImageBitmap!=='function')throw Error('This browser does not support the local image engine.');
   const bitmap=await createImageBitmap(new Blob([bytes],{type:header.mime}));
   let canvas;
   try{
@@ -27,7 +28,7 @@ export async function processImage(file, options, progress) {
       const key=w+'x'+h;
       if(key!==previous){
         if(canvas){canvas.width=1;canvas.height=1;}
-        canvas=new OffscreenCanvas(w,h);
+        canvas=useDOM?document.createElement('canvas'):new OffscreenCanvas(w,h);if(useDOM){canvas.width=w;canvas.height=h;}
         const ctx=canvas.getContext('2d',{alpha:format!=='image/jpeg'});
         if(!ctx)throw Error('Canvas is unavailable.');
         if(format==='image/jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);}
@@ -36,7 +37,7 @@ export async function processImage(file, options, progress) {
         }else{ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);}
         previous=key;
       }
-      const blob=await canvas.convertToBlob({type:format,quality:q});
+      const blob=useDOM?await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Browser image encoding failed.')),format,q)):await canvas.convertToBlob({type:format,quality:q});
       if(blob.type!==format||!blob.size)throw Error('Browser does not support this output encoder.');
       return blob;
     };

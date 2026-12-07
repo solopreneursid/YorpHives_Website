@@ -1,0 +1,23 @@
+// Verify the actual review artifact. Fail closed on unintended commercial or advanced asset exposure.
+import {readFile,readdir,stat} from 'node:fs/promises';
+import {join,resolve,relative} from 'node:path';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+async function walk(root,dir=root){const result=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=join(dir,e.name);if(e.isDirectory())result.push(...await walk(root,p));else if(e.isFile())result.push(relative(root,p).replaceAll('\\','/'));else throw Error('Nonregular artifact entry');}return result;}
+export async function verifyReview(dir){
+ const root=resolve(dir),json=async name=>JSON.parse(await readFile(join(root,name),'utf8'));
+ const manifest=await json('release-manifest.json'),policy=await json('commercial-policy.json'),seo=await json('launch-metadata.json');
+ assert.equal(manifest.npmAudit.total,0);assert.equal(manifest.noUpload,true);assert.equal(manifest.studioCardCount,34);
+ assert.equal(policy.mode,'review');for(const key of ['checkoutEnabled','adsEnabled','indexingEnabled'])assert.equal(policy[key],false);assert.equal(policy.premium.available,false);
+ assert.equal(seo.indexingApproved,false);assert.equal(seo.canonicalOriginApproved,false);
+ const files=await walk(root),known=new Set(manifest.files.map(f=>f.path));assert.equal(known.size,manifest.files.length);
+ assert.deepEqual(files.filter(p=>p!=='release-manifest.json').sort(),[...known].sort());
+ for(const f of manifest.files){assert.ok(!f.path.split('/').includes('..')&&!f.path.startsWith('/'));assert.ok(!/^(qualification\/|media-assets\/|full-engine-local-dist\/)|\.wasm$/i.test(f.path),'Restricted asset in review: '+f.path);const b=await readFile(join(root,f.path));assert.ok(b.length<=25*1024*1024);assert.equal(b.length,f.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),f.sha256);}
+ assert.match(await readFile(join(root,'robots.txt'),'utf8'),/Disallow: \//);const headers=await readFile(join(root,'_headers'),'utf8');assert.match(headers,/X-Robots-Tag: noindex/);assert.match(headers,/default-src 'none'/);
+ assert.equal(files.includes('sitemap.xml'),false);assert.ok(seo.candidates.length>=59);
+ for(const p of seo.candidates){assert.equal(p.indexingApproved,false);assert.match(p.path,/^\/tools\/[a-z0-9-]+\/$/);assert.ok((await stat(join(root,p.path.slice(1),'index.html'))).isFile());}
+ for(const notice of manifest.notices)for(const p of notice.notices)assert.ok(known.has(p));
+ console.log('REVIEW RELEASE GATE PASSED',JSON.stringify({files:files.length,candidates:seo.candidates.length,commercialActivation:false,advancedBinaryDistribution:false}));
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(!process.argv[2])throw Error('Review artifact directory required');await verifyReview(process.argv[2]);}

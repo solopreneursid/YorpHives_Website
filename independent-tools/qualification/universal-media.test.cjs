@@ -1,8 +1,34 @@
-const assert=require('node:assert/strict');const {chromium}=require('playwright');const {readFile,writeFile}=require('node:fs/promises');const {join}=require('node:path');
-(async()=>{const browser=await chromium.launch({headless:true});try{
- const page=await browser.newPage(),bad=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8770/')&&!r.url().startsWith('blob:http://127.0.0.1:8770/'))bad.push(r.url());});
- await page.goto('http://127.0.0.1:8770/tools/converter/');
- const fixtures={};for(const type of ['wav','mp3','flac','aac','mp4','mov','webm','mkv'])fixtures[type]=Array.from(await readFile(join(process.env.MEDIA_FIXTURE_DIR,'sample.'+type)));
+// Isolate each WASM conversion in a fresh browser process. Persist evidence after every pair.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {readFile,writeFile,mkdir}=require('node:fs/promises');
+const {join,dirname}=require('node:path');
+const {spawnSync}=require('node:child_process');
+const {performance}=require('node:perf_hooks');
+const base='http://127.0.0.1:8770/',groups=[['wav','mp3','flac','aac'],['mp4','mov','webm','mkv']];
+const report=process.env.LOCAL_MEDIA_REPORT,fixturesDir=process.env.MEDIA_FIXTURE_DIR;
+if(!report||!fixturesDir)throw Error('Media evidence and fixture directories are required.');
+const results=[],failures=[],bad=[];
+async function save(){await writeFile(report,JSON.stringify({results,failures,unexpectedRequests:bad},null,2));}
+async function isolated(fn){
+ const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+ let timer;
+ try{
+  const page=await browser.newPage();
+  page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'+new URL(base).origin+'/'))bad.push(r.url());});
+  await page.goto(base+'tools/converter/',{timeout:30000});
+  return await Promise.race([fn(page),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Isolated media test exceeded 180 seconds')),180000);})]);
+ }finally{clearTimeout(timer);await browser.close().catch(()=>{});}
+}
+function nativeProbe(path){
+ const r=spawnSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',path],{encoding:'utf8',timeout:15000,maxBuffer:1024*1024});
+ if(r.status!==0)throw Error('Independent ffprobe failed: '+(r.stderr||r.error?.message||'unknown').slice(0,500));
+ return JSON.parse(r.stdout);
+}
+(async()=>{
+ await mkdir(dirname(report),{recursive:true});await save();
+ const fixtures={};for(const type of groups.flat())fixtures[type]=Array.from(await readFile(join(fixturesDir,'sample.'+type)));
+ await isolated(async page=>{
  const probe=await page.evaluate(async wav=>{
   const {FFmpeg}=await import('/media-assets/ffmpeg/index.js'),engine=new FFmpeg();
   try{
@@ -17,13 +43,31 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
   }finally{engine.terminate();}
  },fixtures.wav);
  console.log('FFPROBE STATUS CONTRACT',JSON.stringify(probe));assert.equal(probe.valid,0);assert.notEqual(probe.invalid,0);assert.ok(Math.abs(probe.duration-1)<.05);
- const result=await page.evaluate(async fixtures=>{
-  const m=await import('/universal-core.mjs'),results=[],failures=[];
-  for(const [from,targets] of Object.entries(m.routes).filter(([from])=>Object.hasOwn(fixtures,from))){
-   const file=new File([Uint8Array.from(fixtures[from])],'sample.'+from);
-   for(const to of targets){try{const detected=await m.detectFormat(file);if(detected.format!==from)throw Error('Incorrect detected input '+detected.format);
-    const r=await m.convertOne(file,from,to,{});results.push({from,to,bytes:r.blob.size});}catch(e){failures.push({from,to,error:String(e?.message||e)});}}
-  }return {results,failures};
- },fixtures);
- console.log('LOCAL MEDIA PAIRS',JSON.stringify(result));await writeFile(process.env.LOCAL_MEDIA_REPORT,JSON.stringify(result,null,2));assert.deepEqual(bad,[]);assert.deepEqual(result.failures,[]);assert.equal(result.results.length,24);
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+
+ });
+ const outputDir=join(dirname(report),'media-outputs');await mkdir(outputDir,{recursive:true});
+ for(const group of groups)for(const from of group)for(const to of group.filter(x=>x!==from)){
+  const start=performance.now();let stage='browser launch';
+  console.log('MEDIA PAIR START',from,to);
+  try{
+   const r=await isolated(async page=>{stage='browser conversion';return page.evaluate(async({bytes,from,to})=>{
+    const m=await import('/universal-core.mjs');const f=new File([Uint8Array.from(bytes)],'sample.'+from);
+    if((await m.detectFormat(f)).format!==from||!m.availableTargets(from,f.size).includes(to))throw Error('Route unavailable');
+    const r=await m.convertOne(f,from,to,{});if(!r.blob.size||r.blob.size>20*1048576)throw Error('Invalid output size');
+    return {bytes:Array.from(new Uint8Array(await r.blob.arrayBuffer())),mime:r.blob.type};
+   },{bytes:fixtures[from],from,to});});
+   stage='native validation';const out=join(outputDir,from+'-to-'+to+'.'+to);await writeFile(out,Buffer.from(r.bytes));
+   const before=nativeProbe(join(fixturesDir,'sample.'+from)),after=nativeProbe(out);
+   const dur=Number(after.format.duration);assert.ok(Number.isFinite(dur)&&Math.abs(dur-Number(before.format.duration))<=.2,'Independent duration mismatch');
+   assert.deepEqual(after.streams.map(s=>s.codec_type).sort(),before.streams.map(s=>s.codec_type).sort());
+   const expected={wav:'pcm_s16le',mp3:'mp3',flac:'flac',aac:'aac',mp4:'h264',mov:'h264',mkv:'h264',webm:'vp9'}[to];
+   assert.ok(after.streams.some(s=>s.codec_name===expected),'Independent codec mismatch');
+   const decode=spawnSync('ffmpeg',['-nostdin','-v','error','-xerror','-threads','1','-i',out,'-map','0','-f','null','-'],{encoding:'utf8',timeout:30000,maxBuffer:65536});
+   assert.equal(decode.status,0,decode.stderr||decode.error?.message);
+   results.push({from,to,bytes:r.bytes.length,mime:r.mime,duration:dur,seconds:(performance.now()-start)/1000,independentDecode:true});
+   console.log('MEDIA PAIR PASSED',from,to);
+  }catch(e){failures.push({from,to,stage,error:String(e?.message||e).slice(0,1000)});console.error('MEDIA PAIR FAILED',from,to,stage,e?.message);}
+  await save();
+ }
+ console.log('LOCAL MEDIA PAIRS',JSON.stringify({results,failures}));assert.deepEqual(bad,[]);assert.deepEqual(failures,[]);assert.equal(results.length,24);
+})().catch(async e=>{console.error(e);await save().catch(()=>{});process.exitCode=1;});

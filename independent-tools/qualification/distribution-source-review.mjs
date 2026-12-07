@@ -35,6 +35,8 @@ const engineStatus=[
  {engine:'Tesseract',routes:['image-ocr','scanned-pdf-to-searchable-pdf'],open:['Reconcile compiled core and submodule notices with exact WASM variants','PDF.js dependency for searchable PDF']},
  {engine:'heic-to/libheif',routes:['heic-to-jpg'],open:['Provide complete corresponding source and rebuild/relink mechanism for exact CSP package; review applicable LGPL and codec patent obligations']},
  {engine:'ONNX Runtime and models',routes:['ai-background-remover'],open:['Obtain exact release source and third-party notices for ONNX Runtime Web 1.31.1; registry lacks gitHead','Confirm exact model redistribution and conversion provenance']},
+ {engine:'FFmpeg WASM',routes:['internal audio/video converter'],open:['Exact configured codec and compiler license closure','Corresponding source and applicable GPL/LGPL redistribution obligations','Codec patent review and Cloudflare asset-size compliance; internal only']},
+ {engine:'LibreOffice native',routes:['layout-preserving Office conversion'],open:['Native runtime isolation, dependency notices, security and cost approval; not hosted']},
  {engine:'jSquash',routes:[],open:['Resolve codec and embedded component version/source/notice closure; advanced codec variants not hosted']}
 ];
 const report={releaseApproved:false,revision:process.env.GITHUB_SHA||'local',reviewedSourceFiles:records,scannerLinkedRecords:linkedRecords,scannerNotices,binaryAssets:binary.assets.map(a=>({path:a.path,sha256:a.sha256,bytes:a.bytes,component:a.package})),engineStatus,scope:'Engineering evidence, not legal approval. No new public binary distribution.'};

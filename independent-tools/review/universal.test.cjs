@@ -27,7 +27,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    async function single(source,to){
     await reset();await selectFiles([source]);const row=page.locator('.uc-row').first(),sel=row.locator('select');
     assert.ok(await sel.count(),'No formats for '+source.name+': '+await row.textContent());
-    if(!await sel.locator('option[value="'+to+'"]').count())return null;
+    if(!await sel.locator('option[value="'+to+'"]').count()){if(to==='webp'&&fixtures.webp)assert.fail('Browser HTML canvas supports WebP but converter does not advertise it');return null;}
     await sel.selectOption(to);await page.locator('#uc-run').click();
     await page.waitForFunction(()=>document.querySelector('#uc-input').disabled===false&&/conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
     assert.equal(await row.locator('a[download]').count(),1,source.name+' → '+to+': '+await row.textContent());
@@ -65,6 +65,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    await page.locator('.uc-row').nth(0).locator('select').selectOption('jpg');await page.locator('.uc-row').nth(1).locator('select').selectOption('json');
    await page.locator('#uc-run').click();await page.waitForFunction(()=>/2 of 2 conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
    assert.equal(await page.locator('.uc-row a[download]').count(),2);
+   assert.ok(await page.locator('.uc-result-preview').count()>=1);assert.equal(await page.locator('#uc-run').isDisabled(),true);
    await page.locator('#uc-zip').click();await page.locator('#uc-zip-link').waitFor({state:'visible'});const zip=await download('#uc-zip-link');assert.equal(zip.subarray(0,2).toString(),'PK');
    const entries=await page.evaluate(async bytes=>{const {unzipSync}=await import('/assets/data.mjs');return Object.keys(unzipSync(Uint8Array.from(bytes)));},Array.from(zip));
    assert.deepEqual(entries.sort(),['01-wrong-extension.jpg','02-source.json']);

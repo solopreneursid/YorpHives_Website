@@ -4,5 +4,7 @@ export const planPolicy=Object.freeze({
  free:{name:'Free',available:true,requiresAccount:false,ads:false},
  premium:{name:'Premium',available:false,price:null,plannedFeatures:['Batch workflows','Higher processing limits where device and engine limits allow','Ad-free experience','Hosted Office conversion subject to cost and security approval']},
  paidAccess:'server-verified-entitlement-required',
+ measurement:Object.freeze({mode:'disabled',collectFileContents:false,collectFileNames:false,collectFileHashes:false}),
+ launchRequirements:Object.freeze(['founder release acceptance','verified payment provider and server-side entitlements','approved privacy and refund disclosures','validated premium demand and costs']),
  });
 export function canPurchase(policy=planPolicy){return policy.mode==='production'&&policy.checkoutEnabled===true;}

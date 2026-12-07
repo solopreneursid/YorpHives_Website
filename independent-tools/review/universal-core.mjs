@@ -81,7 +81,7 @@ export async function detectFormat(file){
  throw Error('Unsupported format. Select a supported image, CSV, JSON, TXT, DOCX or XLSX.');
 }
 export function conversionName(name,to){const stem=String(name||'file').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,90)||'file';return stem+'.'+(to==='tgz'?'tar.gz':to);}
-export function needsDocument(from,to){return from==='svg'||from==='xlsx'||from==='docx'||(advancedRoutes[from]||[]).includes(to);}
+export function needsDocument(from,to){return (image.includes(from)&&to==='webp')||from==='svg'||from==='xlsx'||from==='docx'||(advancedRoutes[from]||[]).includes(to);}
 export async function convertOne(file,from,to,settings={},progress=()=>{},signal){
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};check();
  if(!(file instanceof Blob)||!(routes[from]||[]).includes(to)||file.size>pairLimit(from,to))throw Error('Unsupported conversion or file exceeds its format limit.');

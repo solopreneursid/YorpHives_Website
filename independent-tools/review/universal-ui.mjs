@@ -5,14 +5,14 @@ const button=(text,handler)=>{const b=node('button',text,'uc-secondary');b.type=
 const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
 const state={rows:[],busy:false,scanning:true,epoch:0,worker:null,controller:null,zipUrl:null,encoders:['jpg','png']};
 const list=el('uc-files'),input=el('uc-input'),status=el('uc-status'),run=el('uc-run'),cancel=el('uc-cancel'),zip=el('uc-zip'),zipLink=el('uc-zip-link'),all=el('uc-all'),form=el('uc-form');
-function revoke(row){if(row.url)URL.revokeObjectURL(row.url);row.url=null;row.result=null;row.deliveryName=null;}
+function revoke(row){if(row.url)URL.revokeObjectURL(row.url);if(row.previewUrl)URL.revokeObjectURL(row.previewUrl);row.previewUrl=null;row.url=null;row.result=null;row.deliveryName=null;}
 function clearZip(){if(state.zipUrl)URL.revokeObjectURL(state.zipUrl);state.zipUrl=null;zipLink.hidden=true;zipLink.removeAttribute('href');}
 function ready(){return state.rows.filter(r=>r.result);}
 function setBusy(on){state.busy=on;render();}
 function render(){
  const locked=state.busy||state.scanning;
  for(const id of ['uc-preset','uc-apply-preset','uc-export-preset','uc-import-preset'])el(id).disabled=locked;
- input.disabled=locked;run.disabled=locked||!state.rows.some(r=>r.to);cancel.disabled=!state.busy;zip.disabled=locked||!ready().length;el('uc-clear').disabled=locked||!state.rows.length;
+ input.disabled=locked;run.disabled=locked||!state.rows.some(r=>r.to&&!r.result);cancel.disabled=!state.busy;zip.disabled=locked||!ready().length;el('uc-clear').disabled=locked||!state.rows.length;
  
  const compatible=state.rows.filter(r=>r.options.length);
  const common=compatible.length?compatible[0].options.filter(to=>compatible.every(r=>r.options.includes(to))):[];
@@ -28,7 +28,7 @@ function render(){
    const note=noteFor(r.from,r.to);if(note)row.append(node('p',note,'uc-note'));
   }
   const message=node('p',r.error||r.state||'Ready','uc-message');if(r.error)message.classList.add('uc-error');row.append(message);
-  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const name=r.deliveryName||r.result.filename;const a=node('a','Download '+name,'uc-download');a.href=r.url;a.download=name;if(r.deliveryName)row.append(node('p','WebP is packaged in a ZIP for Firefox download compatibility. Extract the original WebP file.','uc-note'));row.append(a);}
+  if(r.result){row.append(node('p',size(r.file.size)+' → '+size(r.result.blob.size)+(r.result.metTarget===false?' · Target not reached':''),'uc-muted'));if(r.result.note)row.append(node('p',r.result.note,'uc-note'));const name=r.deliveryName||r.result.filename;const a=node('a','Download '+name,'uc-download');a.href=r.url;a.download=name;if(r.deliveryName)row.append(node('p','WebP is packaged in a ZIP for Firefox download compatibility. Extract the original WebP file.','uc-note'));row.append(a);if(r.previewUrl){const details=node('details');details.append(node('summary','Preview image'));const img=node('img');img.src=r.previewUrl;img.alt='Converted image preview';img.loading='lazy';img.className='uc-result-preview';details.append(img);row.append(details);}}
   const remove=button('Remove',()=>{revoke(r);clearZip();state.rows.splice(i,1);render();});remove.setAttribute('aria-label','Remove '+r.file.name);remove.disabled=locked;row.append(remove);list.append(row);
  }
  el('uc-count').textContent=state.rows.length+' / '+limits.files+' files · '+size(state.rows.reduce((n,r)=>n+r.file.size,0));
@@ -69,9 +69,9 @@ function work(data,epoch,report){
 function settings(){return {quality:el('uc-quality').value,maxEdge:el('uc-edge').value,target:el('uc-target').value,svgWidth:el('uc-svg-width').value,svgHeight:el('uc-svg-height').value};}
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(state.busy||state.scanning||!form.reportValidity())return;
- const rows=state.rows.filter(r=>r.to);if(!rows.length)return;
+ const rows=state.rows.filter(r=>r.to&&!r.result);if(!rows.length)return;
  const opts=settings(),epoch=++state.epoch;state.controller=new AbortController();clearZip();for(const r of rows){revoke(r);r.error='';r.state='Queued';}setBusy(true);
- let total=0,done=0;
+ let total=ready().reduce((sum,r)=>sum+r.result.blob.size,0),done=0;
  for(const r of rows){
   if(epoch!==state.epoch)return;r.state='Converting…';status.textContent='Converting '+(done+1)+' of '+rows.length+'…';render();
   try{
@@ -82,10 +82,10 @@ form.addEventListener('submit',async e=>{
    // Deliver a single-entry ZIP instead, preserving original output bytes and the mixed-batch result.
    if(r.to==='webp'&&/Firefox\//.test(navigator.userAgent)){const {zipSync}=await import('./assets/data.mjs');delivery=new Blob([zipSync({[result.filename]:new Uint8Array(await result.blob.arrayBuffer())},{level:0})],{type:'application/zip'});name=result.filename+'.zip';}
    if(epoch!==state.epoch)return;
-   total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';
+   total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';if(['image/png','image/jpeg','image/webp'].includes(result.blob.type)&&result.blob.size<=4*1048576)r.previewUrl=URL.createObjectURL(result.blob);
   }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';}done++;render();
  }
- if(epoch===state.epoch){state.controller=null;status.textContent=ready().length+' of '+rows.length+' conversions completed.';setBusy(false);}
+ if(epoch===state.epoch){state.controller=null;status.textContent=ready().length+' of '+state.rows.filter(r=>r.to).length+' conversions completed.';setBusy(false);}
 });
 zip.addEventListener('click',async()=>{
  if(state.busy||state.scanning||!ready().length)return;const epoch=++state.epoch;state.controller=new AbortController();clearZip();setBusy(true);status.textContent='Preparing ZIP locally…';
@@ -99,7 +99,7 @@ el('uc-settings').addEventListener('change',()=>{for(const r of state.rows){if(r
 el('uc-clear').addEventListener('click',()=>{for(const r of state.rows)revoke(r);state.rows=[];clearZip();status.textContent='Choose files to begin.';render();});
 cancel.addEventListener('click',stop);
 window.addEventListener('pagehide',()=>{stop();for(const r of state.rows)revoke(r);clearZip();});
-(async()=>{try{const c=new OffscreenCanvas(2,2);const b=await c.convertToBlob({type:'image/webp'});if(b.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
+(async()=>{try{const c=document.createElement('canvas');c.width=c.height=2;const b=await new Promise(r=>c.toBlob(r,'image/webp'));if(b?.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
 render();
 
 const presetSelect=el('uc-preset'),presetStatus=el('uc-preset-status');

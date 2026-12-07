@@ -5,6 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {catalog} from './catalog.mjs';
 import {planPolicy} from './plans.mjs';
+import {launchMetadata} from './launch-metadata.mjs';
+import {verifyReview} from './review-release-gate.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
@@ -68,12 +70,14 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 // Generate usable, direct-addressable tool pages without indexing a review host.
 if(planPolicy.mode!=='review'||planPolicy.checkoutEnabled||planPolicy.adsEnabled||planPolicy.indexingEnabled)throw Error('Unsafe preview commercial policy.');
 const template=await readFile(join(out,'index.html'),'utf8');
+const metadata=launchMetadata();
 for(const [slug,name,category,kind,operation,description] of catalog){
  if(!/^[a-z0-9-]+$/.test(slug))throw Error('Invalid tool route');
  const d=join(out,'tools',slug);await mkdir(d,{recursive:true});
  const title=escape(name+' | YorpHives Free Tools Preview');
  const copy=template.replace(/<title>.*?<\/title>/,'<title>'+title+'</title>').replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+escape(description)+'">').replace('<h1>Free tools, built for your files.</h1>','<h1>'+escape(name)+'</h1><p>'+escape(description)+'</p><p><a href="/">All tools</a> · '+escape(category)+'</p>');
- await writeFile(join(d,'index.html'),copy);
+ const related=metadata.candidates.find(x=>x.slug===slug).related.map(path=>{const t=metadata.candidates.find(x=>x.path===path);return '<li><a href="'+escape(path)+'">'+escape(t.title)+'</a></li>';}).join('');
+ await writeFile(join(d,'index.html'),copy.replace('<footer>','<section aria-label="Related tools"><h2>Related tools</h2><ul>'+related+'</ul></section><footer>'));
 }
 const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+catalog.map(t=>'<li><a href="/tools/'+escape(t[0])+'/">'+escape(t[1])+'</a> — '+escape(t[5])+'</li>').join('')+'</ul></main></body></html>';
 await writeFile(join(out,'directory.html'),directory);
@@ -89,8 +93,10 @@ await cp(join(root,'universal.html'),join(out,'tools','converter','index.html'))
 await mkdir(join(out,'tools','file-workflows'),{recursive:true});
 await cp(join(root,'file-workflows.html'),join(out,'tools','file-workflows','index.html'));
 await restoreStudioDirectory(root,out);
+await writeFile(join(out,'launch-metadata.json'),JSON.stringify(metadata,null,2));
 async function walk(d){let result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
 const files=[];for(const p of await walk(out)){const b=await readFile(p);if(b.length>25*1024*1024)throw Error('Oversized preview file');files.push({path:relative(out,p),bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}
 const manifest={scope:'isolated limited review; not full commercial clearance',revision:process.env.GITHUB_SHA||'local',npmAudit:audit.metadata.vulnerabilities,vendorPdfLibSha256:vendorHash,notices,files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true,toolCount:catalog.length,universalConverter:{path:'/tools/converter/',sharesExistingEngines:true,previewOnly:true},studioCardCount:34,commercialPolicy:planPolicy};
 await writeFile(join(out,'release-manifest.json'),JSON.stringify(manifest,null,2));
+await verifyReview(out);
 console.log('REVIEW BUILD READY',files.length,JSON.stringify(manifest.npmAudit),JSON.stringify(notices.map(x=>[x.package,x.version,x.license])));

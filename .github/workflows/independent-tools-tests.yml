@@ -2,10 +2,13 @@ name: Independent Free Tools engine tests
 on:
   push:
     branches: [lab/independent-tools-engines-20261206]
-    paths: ['independent-tools/**', '.github/workflows/independent-tools-tests.yml']
+    paths: ['independent-tools/**', '!independent-tools/companion/**', '!independent-tools/reference/clone-image-compare.cjs', '!independent-tools/RELEASE-ROADMAP.md', '.github/workflows/independent-tools-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: independent-engine-qualification-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   tests:
     if: github.ref == 'refs/heads/lab/independent-tools-engines-20261206'
@@ -167,6 +170,7 @@ jobs:
             ${{ runner.temp }}/full-engine-routes.json
             ${{ runner.temp }}/local-converter.json
             ${{ runner.temp }}/local-media.json
+            ${{ runner.temp }}/media-outputs/
             ${{ runner.temp }}/local-media/dependency-lock.json
             ${{ runner.temp }}/local-media/SHA256SUMS
             ${{ runner.temp }}/local-media/ffprobe-patch.json
