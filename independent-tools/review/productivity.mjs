@@ -1,3 +1,4 @@
+import {bindLanguage} from './language.mjs';
 import {quick,searchTools,recommendations,readRecent,recordRecent,getTool,RECENT,ENABLED} from './productivity-core.mjs';
 import {readSaved,toggleSaved,SAVED_KEY} from '/tools/save-tool.mjs';
 import {sendFiles} from './file-handoff.mjs';
@@ -13,6 +14,7 @@ const dialog=node('dialog',undefined,'yp-dialog'),q=node('input'),results=node('
 function draw(){results.replaceChildren();const items=searchTools(q.value);if(!items.length)results.append(node('p','No matching available tool.'));for(const t of items){const a=link(t);a.append(node('small',t.category+' · '+t.description));results.append(a);}}
 function openSearch(){if(dialog.open||document.querySelector('dialog[open]'))return;focus=document.activeElement;draw();dialog.showModal();q.focus();}
 q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'&&results.querySelector('a')){e.preventDefault();location.assign(results.querySelector('a').href);}if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('a')?.focus();}};dialog.onclose=()=>focus?.focus();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}});
+bindLanguage(bar);
 function list(root,items,empty){root.replaceChildren();if(!items.length)root.append(node('p',empty));else for(const t of items)root.append(link(t));}
 if(el('yp-dashboard')){
  const input=el('yp-input'),drop=el('yp-drop'),detected=el('yp-detected'),actions=el('yp-actions'),status=el('yp-status');let epoch=0;
