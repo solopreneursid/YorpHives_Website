@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,rm,mkdir,copyFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -18,5 +18,16 @@ test('native image conversion preserves original and refuses overwrite',async t=
  const {readFile}=await import('node:fs/promises');const original=await readFile(input);await writeFile(p,JSON.stringify({...presets[1],maxEdge:64}));
  const r=run('convert','--preset',p,'--',input);assert.equal(r.status,0,r.stderr+' '+r.stdout);const output=JSON.parse(r.stdout)[0].output;const bytes=await readFile(output);assert.deepEqual([...bytes.subarray(0,2)],[255,216]);
  assert.deepEqual(await readFile(input),original);const repeat=run('convert','--preset',p,'--',input);assert.notEqual(repeat.status,0);assert.deepEqual(await readFile(output),bytes);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('recursive folder conversion skips generated outputs and unrelated files',async t=>{
+ if(spawnSync('ffmpeg',['-version'],{stdio:'ignore'}).status!==0){if(process.env.REQUIRE_FFMPEG==='1')assert.fail('FFmpeg unavailable');return t.skip('Optional native engine unavailable');}
+ const dir=await mkdtemp(join(tmpdir(),'yh-recursive-'));try{
+ const input=join(dir,'input'),nested=join(input,'nested'),out=join(dir,'out'),preset=join(dir,'preset.json');await mkdir(nested,{recursive:true});await mkdir(out);
+ const a=join(input,'a.png');const gen=spawnSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','color=blue:s=64x64','-frames:v','1','-threads','1',a],{encoding:'utf8',timeout:15000});assert.equal(gen.status,0,gen.stderr);
+ await copyFile(a,join(nested,'b.png'));await copyFile(a,join(nested,'ignored-converted.png'));await writeFile(join(nested,'notes.txt'),'ignore');await writeFile(preset,JSON.stringify(presets[1]));
+ assert.notEqual(run('convert','--preset',preset,'--',input).status,0);
+ const r=run('convert','--recursive','--preset',preset,'--output-dir',out,'--',input);assert.equal(r.status,0,r.stderr+' '+r.stdout);const rows=JSON.parse(r.stdout);assert.equal(rows.length,2);assert.deepEqual(rows.map(x=>x.output).sort(),[join(out,'a-converted.jpg'),join(out,'b-converted.jpg')].sort());
  }finally{await rm(dir,{recursive:true,force:true});}
 });
