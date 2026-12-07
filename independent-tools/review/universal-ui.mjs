@@ -2,7 +2,7 @@ import {limits,formats,routes,validBatch,detectFormat,availableTargets,noteFor,n
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,handler)=>{const b=node('button',text,'uc-secondary');b.type='button';b.addEventListener('click',handler);return b;};
 const size=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
-const state={rows:[],busy:false,scanning:false,epoch:0,worker:null,controller:null,zipUrl:null,encoders:['jpg','png']};
+const state={rows:[],busy:false,scanning:true,epoch:0,worker:null,controller:null,zipUrl:null,encoders:['jpg','png']};
 const list=el('uc-files'),input=el('uc-input'),status=el('uc-status'),run=el('uc-run'),cancel=el('uc-cancel'),zip=el('uc-zip'),zipLink=el('uc-zip-link'),all=el('uc-all'),form=el('uc-form');
 function revoke(row){if(row.url)URL.revokeObjectURL(row.url);row.url=null;row.result=null;}
 function clearZip(){if(state.zipUrl)URL.revokeObjectURL(state.zipUrl);state.zipUrl=null;zipLink.hidden=true;zipLink.removeAttribute('href');}
@@ -11,7 +11,7 @@ function setBusy(on){state.busy=on;render();}
 function render(){
  const locked=state.busy||state.scanning;
  input.disabled=locked;run.disabled=locked||!state.rows.some(r=>r.to);cancel.disabled=!state.busy;zip.disabled=locked||!ready().length;el('uc-clear').disabled=locked||!state.rows.length;
- for(const e of el('uc-settings').querySelectorAll('input,select'))e.disabled=locked;
+ 
  const compatible=state.rows.filter(r=>r.options.length);
  const common=compatible.length?compatible[0].options.filter(to=>compatible.every(r=>r.options.includes(to))):[];
  all.replaceChildren(new Option('Choose common output…',''),...common.map(to=>new Option(formats[to],to)));all.disabled=locked||!common.length;
@@ -33,6 +33,7 @@ function render(){
  el('uc-empty').hidden=state.rows.length>0;
  el('uc-image-settings').hidden=!state.rows.some(r=>['jpg','png','webp'].includes(r.from)&&['jpg','png','webp'].includes(r.to));
  el('uc-svg-settings').hidden=!state.rows.some(r=>r.from==='svg'&&r.to==='png');
+ for(const e of el('uc-settings').querySelectorAll('input,select'))e.disabled=locked||Boolean(e.closest('[hidden]'));
 }
 async function add(files){
  if(state.busy||state.scanning||!files.length)return;
@@ -91,5 +92,5 @@ el('uc-settings').addEventListener('change',()=>{for(const r of state.rows){if(r
 el('uc-clear').addEventListener('click',()=>{for(const r of state.rows)revoke(r);state.rows=[];clearZip();status.textContent='Choose files to begin.';render();});
 cancel.addEventListener('click',stop);
 window.addEventListener('pagehide',()=>{stop();for(const r of state.rows)revoke(r);clearZip();});
-(async()=>{try{const c=new OffscreenCanvas(2,2);const b=await c.convertToBlob({type:'image/webp'});if(b.type==='image/webp')state.encoders.push('webp');}catch{}render();})();
+(async()=>{try{const c=new OffscreenCanvas(2,2);const b=await c.convertToBlob({type:'image/webp'});if(b.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
 render();

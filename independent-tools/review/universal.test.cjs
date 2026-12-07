@@ -1,0 +1,70 @@
+const assert=require('node:assert/strict');
+const {readFile,writeFile}=require('node:fs/promises');
+const {chromium,firefox,webkit,devices}=require('playwright');
+const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
+(async()=>{
+ const {PDFDocument}=await import('../vendor/pdf-lib.mjs');
+ const reports=[];
+ for(const [name,engine,opts] of [['Chromium',chromium,devices['Pixel 7']],['WebKit',webkit,devices['iPhone 13']],['Firefox',firefox,{viewport:{width:390,height:844}}]]){
+  const browser=await engine.launch({headless:true});try{
+   const context=await browser.newContext({...opts,acceptDownloads:true}),page=await context.newPage(),violations=[],errors=[];
+   context.on('request',r=>{if((!r.url().startsWith(base)&&!r.url().startsWith('blob:'+new URL(base).origin+'/'))||r.method()!=='GET')violations.push(r.method()+' '+r.url());});
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(base);assert.equal(await page.locator('.ys-card').count(),34);await page.locator('.ys-universal-launch').click();await page.waitForURL(base+'tools/converter/');
+   await page.locator('#uc-input').waitFor({state:'visible'});
+   const fixtures=await page.evaluate(async()=>{
+    const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,160,100);x.fillStyle='#174c36';x.fillRect(15,10,60,70);
+    const data={};for(const [key,mime] of [['png','image/png'],['jpg','image/jpeg'],['webp','image/webp']]){const b=await new Promise(r=>c.toBlob(r,mime,.9));if(b.type===mime)data[key]=Array.from(new Uint8Array(await b.arrayBuffer()));}
+    return data;
+   });
+   const f=(name,mimeType,buffer)=>({name,mimeType,buffer:Buffer.from(buffer)});
+   const sources={png:f('source.png','image/png',fixtures.png),jpg:f('source.jpg','image/jpeg',fixtures.jpg),csv:f('source.csv','text/csv','Name,Amount\nSample,123\n'),json:f('source.json','application/json','[{"Name":"Sample","Amount":123}]'),txt:f('source.txt','text/plain','YORPHIVES CONVERTER TEST'),svg:f('source.svg','image/svg+xml','<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><rect width="100" height="80" fill="#175b40"/></svg>')};
+   if(fixtures.webp)sources.webp=f('source.webp','image/webp',fixtures.webp);
+   const paths=await page.evaluate(async()=>{const m=await import('/universal-core.mjs');return m.routes;});
+   const selectFiles=async files=>{await page.locator('#uc-input').setInputFiles(files);await page.waitForFunction(n=>document.querySelectorAll('#uc-files .uc-row').length===n&&document.querySelector('#uc-input').disabled===false,files.length);};
+   const reset=async()=>{if(await page.locator('#uc-clear').isEnabled())await page.locator('#uc-clear').click();};
+   const download=async selector=>{const d=page.waitForEvent('download');await page.locator(selector).click();return readFile(await(await d).path());};
+   async function single(source,to){
+    await reset();await selectFiles([source]);const row=page.locator('.uc-row').first(),sel=row.locator('select');
+    assert.ok(await sel.count(),'No formats for '+source.name+': '+await row.textContent());
+    if(!await sel.locator('option[value="'+to+'"]').count())return null;
+    await sel.selectOption(to);await page.locator('#uc-run').click();
+    await page.waitForFunction(()=>document.querySelector('#uc-input').disabled===false&&/conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
+    assert.equal(await row.locator('a[download]').count(),1,source.name+' → '+to+': '+await row.textContent());
+    const b=await download('.uc-row a[download]');assert.ok(b.length>0);return b;
+   }
+   const xlsx=await single(sources.csv,'xlsx'),docx=await single(sources.txt,'docx');assert.equal(xlsx.subarray(0,2).toString(),'PK');assert.equal(docx.subarray(0,2).toString(),'PK');
+   sources.xlsx=f('source.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx);sources.docx=f('source.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',docx);
+   const passed=[],unsupported=[];
+   for(const [from,targets] of Object.entries(paths)){
+    if(!sources[from]){unsupported.push(...targets.map(to=>from+':'+to));continue;}
+    for(const to of targets){
+     const b=await single(sources[from],to);if(!b){assert.equal(to,'webp','Only browser-dependent WebP encoder may be unavailable');unsupported.push(from+':'+to);continue;}
+     if(to==='pdf')assert.ok((await PDFDocument.load(b)).getPageCount()>=1);
+     if(to==='png')assert.equal(b.subarray(1,4).toString(),'PNG');
+     if(to==='jpg')assert.deepEqual([...b.subarray(0,2)],[255,216]);
+     if(to==='webp')assert.equal(b.subarray(8,12).toString(),'WEBP');
+     if(to==='xlsx'||to==='docx')assert.equal(b.subarray(0,2).toString(),'PK');
+     if(to==='json')assert.ok(Array.isArray(JSON.parse(b.toString())));
+     if(to==='csv')assert.match(b.toString(),/Sample/);
+     passed.push(from+':'+to);
+    }
+   }
+   await reset();await selectFiles([f('wrong-extension.bin','application/octet-stream',fixtures.png),sources.csv,f('unsupported.mp4','video/mp4',Buffer.from([0,0,0,20,102,116,121,112,105,115,111,109]))]);
+   assert.match(await page.locator('.uc-row').nth(0).textContent(),/PNG/);assert.match(await page.locator('.uc-row').nth(2).textContent(),/Unsupported/);assert.equal(await page.locator('.uc-row').nth(2).locator('select').count(),0);
+   await page.locator('.uc-row').nth(0).locator('select').selectOption('jpg');await page.locator('.uc-row').nth(1).locator('select').selectOption('json');
+   await page.locator('#uc-run').click();await page.waitForFunction(()=>/2 of 2 conversions completed/.test(document.querySelector('#uc-status').textContent),{},{timeout:120000});
+   assert.equal(await page.locator('.uc-row a[download]').count(),2);
+   await page.locator('#uc-zip').click();await page.locator('#uc-zip-link').waitFor({state:'visible'});const zip=await download('#uc-zip-link');assert.equal(zip.subarray(0,2).toString(),'PK');
+   const entries=await page.evaluate(async bytes=>{const {unzipSync}=await import('/assets/data.mjs');return Object.keys(unzipSync(Uint8Array.from(bytes)));},Array.from(zip));
+   assert.deepEqual(entries.sort(),['01-wrong-extension.jpg','02-source.json']);
+   await reset();
+   await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['Name,Value\nTest,1'],'drop.csv',{type:'text/csv'}));document.getElementById('uc-drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
+   await page.locator('.uc-row').waitFor();assert.match(await page.locator('.uc-row').textContent(),/drop.csv/);await reset();
+   assert.equal(await page.locator('#uc-run').isDisabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.deepEqual(violations,[]);assert.deepEqual(errors,[]);
+   reports.push({browser:name,passed,unsupportedBrowserEncoders:unsupported,mixedBatch:true,zipEntries:entries,dragDrop:true,noUploads:true});console.log('UNIVERSAL CONVERTER PASSED',name,passed.length,'pairs; browser limitations',JSON.stringify(unsupported));
+  }finally{await browser.close();}
+ }
+ await writeFile(process.env.CONVERTER_REPORT,JSON.stringify(reports,null,2));
+})().catch(e=>{console.error(e);process.exitCode=1;});

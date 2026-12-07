@@ -70,7 +70,7 @@ export function conversionName(name,to){const stem=String(name||'file').replace(
 export function needsDocument(from,to){return from==='svg'||from==='xlsx'||from==='docx';}
 export async function convertOne(file,from,to,settings={},progress=()=>{},signal){
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};check();
- if(!(routes[from]||[]).includes(to)||file.size>pairLimit(from,to))throw Error('Unsupported conversion or file exceeds its format limit.');
+ if(!(file instanceof Blob)||!(routes[from]||[]).includes(to)||file.size>pairLimit(from,to))throw Error('Unsupported conversion or file exceeds its format limit.');
  const actual=await detectFormat(file);if(actual.format!==from)throw Error('File type changed. Select the file again.');check();
  let r;
  if(image.includes(from)){
