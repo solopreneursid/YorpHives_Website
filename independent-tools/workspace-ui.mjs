@@ -24,7 +24,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
  const upload=input.parentElement;upload.classList.add('ws-drop');
  const prompt=node('p','Drag files here or choose from your device.','ws-hint');upload.prepend(prompt);
  const list=node('div',undefined,'ws-files'),source=node('div',undefined,'ws-source'),result=node('div',undefined,'ws-result');
- list.setAttribute('aria-label','Selected files');source.hidden=true;result.hidden=true;upload.after(list,source);output.before(result);
+ list.setAttribute('role','group');list.setAttribute('aria-label','Selected files');source.hidden=true;result.hidden=true;upload.after(list,source);output.before(result);
  let epoch=0,resultEpoch=0,disposed=false;
  function clearResult(){resultEpoch++;result.replaceChildren();result.hidden=true;}
  function readiness(on){form.dataset.previewBusy=String(on);form.dispatchEvent(new Event('workspace-readiness'));}

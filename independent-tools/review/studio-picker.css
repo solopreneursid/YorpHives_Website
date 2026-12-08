@@ -12,3 +12,10 @@
 .yh-studios .ys-picker .ys-actions a{font-size:14px;min-height:46px}
 .yh-studios .ys-picker .ys-unavailable{font-size:13px}
 @media(max-width:560px){.yh-studios .ys-picker{width:calc(100% - 24px);padding:16px}}
+
+/* Keep the fixed navigation legible on every page beneath it. */
+.directory-dock{background:#f7f8ef;backdrop-filter:none;-webkit-backdrop-filter:none}
+.directory-dock a,.directory-dock button{color:#40543d}
+.directory-dock a[aria-current=page]{color:#294a2e}
+.directory-dock a:focus-visible,.directory-dock button:focus-visible{outline:2px solid #175b40;outline-offset:1px}
+.growth-panel p a{text-decoration:underline;text-underline-offset:.14em}

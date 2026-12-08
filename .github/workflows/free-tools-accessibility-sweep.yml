@@ -2,7 +2,7 @@ name: Free Tools whole-candidate accessibility audit
 on:
   push:
     branches: [lab/free-tools-commercial-readiness-20261207]
-    paths: ['independent-tools/launch/accessibility-sweep.cjs','.github/workflows/free-tools-accessibility-sweep.yml']
+    paths: ['independent-tools/launch/accessibility-sweep.cjs','independent-tools/workspace-ui.mjs','independent-tools/review/**','.github/workflows/free-tools-accessibility-sweep.yml']
 permissions:
   contents: read
 jobs:
@@ -30,7 +30,9 @@ jobs:
           python3 independent-tools/review/serve.py independent-tools/review-dist > "$RUNNER_TEMP/a11y-server.log" 2>&1 &
           SERVER=$!
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          ready=0
+          for i in $(seq 1 20); do if curl -fs http://127.0.0.1:8768/ >/dev/null; then ready=1; break; fi; sleep 1; done
+          if [ "$ready" -ne 1 ]; then cat "$RUNNER_TEMP/a11y-server.log"; exit 1; fi
           NODE_PATH="$RUNNER_TEMP/a11y/node_modules" node independent-tools/launch/accessibility-sweep.cjs "$RUNNER_TEMP/accessibility.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
