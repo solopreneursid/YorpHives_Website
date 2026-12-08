@@ -1,0 +1,46 @@
+name: Free Tools remaining engines (internal only)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/qualification/sevenzip-*','independent-tools/qualification/redaction-independent.test.cjs','independent-tools/launch/distribution/advanced-source-references.json','.github/workflows/free-tools-remaining-engine-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned internal runtime dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 pdfjs-dist@6.5.438 7z-wasm@1.2.0
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils 7zip
+      - name: Assemble nondeployable loopback test bundle
+        run: |
+          ROOT="$RUNNER_TEMP/internal"
+          N="$RUNNER_TEMP/qa/node_modules"
+          mkdir -p "$ROOT/assets/pdfjs" "$ROOT/sevenzip-assets" "$RUNNER_TEMP/pdf-evidence"
+          cp -R "$N/pdfjs-dist/build/." "$ROOT/assets/pdfjs/"
+          for d in cmaps standard_fonts wasm; do cp -R "$N/pdfjs-dist/$d" "$ROOT/assets/pdfjs/$d"; done
+          cp "$N/7z-wasm/7zz.es6.js" "$N/7z-wasm/7zz.wasm" "$N/7z-wasm/License.txt" "$ROOT/sevenzip-assets/"
+          cp -R independent-tools/vendor "$ROOT/"
+          cp independent-tools/qualified-pdf-redaction.mjs independent-tools/qualification/sevenzip-local.mjs "$ROOT/"
+          printf 'Internal qualification only\n' > "$ROOT/DO-NOT-DEPLOY.txt"
+          printf '<!doctype html><html lang="en"><title>Internal test</title><body>Internal only</body></html>' > "$ROOT/index.html"
+      - name: Verify redaction and browser 7z creation independently
+        run: |
+          python3 independent-tools/qualification/serve-full.py "$RUNNER_TEMP/internal" > "$RUNNER_TEMP/internal.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          PDF_EVIDENCE="$RUNNER_TEMP/pdf-evidence" node independent-tools/qualification/redaction-independent.test.cjs
+          ARCHIVE_OUTPUT="$RUNNER_TEMP/synthetic.7z" node independent-tools/qualification/sevenzip-local.test.cjs

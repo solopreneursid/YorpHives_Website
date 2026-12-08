@@ -1,0 +1,53 @@
+{
+  "status": "source evidence only; no redistribution approval",
+  "onnxRuntime": {
+    "version": "1.31.1",
+    "repository": "microsoft/onnxruntime",
+    "revision": "6af1a932e2286d5c58166085d24c68783033edee",
+    "files": [
+      {
+        "path": "LICENSE",
+        "gitBlobSha": "48bc6bb4996ac924359e8e28b9ae88970e5ed3fc"
+      },
+      {
+        "path": "ThirdPartyNotices.txt",
+        "gitBlobSha": "75af6ad7e3db5c34e9ff923734ea49056c578d5f"
+      }
+    ],
+    "remaining": [
+      "exact npm WASM build linkage and compiler provenance",
+      "model weight redistribution and ONNX conversion evidence"
+    ]
+  },
+  "sevenzip": {
+    "version": "1.2.0",
+    "repository": "use-strict/7z-wasm",
+    "revision": "521d2cf93f5964f4e77b01049e19f1b29305c454",
+    "upstream": "7-Zip 24.09",
+    "license": "LGPL-2.1-or-later plus unRAR restriction",
+    "remaining": [
+      "exact source and patch distribution",
+      "relink/rebuild documentation",
+      "memory-bounded arbitrary archive extraction",
+      "binary provenance"
+    ]
+  },
+  "pdfjs": {
+    "version": "6.5.438",
+    "revision": "0a4153349dc473ba950fc17941c5ca7eda43c1de",
+    "fontSourceSignatureEvidence": 48053433200,
+    "remaining": [
+      "font correspondence and source delivery",
+      "exact WASM linkage"
+    ]
+  },
+  "qpdf": {
+    "version": "0.3.1",
+    "remaining": [
+      "reproduce linked build",
+      "independent corpus compression comparison",
+      "notices and PDF.js clearance"
+    ]
+  },
+  "publicDistributionApproved": false
+}
