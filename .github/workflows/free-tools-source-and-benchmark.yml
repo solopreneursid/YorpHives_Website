@@ -1,0 +1,51 @@
+name: Free Tools source evidence and independent benchmark
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/distribution/**','independent-tools/launch/benchmark/**','.github/workflows/free-tools-source-and-benchmark.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  font-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends debian-keyring gpgv
+          bash independent-tools/launch/distribution/font-source.sh "$RUNNER_TEMP/font-source"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: liberation-font-source-evidence
+          path: ${{ runner.temp }}/font-source/
+          retention-days: 14
+  native-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: private-engine-qualification-evidence
+          run-id: 47852582812
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/corpus
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends webp
+          python3 -m venv "$RUNNER_TEMP/metrics"
+          "$RUNNER_TEMP/metrics/bin/pip" install Pillow==11.3.0 numpy==2.2.6
+          "$RUNNER_TEMP/metrics/bin/python" independent-tools/launch/benchmark/native-compare.py "$RUNNER_TEMP/corpus" "$RUNNER_TEMP/native-comparison"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: independent-native-comparison
+          path: ${{ runner.temp }}/native-comparison/
+          retention-days: 14

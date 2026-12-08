@@ -1,0 +1,34 @@
+name: Free Tools analytics candidate (no live writes)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/analytics/**','.github/workflows/free-tools-analytics-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          node --test independent-tools/launch/analytics/collector.test.mjs independent-tools/launch/analytics-adapter.test.mjs
+          python3 - <<'PY'
+          import sqlite3,pathlib
+          db=sqlite3.connect(":memory:")
+          db.executescript(pathlib.Path("independent-tools/launch/analytics/schema.sql").read_text())
+          sql="INSERT OR IGNORE INTO growth_events_v1(digest,day,route,event) VALUES(?,?,?,?)"
+          args=("a"*64,"2026-12-08","tools/business-days-calculator/","complete")
+          assert db.execute(sql,args).rowcount==1
+          assert db.execute(sql,args).rowcount==0
+          assert db.execute("SELECT COUNT(*) FROM growth_events_v1").fetchone()[0]==1
+          db.execute("DELETE FROM growth_events_v1 WHERE day < ?",("2026-12-09",))
+          assert db.execute("SELECT COUNT(*) FROM growth_events_v1").fetchone()[0]==0
+          print("SQLITE ATOMIC DEDUPE AND PRUNE PASSED")
+          PY
