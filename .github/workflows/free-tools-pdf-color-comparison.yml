@@ -1,0 +1,56 @@
+name: Free Tools PDF and color fidelity comparison
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/qualification/pdf-compression-independent.test.cjs','independent-tools/qualification/icc-fidelity.test.cjs','.github/workflows/free-tools-pdf-color-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build isolated comparison runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 pdfjs-dist@6.5.438 @neslinesli93/qpdf-wasm@0.3.1 esbuild@0.25.12
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils python3-pil
+          ROOT="$RUNNER_TEMP/comparison"
+          N="$RUNNER_TEMP/qa/node_modules"
+          mkdir -p "$ROOT/assets/pdfjs" "$RUNNER_TEMP/evidence"
+          cp -R "$N/pdfjs-dist/build/." "$ROOT/assets/pdfjs/"
+          for d in cmaps standard_fonts wasm; do cp -R "$N/pdfjs-dist/$d" "$ROOT/assets/pdfjs/$d"; done
+          cp "$N/@neslinesli93/qpdf-wasm/dist/qpdf.wasm" "$ROOT/assets/qpdf.wasm"
+          printf "export {default} from '@neslinesli93/qpdf-wasm';\n" > "$RUNNER_TEMP/qa/qpdf-entry.mjs"
+          "$N/.bin/esbuild" "$RUNNER_TEMP/qa/qpdf-entry.mjs" --outfile="$ROOT/assets/qpdf.mjs" --bundle --format=esm --platform=browser --external:fs --external:path --external:crypto --external:process '--external:node:*'
+          cp -R independent-tools/vendor "$ROOT/"
+          cp independent-tools/{advanced,core,pdf,pdf-quality-gate,quality-metrics}.mjs "$ROOT/"
+          cp independent-tools/review/{icc-inspect,photo-adjust}.mjs "$ROOT/"
+          printf 'Internal qualification only\n' > "$ROOT/DO-NOT-DEPLOY.txt"
+          printf '<!doctype html><html lang="en"><title>Internal test</title><body>Internal only</body></html>' > "$ROOT/index.html"
+          /usr/bin/python3 - "$RUNNER_TEMP/evidence" <<'PY'
+          from PIL import Image,ImageCms
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]);image=Image.new("RGB",(16,16));image.putdata([(x*17,y*17,(x+y)*8) for y in range(16) for x in range(16)])
+          image.save(root/"plain.png")
+          profile=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+          image.save(root/"tagged.png",icc_profile=profile)
+          PY
+      - name: Compare PDF compression and tagged sRGB output
+        run: |
+          python3 independent-tools/qualification/serve-full.py "$RUNNER_TEMP/comparison" > "$RUNNER_TEMP/comparison.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules" PDF_EVIDENCE="$RUNNER_TEMP/evidence"
+          node independent-tools/qualification/pdf-compression-independent.test.cjs
+          node independent-tools/qualification/icc-fidelity.test.cjs
