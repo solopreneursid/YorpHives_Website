@@ -24,7 +24,8 @@ jobs:
         run: |
           node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
           python3 independent-tools/launch/search-console-report.test.py
-          node --test independent-tools/review/growth.test.mjs
+          node --test independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
+          node independent-tools/launch/coexistence-plan.mjs "$RUNNER_TEMP/coexistence"
       - name: Build isolated growth candidate (no deployment)
         working-directory: independent-tools/review
         run: |
@@ -62,4 +63,5 @@ jobs:
           path: |
             ${{ runner.temp }}/live-integrity.json
             ${{ runner.temp }}/analytics-readiness.json
+            ${{ runner.temp }}/coexistence/coexistence-plan.json
           retention-days: 14
