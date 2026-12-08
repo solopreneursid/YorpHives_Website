@@ -22,7 +22,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 pdfjs-dist@6.5.438 7z-wasm@1.2.0
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qpdf poppler-utils 7zip
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils 7zip libarchive13t64
       - name: Assemble nondeployable loopback test bundle
         run: |
           ROOT="$RUNNER_TEMP/internal"
@@ -44,3 +44,10 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           PDF_EVIDENCE="$RUNNER_TEMP/pdf-evidence" node independent-tools/qualification/redaction-independent.test.cjs
           ARCHIVE_OUTPUT="$RUNNER_TEMP/synthetic.7z" node independent-tools/qualification/sevenzip-local.test.cjs
+          python3 independent-tools/companion/sevenzip.py "$RUNNER_TEMP/synthetic.7z" "$RUNNER_TEMP/synthetic.zip"
+          python3 - "$RUNNER_TEMP/synthetic.zip" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert sorted(z.read(n) for n in z.namelist())==sorted([b"alpha","βeta".encode()])
+          print("BROWSER 7Z INDEPENDENT LIBARCHIVE READBACK PASSED")
+          PY
