@@ -1,0 +1,70 @@
+name: Free Tools isolated coexistence and rollback
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/coexistence/**', '.github/workflows/free-tools-coexistence-rehearsal.yml']
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 08c982fc025e3836992b9c2b7cde63b3db16927f
+          path: original-production
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Reconstruct and verify original production artifact
+        working-directory: original-production
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          YORPHIVES_SOURCE_SHA=08c982fc025e3836992b9c2b7cde63b3db16927f node scripts/build-site.mjs --target=production
+      - name: Check exact original and transformed bytes
+        run: |
+          npm install --prefix "$RUNNER_TEMP/replay" --no-save --ignore-scripts --no-audit --no-fund miniflare@4.20251128.0
+          NODE_PATH="$RUNNER_TEMP/replay/node_modules" node independent-tools/launch/replay/reconcile.mjs original-production/dist "$RUNNER_TEMP/reconciliation.json"
+      - name: Preserve verified original static artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/original-backup"
+          tar -czf "$RUNNER_TEMP/original-backup/site.tar.gz" -C original-production/dist .
+          (cd "$RUNNER_TEMP/original-backup" && sha256sum site.tar.gz > SHA256SUMS)
+          cp "$RUNNER_TEMP/reconciliation.json" "$RUNNER_TEMP/original-backup/"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: exact-original-production-static-backup
+          path: ${{ runner.temp }}/original-backup/
+          retention-days: 14
+      - name: Build growth candidate
+        working-directory: independent-tools/review
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > npm-audit.json || true
+          node build.mjs
+      - name: Assemble isolated first wave and verify coexistence
+        run: |
+          node independent-tools/launch/coexistence/build.mjs independent-tools/review-dist original-production/dist "$RUNNER_TEMP/next"
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 axe-core@4.10.3
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          node independent-tools/launch/coexistence/server.mjs original-production/dist "$RUNNER_TEMP/next" old 8771 &
+          A=$!
+          node independent-tools/launch/coexistence/server.mjs original-production/dist "$RUNNER_TEMP/next" next 8772 &
+          B=$!
+          trap 'kill "$A" "$B" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8771/ >/dev/null && curl -fsS http://127.0.0.1:8772/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node independent-tools/launch/coexistence/acceptance.cjs original-production/dist "$RUNNER_TEMP/next" "$RUNNER_TEMP/coexistence.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: coexistence-acceptance
+          path: ${{ runner.temp }}/coexistence.json
+          if-no-files-found: warn
+          retention-days: 14
