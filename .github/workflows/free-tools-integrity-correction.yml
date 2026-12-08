@@ -1,0 +1,22 @@
+name: Free Tools corrected integrity verifier (read-only)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/replay/verified-integrity*','.github/workflows/free-tools-integrity-correction.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: |
+          node --test independent-tools/launch/replay/verified-integrity.test.mjs
+          node independent-tools/launch/replay/verified-integrity.mjs
