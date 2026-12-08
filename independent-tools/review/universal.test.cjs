@@ -11,6 +11,7 @@ const base=process.env.REVIEW_URL||'http://127.0.0.1:8768/';
    context.on('request',r=>{if((!r.url().startsWith(base)&&!r.url().startsWith('blob:'+new URL(base).origin+'/'))||r.method()!=='GET')violations.push(r.method()+' '+r.url());});
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base);assert.equal(await page.locator('.ys-card').count(),34);await page.locator('.ys-universal-launch').click();await page.waitForURL(base+'tools/converter/');
+   assert.equal(await page.getByRole('group',{name:'Selected files',exact:true}).count(),1,'Converter file collection must have an accessible group name');
    await page.locator('#uc-input').waitFor({state:'visible'});
    const fixtures=await page.evaluate(async()=>{
     const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,160,100);x.fillStyle='#174c36';x.fillRect(15,10,60,70);
