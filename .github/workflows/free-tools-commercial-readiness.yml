@@ -11,7 +11,7 @@ concurrency:
 jobs:
   readiness:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -52,10 +52,14 @@ jobs:
           name: growth-candidate-not-approved-for-production
           path: ${{ runner.temp }}/growth-candidate/
           retention-days: 7
+      - name: Inspect existing production analytics availability (read-only)
+        run: node independent-tools/launch/analytics-readiness.mjs "$RUNNER_TEMP/analytics-readiness.json"
       - name: Record narrow live integrity evidence without approving release
         run: node independent-tools/launch/live-integrity-diagnostic.mjs "$RUNNER_TEMP/live-integrity.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: live-integrity-diagnostic
-          path: ${{ runner.temp }}/live-integrity.json
+          path: |
+            ${{ runner.temp }}/live-integrity.json
+            ${{ runner.temp }}/analytics-readiness.json
           retention-days: 14

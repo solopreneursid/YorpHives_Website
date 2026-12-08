@@ -3,9 +3,9 @@
   "activationApproved": false,
   "counts": {
     "legacy": 143,
-    "candidates": 69,
-    "overlap": 39,
-    "legacyOnly": 104,
+    "candidates": 74,
+    "overlap": 44,
+    "legacyOnly": 99,
     "newOnly": 30
   },
   "routes": [
@@ -246,8 +246,8 @@
     {
       "path": "/tools/json-merge-patch/",
       "title": "JSON Merge Patch",
-      "disposition": "retain-existing",
-      "replacementCandidate": null
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "JSON Merge Patch"
     },
     {
       "path": "/tools/json-lines-converter/",
@@ -264,8 +264,8 @@
     {
       "path": "/tools/text-to-hex/",
       "title": "Text to Hex Converter",
-      "disposition": "retain-existing",
-      "replacementCandidate": null
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Text to Hex Converter"
     },
     {
       "path": "/tools/ipv4-subnet-calculator/",
@@ -276,8 +276,8 @@
     {
       "path": "/tools/word-frequency-counter/",
       "title": "Word Frequency Counter",
-      "disposition": "retain-existing",
-      "replacementCandidate": null
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Word Frequency Counter"
     },
     {
       "path": "/tools/lorem-ipsum-generator/",
@@ -348,8 +348,8 @@
     {
       "path": "/tools/business-days-calculator/",
       "title": "Business Days Calculator",
-      "disposition": "retain-existing",
-      "replacementCandidate": null
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Business Days Calculator"
     },
     {
       "path": "/tools/date-calculator/",
@@ -384,8 +384,8 @@
     {
       "path": "/tools/reverse-sales-tax-calculator/",
       "title": "Reverse Sales Tax Calculator",
-      "disposition": "retain-existing",
-      "replacementCandidate": null
+      "disposition": "retain-existing-until-equivalence-approved",
+      "replacementCandidate": "Reverse Sales Tax Calculator"
     },
     {
       "path": "/tools/manual-currency-converter/",

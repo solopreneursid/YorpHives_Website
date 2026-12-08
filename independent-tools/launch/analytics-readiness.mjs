@@ -1,0 +1,6 @@
+// No POSTs, no new storage or credentials. Only the existing public aggregate report.
+import {writeFile} from 'node:fs/promises';
+const url='https://yorphives.com/api/insights/public';
+let result={schema:1,checkedAt:new Date().toISOString(),endpoint:url,available:false,activationApproved:false,uniquePeople:null};
+try{const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{'user-agent':'YorpHives-ReadOnly-Commercial-Preflight/1.0','accept':'application/json'}});result.httpStatus=r.status;if(r.ok&&r.headers.get('content-type')?.includes('application/json')){const data=await r.json();if(data.available===true&&data.schemaVersion===1){result.available=true;result.periodDays=data.periodDays;result.metric=data.usage?.metric;result.privacy={sessionScope:data.privacy?.sessionScope,retentionDays:data.privacy?.retentionDays};result.note='Existing collector uses browser-tab session digests, not unique people; do not equate it with identifier-free local diagnostics. Counts omitted from public CI logs.';}}}catch(e){result.error=String(e.message).slice(0,200);}
+await writeFile(process.argv[2],JSON.stringify(result,null,2));console.log('ANALYTICS READINESS',JSON.stringify(result));

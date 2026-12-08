@@ -1,0 +1,2 @@
+const input=document.getElementById('legacy-search'),rows=[...document.querySelectorAll('[data-legacy-tool]')],status=document.getElementById('legacy-count');
+input.addEventListener('input',()=>{const q=input.value.normalize('NFC').toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;for(const row of rows){row.hidden=!q.every(w=>row.textContent.toLowerCase().includes(w));if(!row.hidden)n++;}status.textContent=n+' tools';});

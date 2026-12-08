@@ -1,6 +1,6 @@
 {
   "sourceCommit": "f05cd224f37b6b7c88050de5cb1a34aef476a71b",
-  "status": "qualified preview route candidates",
+  "status": "74 candidate routes; first 69 qualified baseline; five growth tools pending full acceptance",
   "routes": [
     {
       "path": "/tools/image-compress/",
@@ -336,6 +336,26 @@
     {
       "path": "/tools/converter/webp-to-png/",
       "title": "WEBP to PNG"
+    },
+    {
+      "path": "/tools/business-days-calculator/",
+      "title": "Business Days Calculator"
+    },
+    {
+      "path": "/tools/word-frequency-counter/",
+      "title": "Word Frequency Counter"
+    },
+    {
+      "path": "/tools/reverse-sales-tax-calculator/",
+      "title": "Reverse Sales Tax Calculator"
+    },
+    {
+      "path": "/tools/json-merge-patch/",
+      "title": "JSON Merge Patch"
+    },
+    {
+      "path": "/tools/text-to-hex/",
+      "title": "Text to Hex Converter"
     }
   ]
 }
