@@ -53,6 +53,9 @@ await writeFile(converterPage,converterHtml.replace('PDF inputs, HEIC, AVIF, aud
 await restoreStudioDirectory(join(src,'review'),out,{internalRoutes:advancedRoutes});
 await cp(join(root,'internal-pdf-thumbnails.mjs'),join(out,'internal-pdf-thumbnails.mjs'));
 const pdfWorkspace=join(out,'tools','pdf-workspace','index.html');await writeFile(pdfWorkspace,(await readFile(pdfWorkspace,'utf8')).replace('data-kind="pdf"','data-kind="pdf" data-internal-thumbnails="true"'));
+await cp(join(root,'internal-audio-edit.mjs'),join(out,'internal-audio-edit.mjs'));
+await cp(join(root,'internal-audio-ui.mjs'),join(out,'internal-audio-ui.mjs'));
+const audioPage=join(out,'tools','file-workflows','index.html');await writeFile(audioPage,(await readFile(audioPage,'utf8')).replace('</head>','<script type="module" src="/internal-audio-ui.mjs"></script></head>').replace('</main>',(await readFile(join(root,'internal-audio.html'),'utf8'))+'</main>'));
 // Prevent confusion between this local build and the approved reduced review artifact.
 await writeFile(join(out,'release-manifest.json'),JSON.stringify({scope:'LOCAL FULL ENGINE QUALIFICATION ONLY',releaseApproved:false,sourceReviewRevision:publicManifest.revision,toolCount:69,studioCardCount:34,originalOperationCount:63,qualificationOnly:Object.keys(advancedRoutes),noUpload:true},null,2));
 await writeFile(join(out,'DO-NOT-DEPLOY.txt'),'Internal qualification build. Contains uncleared binary/model assets. Do not publish or upload this directory as a release artifact.\n');

@@ -1,0 +1,57 @@
+name: Free Tools internal audio and 7z qualification
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/qualification/internal-audio*','independent-tools/companion/sevenzip*','.github/workflows/free-tools-audio-archive-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  native-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libarchive13t64 7zip
+          python3 independent-tools/companion/sevenzip.test.py
+  internal-audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Prepare isolated loopback runtime
+        working-directory: independent-tools/reference/media
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          ROOT="$RUNNER_TEMP/audio-local"
+          mkdir -p "$ROOT/media-assets/ffmpeg" "$ROOT/media-assets/core" "$RUNNER_TEMP/fixtures"
+          cp -R node_modules/@ffmpeg/ffmpeg/dist/esm/. "$ROOT/media-assets/ffmpeg/"
+          cp -R node_modules/@ffmpeg/core/dist/esm/. "$ROOT/media-assets/core/"
+          node ../../qualification/patch-ffprobe-return.mjs "$ROOT/media-assets/core/ffmpeg-core.js" "$RUNNER_TEMP/ffprobe-patch.json"
+          cp ../../qualification/{internal-audio-edit.mjs,universal-media.mjs} "$ROOT/"
+          cp ../../review/pcm-wav.mjs "$ROOT/"
+          printf 'Internal qualification only\n' > "$ROOT/DO-NOT-DEPLOY.txt"
+          printf '<!doctype html><html lang="en"><title>Internal test</title><body>Internal only</body></html>' > "$ROOT/index.html"
+          node_modules/.bin/playwright install --with-deps chromium
+      - name: Test compressed editing and independently decode outputs
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends ffmpeg; }
+          F="$RUNNER_TEMP/fixtures"
+          ffmpeg -nostdin -v error -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -ac 1 -c:a pcm_s16le "$F/sample.wav"
+          ffmpeg -nostdin -v error -i "$F/sample.wav" -c:a libmp3lame "$F/sample.mp3"
+          ffmpeg -nostdin -v error -i "$F/sample.wav" -c:a flac "$F/sample.flac"
+          ffmpeg -nostdin -v error -i "$F/sample.wav" -c:a aac "$F/sample.aac"
+          python3 independent-tools/qualification/serve-full.py "$RUNNER_TEMP/audio-local" > "$RUNNER_TEMP/audio.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$PWD/independent-tools/reference/media/node_modules" MEDIA_FIXTURE_DIR="$F" node independent-tools/qualification/internal-audio.test.cjs
