@@ -24,7 +24,7 @@ jobs:
         run: |
           node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
           python3 independent-tools/launch/search-console-report.test.py
-          node --test independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
+          node --test independent-tools/review/edit-history.test.mjs independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
           node independent-tools/launch/coexistence-plan.mjs "$RUNNER_TEMP/coexistence"
       - name: Build isolated growth candidate (no deployment)
         working-directory: independent-tools/review
@@ -43,6 +43,8 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
           NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" node independent-tools/review/growth-browser.test.cjs
+          NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" WORKSPACE_REPORT="$RUNNER_TEMP/workspace-acceptance.json" node independent-tools/review/workspace-studio.test.cjs
+          NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" node independent-tools/review/universal.test.cjs
       - name: Package candidate only (no deployment)
         run: |
           mkdir -p "$RUNNER_TEMP/growth-candidate"

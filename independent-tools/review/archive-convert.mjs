@@ -39,16 +39,17 @@ async function stream(blob,mode){
  return new Blob(parts,{type:mode==='compress'?'application/gzip':'application/x-tar'});
 }
 export async function archiveConvert(file,from,to){
+ if(!(file instanceof Blob)||!file.size||file.size>MAX||!['zip','tar','tgz'].includes(from)||!['zip','tar','tgz'].includes(to)||from===to)throw Error('Choose a supported archive conversion within 32 MB.');
  let entries,tar;
  if(from==='zip'){
-  const a=inspectZip(await file.arrayBuffer());entries=new Map();
-  for(const [name,e] of a.entries){if(name.endsWith('/'))continue;path(name);if(entries.size>=COUNT)throw Error('Archive entry count exceeds 500.');entries.set(name,await readZipEntry(a,name,ENTRY));}
+  const a=inspectZip(await file.arrayBuffer());entries=new Map();let expanded=0;
+  for(const [name,e] of a.entries){if(name.endsWith('/'))continue;path(name);if(entries.size>=COUNT)throw Error('Archive entry count exceeds 500.');const data=await readZipEntry(a,name,ENTRY);expanded+=data.byteLength;if(expanded>MAX)throw Error('Archive expansion exceeds 32 MB.');entries.set(name,data);}
  }else{
   tar=from==='tgz'?await stream(file,'decompress'):file;
   entries=tarEntries(new Uint8Array(await tar.arrayBuffer()));
  }
  if(!entries.size)throw Error('Archive has no regular files.');
  const note='Regular file contents preserved; directory-only entries and original filesystem metadata are not retained. No files extracted to disk.';
- if(to==='zip'){const {zipSync}=await import('./assets/data.mjs');return {blob:new Blob([zipSync(Object.fromEntries(entries),{level:3})],{type:'application/zip'}),note};}
+ if(to==='zip'){const {zipSync}=await import('./assets/data.mjs');const bytes=zipSync(Object.fromEntries(entries),{level:3});if(bytes.byteLength>MAX)throw Error('ZIP output exceeds 32 MB.');return {blob:new Blob([bytes],{type:'application/zip'}),note};}
  tar=writeTar(entries);return {blob:to==='tgz'?await stream(tar,'compress'):tar,note};
 }
