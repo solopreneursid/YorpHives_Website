@@ -1,3 +1,4 @@
+import {interfaceStrings} from './interface-strings.mjs';
 import {catalog} from './catalog.mjs';
 import {localizedTitles,localizedDescriptions} from './tool-languages.mjs';
 // Navigation and common workflow controls. Untranslated engine-specific strings fall back to English.
@@ -25,9 +26,9 @@ const allTitles=[...catalog.map(([id,title])=>[id,title]),['converter','File con
 for(const [id,title] of allTitles){const t=localizedTitles[id];if(t)common.push([title,t.hi,t.es]);}
 const descriptions=[...catalog.map(([id,,,,,description])=>[id,description]),['converter','Convert supported files in batches.'],['file-workflows','Archives and checksums.'],['pdf-workspace','Organize, rotate, duplicate and watermark pages.'],['photo-workspace','Crop, rotate, flip, resize and convert images.']];
 for(const [id,description] of descriptions){const d=localizedDescriptions[id];if(d)common.push([description,d.hi,d.es]);}
-const table=new Map(common.map(r=>[r[0],r]));const original=new WeakMap();
+const table=new Map([...common,...interfaceStrings].map(r=>[r[0],r]));const original=new WeakMap();
 function bindCommon(select){
- const targets='#tool-title,#tool-description,#workspace h1,#workspace p,#catalog .card span,#st-editor h2,#studio h1,.yp-link,#yp-actions button,.ys-card [data-engine],#catalog .card strong,#yp-drop strong,#yp-dashboard > p,#yp-dashboard > button,#yp-dashboard > p a,#uc-drop strong,#uc-form button,#uc-form h2,#uc-form label,#uc-zip-link,#tool-form > button,#st-editor label,#st-editor button,.st-actions button,.st-actions a,.st-project h2,.st-project button,#yp-settings h1,#yp-settings h2,#yp-settings button';
+ const targets='#tool-title,#tool-description,#workspace h1,#workspace p,#catalog .card span,#st-editor h2,#studio h1,.yp-link,#yp-actions button,.ys-card [data-engine],#catalog .card strong,#yp-drop strong,#yp-dashboard > p,#yp-dashboard > button,#yp-dashboard > p a,#uc-drop strong,#uc-form button,#uc-form h2,#uc-form label,#uc-zip-link,#tool-form > button,#st-editor label,#st-editor button,.st-actions button,.st-actions a,.st-project h2,.st-project button,#yp-settings h1,#yp-settings h2,#yp-settings button,#tool-form label,#tool-form option,#limits,#status,#download,#back,#save-current,label.search,#pending h2,#uc-form option,main .uc-panel h2,main .uc-panel label,main .uc-panel button';
  function translate(){const col={en:0,hi:1,es:2}[select.value]||0;for(const e of document.querySelectorAll(targets)){for(const n of e.childNodes){if(n.nodeType!==Node.TEXT_NODE)continue;const current=n.nodeValue.trim();let row=table.get(current)||original.get(n);if(!row)continue;if(!row.includes(current))continue;original.set(n,row);const next=n.nodeValue.replace(current,row[col]);if(n.nodeValue!==next)n.nodeValue=next;e.lang=select.value;}}}
  select.addEventListener('change',translate);const observer=new MutationObserver(translate);const root=document.body;if(root)observer.observe(root,{childList:true,subtree:true});translate();
 }
