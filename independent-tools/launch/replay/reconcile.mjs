@@ -1,0 +1,16 @@
+// Rebuild only, then independently verify exact origin and transformed bytes.
+import {readFile,writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {resolve,join} from 'node:path';import {createRequire} from 'node:module';
+const [dist,out]=process.argv.slice(2);if(!dist||!out)throw Error('Usage: reconcile.mjs REBUILT_DIST REPORT');
+const sourceSha='08c982fc025e3836992b9c2b7cde63b3db16927f',expectedFingerprint='c50f9a82fbff79d8130238af50594ff7ae738d6d16dc367b68616aed5977431b';
+const digest=b=>createHash('sha256').update(b).digest('hex'),parse=b=>JSON.parse(b.toString('utf8'));
+const root=resolve(dist),origin='https://yorphives.com',headers={'user-agent':'YorpHives-ReadOnly-Commercial-Preflight/1.0','cache-control':'no-cache'};
+async function get(path){const r=await fetch(origin+path,{headers,redirect:'error',signal:AbortSignal.timeout(20000)});if(r.status!==200)throw Error('Unexpected live response '+r.status);return Buffer.from(await r.arrayBuffer());}
+const live=parse(await get('/.well-known/yorphives-release.json')),local=parse(await readFile(join(root,'.well-known/yorphives-release.json')));
+const sameIdentity=live.sourceSha===sourceSha&&live.assetFingerprint===expectedFingerprint;
+const base=await readFile(join(root,'index.html')),served=await get('/');
+const missing=[],mismatches=[];for(const [name,hash] of Object.entries(live.assets)){if(name.startsWith('/')||name.split('/').includes('..'))throw Error('Unsafe manifest path');try{const b=await readFile(join(root,name));if(digest(b)!==hash)mismatches.push(name);}catch{missing.push(name);}}
+const extra=Object.keys(local.assets).filter(k=>!Object.hasOwn(live.assets,k));
+const exactOrigin=sameIdentity&&digest(base)===live.assets['index.html'],exactArtifact=exactOrigin&&!missing.length&&!mismatches.length&&!extra.length&&local.assetFingerprint===live.assetFingerprint;
+let transformedHash=null,exactTransformed=false,replayError=null;
+try{const require=createRequire(import.meta.url);const {Miniflare}=require('miniflare');const worker=await readFile(new URL('./homepage-worker-snapshot.mjs',import.meta.url),'utf8');const mf=new Miniflare({modules:true,script:worker,compatibilityDate:'2026-11-17',serviceBindings:{YORPHIVES_LIVE:()=>new Response(base,{headers:{'content-type':'text/html; charset=utf-8'}})}});try{const r=await mf.dispatchFetch(origin+'/');if(r.status!==200)throw Error('Replay HTTP '+r.status);transformedHash=digest(Buffer.from(await r.arrayBuffer()));exactTransformed=transformedHash===digest(served);}finally{await mf.dispose();}}catch(e){replayError=String(e.message).slice(0,500);}
+const report={sourceSha,sameIdentity,exactOrigin,exactArtifact,exactTransformed,expectedOriginHash:live.assets['index.html'],rebuiltOriginHash:digest(base),liveTransformedHash:digest(served),replayedTransformedHash:transformedHash,missing,mismatches,extra,replayError,releaseApproved:false,note:'Exact match is evidence, not production approval. If any comparison fails do not close issue #109 or use reconstructed artifact for rollback.'};await writeFile(out,JSON.stringify(report,null,2));console.log('RECONCILIATION',JSON.stringify({...report,missing:missing.length,mismatches:mismatches.length,extra:extra.length}));if(!sameIdentity||!exactOrigin||!exactTransformed||!exactArtifact)process.exitCode=1;

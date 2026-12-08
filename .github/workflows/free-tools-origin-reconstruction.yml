@@ -1,0 +1,41 @@
+name: Free Tools production reconstruction (no deployment)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/replay/**', '.github/workflows/free-tools-origin-reconstruction.yml']
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 08c982fc025e3836992b9c2b7cde63b3db16927f
+          path: original-production
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Rebuild historical source without deployment
+        working-directory: original-production
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          YORPHIVES_SOURCE_SHA=08c982fc025e3836992b9c2b7cde63b3db16927f node scripts/build-site.mjs --target=production
+      - name: Compare rebuilt bytes and replay homepage rewrite locally
+        run: |
+          npm install --prefix "$RUNNER_TEMP/replay" --no-save --ignore-scripts --no-audit --no-fund miniflare@4.20251128.0
+          NODE_PATH="$RUNNER_TEMP/replay/node_modules" node independent-tools/launch/replay/reconcile.mjs original-production/dist "$RUNNER_TEMP/reconciliation.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: production-reconstruction-evidence
+          path: ${{ runner.temp }}/reconciliation.json
+          if-no-files-found: warn
+          retention-days: 14
