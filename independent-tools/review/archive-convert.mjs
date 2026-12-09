@@ -1,8 +1,8 @@
 // Bounded archive conversion. No filesystem extraction, no symlink materialization.
-import {inspectZip,readZipEntry} from './safe-zip.mjs';
+import {inspectZip,readZipEntry,portableArchivePath} from './safe-zip.mjs';
 const MAX=32*1048576,ENTRY=12*1048576,COUNT=500,decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder();
 const ascii=(b)=>decoder.decode(b).replace(/\0.*$/s,'');
-function path(s){if(!s||s.length>240||s.startsWith('/')||/[\\:\x00-\x1f\x7f]/.test(s)||s.split('/').some(p=>!p||p==='.'||p==='..'||['__proto__','constructor','prototype'].includes(p)))throw Error('Unsafe archive entry name.');return s;}
+function path(s){if(s.length>240||s.endsWith('/'))throw Error('Unsafe archive entry name.');return portableArchivePath(s);}
 function octal(b){const s=ascii(b).trim();if(!/^[0-7]+$/.test(s))throw Error('Invalid TAR number.');const n=parseInt(s,8);if(!Number.isSafeInteger(n))throw Error('TAR number too large.');return n;}
 function headerSum(b){let n=0;for(let i=0;i<512;i++)n+=i>=148&&i<156?32:b[i];return n;}
 export function tarEntries(bytes){
@@ -48,7 +48,7 @@ export async function archiveConvert(file,from,to){
   tar=from==='tgz'?await stream(file,'decompress'):file;
   entries=tarEntries(new Uint8Array(await tar.arrayBuffer()));
  }
- if(!entries.size)throw Error('Archive has no regular files.');
+ if(!entries.size)throw Error('Archive has no regular files.');const portable=new Set();for(const name of entries.keys()){const key=name.normalize('NFC').toLowerCase();if(portable.has(key))throw Error('Archive filenames collide on case-insensitive filesystems.');portable.add(key);}for(const key of portable){const parts=key.split('/');for(let i=1;i<parts.length;i++)if(portable.has(parts.slice(0,i).join('/')))throw Error('Archive contains a conflicting file and directory path.');}
  const note='Regular file contents preserved; directory-only entries and original filesystem metadata are not retained. No files extracted to disk.';
  if(to==='zip'){const {zipSync}=await import('./assets/data.mjs');const bytes=zipSync(Object.fromEntries(entries),{level:3});if(bytes.byteLength>MAX)throw Error('ZIP output exceeds 32 MB.');return {blob:new Blob([bytes],{type:'application/zip'}),note};}
  tar=writeTar(entries);return {blob:to==='tgz'?await stream(tar,'compress'):tar,note};

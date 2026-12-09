@@ -9,9 +9,9 @@ export async function releaseOperation(file,{operation}){
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
   return result(new Blob([Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')+'\n'],{type:'text/plain'}),'sha256.txt',file);
  }
- const {zipSync}=await import('./assets/data.mjs');
+ const {zipSync,Papa}=await import('./assets/data.mjs');
  if(operation==='zip'){
-  const name=(file.name||'file').replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/^\.+/,'')||'file';
+  let name=(file.name||'file').replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/^\.+|\.+$/g,'').slice(0,180)||'file';if(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)||['__proto__','constructor','prototype'].includes(name))name='file-'+name;
   return result(new Blob([zipSync({[name]:new Uint8Array(await file.arrayBuffer())},{level:6})],{type:'application/zip'}),'archive.zip',file);
  }
  if(operation==='zip-inspect'){
@@ -26,11 +26,11 @@ export async function releaseOperation(file,{operation}){
   return result(new Blob([out],{type:operation==='json-csv'?'text/csv':operation==='json-format'?'application/json':'text/plain'}),operation==='json-csv'?'converted.csv':operation==='json-format'?'formatted.json':'decoded.txt',file);
  }
  if(operation==='csv-json'){
-  const rows=csvRows(text);if(rows.some(r=>r.length!==rows[0].length))throw Error('CSV rows must have consistent columns.');
+  const rows=csvRows(text,Papa);if(rows.some(r=>r.length!==rows[0].length))throw Error('CSV rows must have consistent columns.');
   return result(new Blob([rowsToJson(rows,{trimHeaders:false})],{type:'application/json'}),'converted.json',file);
  }
  if(operation==='csv-xlsx'){
-  const rows=csvRows(text);
+  const rows=csvRows(text,Papa);
   return result(new Blob([writeTextWorkbook(rows,zipSync)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'converted.xlsx',file);
  }
  if(operation==='text-docx'){
@@ -41,5 +41,5 @@ export async function releaseOperation(file,{operation}){
  }
  throw Error('Unknown operation.');
 }
-function csvRows(text){const rows=parseCsv(text).filter(r=>r.some(v=>v.trim()));if(!rows.length||rows.length>10000||rows.some(r=>r.length>100))throw Error('CSV exceeds row or column limit, or is empty.');return rows;}
+function csvRows(text,Papa){const sample=Papa.parse(text.slice(0,32768),{preview:10,skipEmptyLines:'greedy'}),delimiter=[',','\t',';','|','\x1e','\x1f'].includes(sample.meta.delimiter)?sample.meta.delimiter:',';const rows=parseCsv(text,delimiter).filter(r=>r.some(v=>v.trim()));if(!rows.length||rows.length>10000||rows.some(r=>r.length>100))throw Error('CSV exceeds row or column limit, or is empty.');return rows;}
 function result(blob,filename,file){if(blob.size>20*MiB)throw Error('Output exceeds 20 MB.');return {blob,filename,inputBytes:file.size};}

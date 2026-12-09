@@ -10,6 +10,9 @@ for (let n = 0; n < 256; n++) { let c=n; for(let k=0;k<8;k++) c=(c&1)?0xedb88320
 function crc32(chunks) { let crc=0xffffffff; for(const chunk of chunks)for(const b of chunk)crc=table[(crc^b)&255]^(crc>>>8);return (crc^0xffffffff)>>>0; }
 function invalid() { throw new Error('This file is not a supported, unencrypted Office document.'); }
 
+// Portable archive paths: prevent device names, alternate streams and traversal
+// after Windows trims trailing spaces/dots. No file is ever extracted to disk here.
+export function portableArchivePath(name){const directory=typeof name==='string'&&name.endsWith('/'),value=directory?name.slice(0,-1):name;if(typeof value!=='string'||!value||value.length>1024||value.startsWith('/')||/[\\:\x00-\x1f\x7f<>"|?*]/.test(value)||value.split('/').some(p=>!p||p==='.'||p==='..'||/[. ]$/.test(p)||/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(p)||['__proto__','constructor','prototype'].includes(p)))throw Error('Unsafe archive entry name.');return name;}
 export function inspectZip(buffer, {maxCompressedBytes=MAX_COMPRESSED}={}) {
   // Office-document callers retain their original 12 MB limit. The dedicated
   // ZIP directory viewer may opt into 36 MB without ever extracting entries.
@@ -33,7 +36,7 @@ export function inspectZip(buffer, {maxCompressedBytes=MAX_COMPRESSED}={}) {
     if(uncompressed>MAX_ENTRY || (compressed===0 && uncompressed>0) || (compressed>0 && uncompressed/compressed>1000))throw new Error('The Office file contains an entry that is too large to process safely.');
     total+=uncompressed;if(total>MAX_TOTAL)throw new Error('The Office file expands beyond the supported limit.');
     let name;try{name=decoder.decode(bytes.subarray(pos+46,pos+46+nameLen));}catch{invalid()}
-    if(!name||name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').some(part=>part==='..'||part==='.'))invalid();
+    portableArchivePath(name);
     const unixType=platform===3?(external>>>16)&0xf000:0;if(unixType&&unixType!==0x8000&&unixType!==0x4000)throw Error('ZIP links and special entries are unsupported.');if(unixType===0x4000&&!name.endsWith('/')||unixType===0x8000&&name.endsWith('/'))invalid();if(entries.has(name))invalid();entries.set(name,{name,flags,method,crc,compressed,uncompressed,local});pos=next;
   }
   if(pos!==end)invalid();
@@ -56,7 +59,7 @@ export async function readZipEntry(archive,name,limit=MAX_ENTRY) {
     let reader;
     try{reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
       while(true){const part=await reader.read();if(part.done)break;length+=part.value.length;if(length>entry.uncompressed||length>limit){await reader.cancel();throw new Error('A document component expanded beyond the allowed limit.');}chunks.push(part.value);}
-    }catch(error){if(error?.message?.includes('allowed limit'))throw error;throw new Error('The Office file could not be decompressed.');}
+    }catch(error){if(error?.message?.includes('allowed limit'))throw error;throw new Error('The Office file could not be decompressed.');}finally{reader?.releaseLock();}
   }
   if(length!==entry.uncompressed||crc32(chunks)!==entry.crc)throw new Error('The Office file is damaged or incomplete.');
   const result=new Uint8Array(length);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}return result;

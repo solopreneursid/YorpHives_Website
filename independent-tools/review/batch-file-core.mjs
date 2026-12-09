@@ -6,7 +6,7 @@ const outputText=(text,filename,summary)=>({blob:new Blob([text],{type:'text/pla
 function cleanName(raw){
   const name=String(raw??'').split(/[\\/]/).pop().replace(/[\x00-\x1f\x7f<>:"|?*]/g,'_')
     .replace(/[. ]+$/g,'').trim().slice(0,100);
-  return name&&name!=='.'&&name!=='..'?name:'file';
+  if(!name||name==='.'||name==='..')return 'file';return /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name)||['__proto__','constructor','prototype'].includes(name)?'file-'+name:name;
 }
 function parts(value){
   const name=cleanName(value),i=name.lastIndexOf('.');

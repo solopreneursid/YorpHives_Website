@@ -1,6 +1,7 @@
 // Adapted from first-party YorpHives wave2-core.mjs at 2680e59fa93e70fb22c8633413a9970ee258bb87.
 const MB=1048576;
-export function parseCsv(text){
+export function parseCsv(text,delimiter=','){
+ if(![',','\t',';','|','\x1e','\x1f'].includes(delimiter))throw Error('Unsupported CSV delimiter.');
  const source=String(text).replace(/^\uFEFF/,'');
  if(source.length>8*MB)throw Error('CSV text is too large.');
  const rows=[],row=[];let field='',quoted=false,atStart=true,afterQuote=false,cells=0;
@@ -13,7 +14,7 @@ export function parseCsv(text){
    else if(c==='"'){quoted=false;afterQuote=true;}
    else field+=c;
   }else if(c==='"'&&atStart){quoted=true;atStart=false;}
-  else if(c===','){pushField();atStart=true;afterQuote=false;}
+  else if(c===delimiter){pushField();atStart=true;afterQuote=false;}
   else if(c==='\r'||c==='\n'){
    if(c==='\r'&&source[i+1]==='\n')i++;
    pushRow();atStart=true;afterQuote=false;
