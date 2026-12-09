@@ -24,7 +24,7 @@ jobs:
         run: |
           node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
           python3 independent-tools/launch/search-console-report.test.py
-          node --test independent-tools/review/safe-zip.test.mjs independent-tools/review/png-profile.test.mjs independent-tools/review/studio-adjustments.test.mjs independent-tools/review/pcm-wav.test.mjs independent-tools/review/edit-history.test.mjs independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
+          node --test independent-tools/review/office-export.test.mjs independent-tools/review/usage-metrics.test.mjs independent-tools/review/safe-zip.test.mjs independent-tools/review/png-profile.test.mjs independent-tools/review/studio-adjustments.test.mjs independent-tools/review/pcm-wav.test.mjs independent-tools/review/edit-history.test.mjs independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
           node independent-tools/launch/coexistence-plan.mjs "$RUNNER_TEMP/coexistence"
       - name: Build isolated growth candidate (no deployment)
         working-directory: independent-tools/review
@@ -34,7 +34,7 @@ jobs:
           node build.mjs
       - name: Verify candidate route inventory
         run: node independent-tools/launch/prepare.mjs independent-tools/review-dist "$RUNNER_TEMP/growth-plan"
-      - name: Verify five improved tools on three browser engines
+      - name: Verify complete existing tool suite on three browser engines
         run: |
           npm install --prefix "$RUNNER_TEMP/growth-qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
           "$RUNNER_TEMP/growth-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
@@ -42,9 +42,22 @@ jobs:
           SERVER=$!
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8768/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" REVIEW_REPORT="$RUNNER_TEMP/full-tools-acceptance.json" node independent-tools/review/review.test.cjs
+          NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" PRODUCTIVITY_REPORT="$RUNNER_TEMP/productivity-acceptance.json" node independent-tools/review/productivity.test.cjs
           NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" node independent-tools/review/growth-browser.test.cjs
           NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" WORKSPACE_REPORT="$RUNNER_TEMP/workspace-acceptance.json" node independent-tools/review/workspace-studio.test.cjs
           NODE_PATH="$RUNNER_TEMP/growth-qa/node_modules" CONVERTER_REPORT="$RUNNER_TEMP/converter-acceptance.json" node independent-tools/review/universal.test.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: complete-tool-acceptance-evidence
+          path: |
+            ${{ runner.temp }}/full-tools-acceptance.json
+            ${{ runner.temp }}/productivity-acceptance.json
+            ${{ runner.temp }}/workspace-acceptance.json
+            ${{ runner.temp }}/converter-acceptance.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Package candidate only (no deployment)
         run: |
           mkdir -p "$RUNNER_TEMP/growth-candidate"

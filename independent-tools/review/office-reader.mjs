@@ -61,7 +61,7 @@ export async function readXlsx(bytes,sheetNumber=1){
       while(output.length<=col)output.push('');const value=cellValue(cell,shared);expandedChars+=String(value).length;if(expandedChars>4*1048576)throw Error('Expanded worksheet text exceeds 4 MB.');output[col]=value;previousCol=col;maxWidth=Math.max(maxWidth,col+1);if(number*maxWidth>500000)throw Error('Worksheet output exceeds 500,000 rectangular cells.');
       if(++cellsTotal>200000)throw new Error('The worksheet contains too many cells.');
     }
-    previous=number;
+    if(number*maxWidth>500000)throw Error('Worksheet output exceeds 500,000 rectangular cells.');previous=number;
   }
   return {rows,name,count};
 }
@@ -69,12 +69,17 @@ function csvEscape(value,protect){
   let s=String(value??'');if(protect&&typeof value==='string'&&/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s;
   return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;
 }
-export function rowsToCsv(rows,protect=true){const width=rows.reduce((n,row)=>Math.max(n,row.length),0);return rows.map(row=>Array.from({length:width},(_,i)=>csvEscape(row[i]??'',protect)).join(',')).join('\r\n');}
+const EXPORT_LIMIT=10*1048576;
+function boundedRows(rows){if(!Array.isArray(rows)||rows.length>10000||rows.some(r=>!Array.isArray(r)||r.length>200))throw Error('Worksheet export exceeds row or column limits.');const width=rows.reduce((n,row)=>Math.max(n,row.length),0);if(rows.length*width>500000)throw Error('Worksheet output exceeds 500,000 rectangular cells.');return width;}
+function addLine(parts,line,budget){budget.size+=line.length+2;if(budget.size>EXPORT_LIMIT)throw Error('Export exceeds 10 MB.');parts.push(line);}
+export function rowsToCsv(rows,protect=true){const width=boundedRows(rows),parts=[],budget={size:0};for(const row of rows){let rowSize=0;const cells=[];for(let i=0;i<width;i++){const raw=String(row[i]??'');if(raw.length>EXPORT_LIMIT||budget.size+rowSize+raw.length>EXPORT_LIMIT)throw Error('Export exceeds 10 MB.');const cell=csvEscape(row[i]??'',protect);rowSize+=cell.length+1;if(budget.size+rowSize>EXPORT_LIMIT)throw Error('Export exceeds 10 MB.');cells.push(cell);}addLine(parts,cells.join(','),budget);}return parts.join('\r\n');}
 export function rowsToJson(rows){
-  if(!rows.length)throw new Error('The worksheet is empty.');
-  const headers=rows[0].map(value=>String(value).trim());
-  if(!headers.length||headers.some(x=>!x)||new Set(headers).size!==headers.length)throw new Error('The first row must contain unique, non-empty column names.');
-  return JSON.stringify(rows.slice(1).map((row,i)=>{if(row.length>headers.length)throw new Error(`Row ${i+2} has more cells than the header.`);const obj=Object.create(null);headers.forEach((key,j)=>{obj[key]=row[j]??''});return obj;}),null,2);
+ boundedRows(rows);if(!rows.length)throw Error('The worksheet is empty.');
+ const headers=rows[0].map(value=>String(value).trim());if(!headers.length||headers.some(x=>!x)||new Set(headers).size!==headers.length)throw Error('The first row must contain unique, non-empty column names.');
+ const headerLength=headers.reduce((n,h)=>n+JSON.stringify(h).length+5,0);if(headerLength*Math.max(0,rows.length-1)>EXPORT_LIMIT)throw Error('Repeated JSON column names exceed 10 MB export budget.');
+ if(rows.length===1)return '[]';const parts=['['],budget={size:2};
+ for(let i=1;i<rows.length;i++){const row=rows[i];if(row.length>headers.length)throw Error(`Row ${i+1} has more cells than the header.`);const obj=Object.create(null);let estimate=headerLength;for(let j=0;j<headers.length;j++){const value=row[j]??'';estimate+=String(value).length;if(budget.size+estimate>EXPORT_LIMIT)throw Error('Export exceeds 10 MB.');obj[headers[j]]=value;}const line=JSON.stringify(obj,null,2).split('\n').map(x=>'  '+x).join('\n')+(i<rows.length-1?',':'');addLine(parts,line,budget);}
+ parts.push(']');return parts.join('\n');
 }
 export async function extractPptxText(bytes){
   const archive=inspectZip(bytes),presentation=xml(await readZipText(archive,'ppt/presentation.xml',2_000_000)),rels=xml(await readZipText(archive,'ppt/_rels/presentation.xml.rels',2_000_000));
