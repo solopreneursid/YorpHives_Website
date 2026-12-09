@@ -1,21 +1,34 @@
 // Adapted from first-party YorpHives batch-file-core.mjs at 2680e59fa93e70fb22c8633413a9970ee258bb87. Reuse qualified fflate instead of JSZip.
 // Local file utilities. Never upload or execute selected files.
-import {inspectZip} from './safe-zip.mjs';
+import {inspectZip,portableArchivePath} from './safe-zip.mjs';
 
 const outputText=(text,filename,summary)=>({blob:new Blob([text],{type:'text/plain;charset=utf-8'}),filename,summary,text:text.slice(0,10000)});
-function cleanName(raw){
-  const name=String(raw??'').split(/[\\/]/).pop().replace(/[\x00-\x1f\x7f<>:"|?*]/g,'_')
-    .replace(/[. ]+$/g,'').trim().slice(0,100);
-  if(!name||name==='.'||name==='..')return 'file';return /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name)||['__proto__','constructor','prototype'].includes(name)?'file-'+name:name;
+// Bound names by Unicode code points and UTF-8 bytes, then sanitize again
+// after truncation. Preserve ordinary extensions and normalize equivalent names.
+export function cleanName(raw){
+  const source=String(raw??'').split(/[\\/]/).pop().normalize('NFC')
+    .replace(/[\x00-\x1f\x7f<>:"|?*\uD800-\uDFFF]/gu,'_').trim();
+  const encoder=new TextEncoder();let name='',bytes=0,count=0;
+  for(const char of source){
+    const size=encoder.encode(char).length;
+    if(count===100||bytes+size>200)break;
+    name+=char;bytes+=size;count++;
+  }
+  name=name.replace(/[.\s]+$/u,'');
+  if(!name||name==='.'||name==='..')return 'file';
+  if(/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:[ ]*\.|$)/i.test(name)
+    ||['__proto__','constructor','prototype'].includes(name.toLowerCase()))name='file-'+name;
+  return portableArchivePath(name);
 }
 function parts(value){
   const name=cleanName(value),i=name.lastIndexOf('.');
-  return i>0?[name.slice(0,i),name.slice(i).slice(0,15)]:[name,''];
+  return i>0?[name.slice(0,i),name.slice(i)]:[name,''];
 }
-function uniqueName(raw,used){
+export function uniqueName(raw,used){
   const [stem,ext]=parts(raw);let candidate=stem+ext,n=2;
-  while(used.has(candidate.toLowerCase()))candidate=stem.slice(0,75)+'-'+n+++ext;
-  used.add(candidate.toLowerCase());return candidate;
+  const key=value=>value.toLowerCase().normalize('NFC');
+  while(used.has(key(candidate)))candidate=stem+'-'+n+++ext;
+  used.add(key(candidate));return portableArchivePath(candidate);
 }
 function validate(files,max,maxEach=12*1048576,maxTotal=30*1048576){
   if(!Array.isArray(files)||files.length<1||files.length>max)throw Error(max===1?'Choose one file.':'Choose 1 to 20 files.');
@@ -75,7 +88,7 @@ async function makeArchive(files,rename,data){
     throw Error('Use a 1–32 character prefix of letters, digits, _ or -.');
   const zip=Object.create(null),used=new Set();
   for(let i=0;i<files.length;i++){
-    const name=rename?prefix+'-'+String(i+1).padStart(2,'0')+parts(files[i].name)[1]
+    const name=rename?portableArchivePath(prefix+'-'+String(i+1).padStart(2,'0')+parts(files[i].name)[1])
       :uniqueName(files[i].name,used);
     zip[name]=new Uint8Array(await files[i].arrayBuffer());
   }

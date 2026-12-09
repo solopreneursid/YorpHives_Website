@@ -5,3 +5,26 @@ test('workbook writer rejects invalid XML and excessive empty-cell expansion, pr
 test('flattened JSON path length and empty invoices are rejected',()=>{assert.throws(()=>convertJsonToCsv(JSON.stringify({['a'.repeat(2049)]:1})),/2,048/);assert.throws(()=>calculateInvoice([],'0','INR'),/item rows/);assert.equal(calculateInvoice(['Item | 3 | 0.1'],'0','INR').total,'0.30');});
 
 test('bounded CSV parser retains previously supported delimiters',()=>{assert.deepEqual(parseCsv('Name;Value\n"A;B";1',';'),[['Name','Value'],['A;B','1']]);assert.deepEqual(parseCsv('Name\tValue\nX\tY','\t'),[['Name','Value'],['X','Y']]);assert.throws(()=>parseCsv('a:b',':'),/delimiter/);});
+
+import {cleanName,uniqueName} from './batch-file-core.mjs';
+import {portableArchivePath} from './safe-zip.mjs';
+test('batch filenames remain portable after truncation and preserve complete extensions',()=>{
+  assert.equal(cleanName('a'.repeat(99)+'.suffix'),'a'.repeat(99));
+  assert.equal(cleanName('a'.repeat(98)+'.\u00a0suffix'),'a'.repeat(98));
+  assert.equal(cleanName('a'.repeat(99)+'😀'),'a'.repeat(99)+'😀');
+  assert.equal(cleanName('CON .txt'),'file-CON .txt');
+  assert.equal(cleanName('__PROTO__'),'file-__PROTO__');
+  const long=cleanName('😀'.repeat(100));
+  assert.equal([...long].length,50);
+  assert.equal(new TextEncoder().encode(long).length,200);
+  assert.equal(portableArchivePath(long),long);
+  assert.equal(uniqueName('report.very-long-extension',new Set()),'report.very-long-extension');
+});
+test('batch archive names are unique across case and equivalent Unicode spellings',()=>{
+  const used=new Set();
+  assert.equal(uniqueName('Café.txt',used),'Café.txt');
+  assert.equal(uniqueName('Cafe\u0301.TXT',used),'Café-2.TXT');
+  assert.equal(uniqueName('CAFÉ.txt',used),'CAFÉ-3.txt');
+  assert.equal(uniqueName('a'.repeat(99)+'😀',used),'a'.repeat(99)+'😀');
+  assert.equal(uniqueName('a'.repeat(99)+'😀',used),'a'.repeat(99)+'😀-2');
+});
