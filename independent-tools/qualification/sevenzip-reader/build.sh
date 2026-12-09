@@ -16,11 +16,27 @@ cmake --build "$work/xz-build" --parallel 2
 cmake --install "$work/xz-build"
 lzma="$(find "$work/prefix" -name liblzma.a -type f -print -quit)"
 test -n "$lzma"
-emcmake cmake -S "$work/libarchive" -B "$work/archive-build" -G Ninja -DCMAKE_PROJECT_INCLUDE="$work/wasm-byte-order.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_ZSTD=OFF -DENABLE_ZLIB=OFF -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_LZMA=ON -DHAVE_ARC4RANDOM_BUF=OFF -DLIBLZMA_INCLUDE_DIR="$work/prefix/include" -DLIBLZMA_LIBRARY="$lzma" -DLIBLZMA_LIBRARY_RELEASE="$lzma"
+emcmake cmake -S "$work/libarchive" -B "$work/archive-build" -G Ninja -DCMAKE_PROJECT_INCLUDE="$work/wasm-byte-order.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_ZSTD=OFF -DENABLE_ZLIB=OFF -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_LZMA=ON -DCMAKE_TRY_COMPILE_TARGET_TYPE=EXECUTABLE -DCMAKE_EXE_LINKER_FLAGS="-sERROR_ON_UNDEFINED_SYMBOLS=1" -DHAVE_ARC4RANDOM_BUF=OFF -DHAVE__FSEEKI64=OFF -DHAVE__GET_TIMEZONE=OFF -DHAVE_STRNCPY_S=OFF -DHAVE_CYGWIN_CONV_PATH=OFF -DHAVE_READPASSPHRASE=OFF -DHAVE_FORK=OFF -DHAVE_VFORK=OFF -DHAVE_POSIX_SPAWN=OFF -DHAVE_POSIX_SPAWNP=OFF -DHAVE_FSEEKO=ON -DLIBLZMA_INCLUDE_DIR="$work/prefix/include" -DLIBLZMA_LIBRARY="$lzma" -DLIBLZMA_LIBRARY_RELEASE="$lzma"
 grep -q '^LIBLZMA_LIBRARY.*liblzma.a' "$work/archive-build/CMakeCache.txt"
-# Emscripten 3.1.6 lacks a declared arc4random_buf; this reader never generates random data.
-if grep -Eq '^#define HAVE_ARC4RANDOM_BUF 1' "$work/archive-build/config.h"; then echo "Unexpected target arc4random configuration"; exit 1; fi
-cmake --build "$work/archive-build" --target archive_static --parallel 2
+# Validate the actual target headers and generated configuration before compiling.
+cat > "$work/probe.c" <<'C'
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <sys/types.h>
+#include "config.h"
+#if HAVE__FSEEKI64 || HAVE__GET_TIMEZONE || HAVE_STRNCPY_S || HAVE_CYGWIN_CONV_PATH || HAVE_ARC4RANDOM_BUF || HAVE_FORK || HAVE_VFORK || HAVE_POSIX_SPAWN || HAVE_POSIX_SPAWNP
+#error Incompatible host-only APIs selected for the browser target
+#endif
+#if !HAVE_FSEEKO
+#error POSIX file seeking must be selected
+#endif
+int main(void){FILE *f=tmpfile();if(!f)return 1;int result=fseeko(f,0,SEEK_SET);off_t pos=ftello(f);fclose(f);return result!=0||pos!=0;}
+C
+emcc "$work/probe.c" -I"$work/archive-build" -Werror=implicit-function-declaration -sERROR_ON_UNDEFINED_SYMBOLS=1 -o "$work/probe.js"
+node "$work/probe.js"
+# Keep compiling independent objects after an error to expose every remaining
+# target incompatibility in one CI run; Ninja still exits nonzero on failure.
+cmake --build "$work/archive-build" --target archive_static --parallel 2 -- -k 0
 archive="$(find "$work/archive-build" -name libarchive.a -type f -print -quit)"
 test -n "$archive"
 emcc "$here/reader.c" -I"$work/libarchive/libarchive" "$archive" "$lzma" -O2 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sMAXIMUM_MEMORY=134217728 -sTOTAL_STACK=1048576 -sABORTING_MALLOC=0 -sEXPORTED_FUNCTIONS='["_malloc","_free","_yh_open","_yh_next","_yh_path","_yh_size","_yh_read","_yh_close","_yh_error"]' -sEXPORTED_RUNTIME_METHODS='["UTF8ToString"]' --no-entry -o "$out/reader.mjs"

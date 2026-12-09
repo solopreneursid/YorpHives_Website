@@ -1,6 +1,6 @@
 // Permanent visual PDF redaction using browser-local rasterization.
 // Every output page is newly drawn from pixels; original PDF objects are never copied.
-import {PDFDocument} from './vendor/pdf-lib.mjs';
+import {PDFDocument,PDFName} from './vendor/pdf-lib.mjs';
 const MB=1048576;
 export function validateRedactionAreas(areas,pageCount){
  if(!Number.isInteger(pageCount)||pageCount<1||pageCount>12)throw Error('This tool supports PDF documents of 1–12 pages.');
@@ -79,6 +79,9 @@ export async function redactPdf(file,rawAreas){
    const png=await toBlob(c,'image/png'),img=await target.embedPng(await png.arrayBuffer());
    const page=target.addPage([original.width,original.height]);
    page.drawImage(img,{x:0,y:0,width:original.width,height:original.height});
+   // pdf-lib normalizes new page dictionaries by creating an empty Annots array.
+   // The raster-only output must contain no annotation containers at all.
+   page.node.delete(PDFName.of('Annots'));
    c.width=c.height=0;src.cleanup();
   }
   const result=new Blob([await target.save({useObjectStreams:true})],{type:'application/pdf'});
