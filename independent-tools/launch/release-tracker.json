@@ -10,7 +10,8 @@
       "title": "Feature and route freeze",
       "state": "complete",
       "evidence": [
-        48243216994
+        48243216994,
+        48257580549
       ]
     },
     {
@@ -32,10 +33,12 @@
       "state": "partial",
       "evidence": [
         48243216840,
-        48243612344
+        48243612344,
+        48257580799
       ],
       "remaining": [
-        "Qualify full namespaced candidate; integrate into actual Cloudflare routing"
+        "Run 48257580799: all 74 routes passed on three engines; workspace test failed on unscoped test-only import. Corrected test path and scoped cache assertions; requalification required.",
+        "Integrate actual Cloudflare routing"
       ]
     },
     {
@@ -78,7 +81,9 @@
       "state": "partial",
       "evidence": [
         48243216994,
-        48243612344
+        48243612344,
+        48257580549,
+        48257580799
       ],
       "remaining": [
         "Full namespaced network/storage isolation and manual privacy/security acceptance"
@@ -89,7 +94,8 @@
       "title": "Device and accessibility",
       "state": "partial",
       "evidence": [
-        48240493526
+        48240493526,
+        48257580528
       ],
       "remaining": [
         "Physical devices, screen reader and manual accessibility acceptance"
@@ -121,5 +127,11 @@
     "Do not count partial stages as completed",
     "Do not change production assets or routing until the existing founder approval gate passes",
     "Record evidence run IDs, exact revision and limitations before changing status"
-  ]
+  ],
+  "lastFailure": {
+    "run": 48257580799,
+    "step": "workspace-studio.test.cjs",
+    "reason": "Test-only import from /local-projects.mjs instead of candidate namespace",
+    "resolution": "Use exact REVIEW_URL for module imports, scope and cache assertions; add sentinel legacy storage test"
+  }
 }
