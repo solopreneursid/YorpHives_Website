@@ -49,9 +49,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > npm-audit.json || true
           node build.mjs
+      - name: Test isolated artifact rejection rules
+        run: node --test independent-tools/launch/coexistence/artifact-gate.test.mjs
       - name: Assemble isolated first wave and verify coexistence
         run: |
           node independent-tools/launch/coexistence/build.mjs independent-tools/review-dist original-production/dist "$RUNNER_TEMP/next"
+          node independent-tools/launch/coexistence/artifact-gate.mjs "$RUNNER_TEMP/next" > "$RUNNER_TEMP/first-wave-gate.jsonl"
           npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 axe-core@4.10.3
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           node independent-tools/launch/coexistence/server.mjs original-production/dist "$RUNNER_TEMP/next" old 8771 &

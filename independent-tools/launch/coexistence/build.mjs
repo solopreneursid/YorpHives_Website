@@ -4,7 +4,11 @@ import {join,resolve} from 'node:path';import {createHash} from 'node:crypto';im
 import {growthPages} from '../../review/growth-pages.mjs';
 import {firstWave} from '../coexistence-plan.mjs';
 const root=new URL('../../review/',import.meta.url),here=new URL('./',import.meta.url);
-const [candidate,legacy,out]=process.argv.slice(2).map(x=>resolve(x));if(!candidate||!legacy||!out||out===legacy||out===candidate)throw Error('Separate candidate, original and output paths required');
+const args=process.argv.slice(2);if(args.length!==3)throw Error('Separate candidate, original and output paths required');
+const [candidate,legacy,out]=args.map(x=>resolve(x));
+const overlaps=(a,b)=>a===b||a.startsWith(b+'/')||b.startsWith(a+'/');
+assert.ok(!overlaps(out,legacy)&&!overlaps(out,candidate)&&!overlaps(candidate,legacy),'Artifact roots must be disjoint');
+await mkdir(out,{recursive:false});
 const ns='/free-tools-next/',sha=b=>createHash('sha256').update(b).digest('hex'),read=p=>readFile(p,'utf8');
 const baseline=JSON.parse(await read(join(legacy,'.well-known/yorphives-release.json')));
 assert.equal(baseline.assetFingerprint,'c50f9a82fbff79d8130238af50594ff7ae738d6d16dc367b68616aed5977431b');
