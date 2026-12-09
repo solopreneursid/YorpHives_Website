@@ -50,7 +50,7 @@ function cellValue(cell,shared){
   throw new Error('The spreadsheet uses an unsupported cell type.');
 }
 export async function readXlsx(bytes,sheetNumber=1){
-  const {document,shared,name,count}=await workbookParts(bytes,sheetNumber);const rows=[];let previous=0,cellsTotal=0;
+  const {document,shared,name,count}=await workbookParts(bytes,sheetNumber);const rows=[];let previous=0,cellsTotal=0,expandedChars=0,maxWidth=0;
   for(const row of descendants(document,'row')){
     const number=row.hasAttribute('r')?Number(row.getAttribute('r')):previous+1;
     if(!Number.isInteger(number)||number<1||number>10000||number<=previous)throw new Error('The worksheet exceeds the supported 10,000 rows or has invalid row order.');
@@ -58,7 +58,7 @@ export async function readXlsx(bytes,sheetNumber=1){
     for(const cell of descendants(row,'c')){
       const col=cell.hasAttribute('r')?colIndex(cell.getAttribute('r')):previousCol+1;
       if(col===null||col<0||col>=200||col<=previousCol)throw new Error('The worksheet exceeds 200 columns or has invalid cell order.');
-      while(output.length<=col)output.push('');output[col]=cellValue(cell,shared);previousCol=col;
+      while(output.length<=col)output.push('');const value=cellValue(cell,shared);expandedChars+=String(value).length;if(expandedChars>4*1048576)throw Error('Expanded worksheet text exceeds 4 MB.');output[col]=value;previousCol=col;maxWidth=Math.max(maxWidth,col+1);if(number*maxWidth>500000)throw Error('Worksheet output exceeds 500,000 rectangular cells.');
       if(++cellsTotal>200000)throw new Error('The worksheet contains too many cells.');
     }
     previous=number;
@@ -79,12 +79,12 @@ export function rowsToJson(rows){
 export async function extractPptxText(bytes){
   const archive=inspectZip(bytes),presentation=xml(await readZipText(archive,'ppt/presentation.xml',2_000_000)),rels=xml(await readZipText(archive,'ppt/_rels/presentation.xml.rels',2_000_000));
   const map=relationships(rels,'ppt/presentation.xml'),slides=descendants(presentation,'sldId');if(!slides.length||slides.length>500)throw new Error('The presentation has no slides or exceeds 500 slides.');
-  const output=[];
+  const output=[];let expandedChars=0;const seenTargets=new Set();
   for(let i=0;i<slides.length;i++){
     const target=map.get(relationId(slides[i]));if(!target||!/^ppt\/slides\/[^/]+\.xml$/i.test(target))throw new Error('Could not find a slide in this presentation.');
-    const document=xml(await readZipText(archive,target,8_000_000));
+    if(seenTargets.has(target))throw Error('Duplicate slide reference.');seenTargets.add(target);const document=xml(await readZipText(archive,target,8_000_000));
     const paragraphs=Array.from(document.getElementsByTagNameNS(DRAW,'p')).map(p=>Array.from(p.getElementsByTagNameNS(DRAW,'t')).map(t=>t.textContent).join('')).filter(Boolean);
-    output.push(`Slide ${i+1}\n${paragraphs.join('\n')||'(No extractable text)'}`);
+    expandedChars+=paragraphs.reduce((n,p)=>n+p.length+1,0);if(expandedChars>4*1048576)throw Error('Expanded presentation text exceeds 4 MB.');output.push(`Slide ${i+1}\n${paragraphs.join('\n')||'(No extractable text)'}`);
   }
   return {text:output.join('\n\n'),slides:slides.length};
 }

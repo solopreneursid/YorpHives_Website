@@ -40,8 +40,8 @@ function render(){
  for(const e of el('uc-settings').querySelectorAll('input,select'))e.disabled=locked||Boolean(e.closest('[hidden]'));
 }
 async function add(files){
- if(state.busy||state.scanning||!files.length)return;
- try{validBatch([...state.rows.map(r=>r.file),...files]);}catch(e){status.textContent=e.message;return;}
+ if(state.busy||state.scanning||!files.length)return false;
+ try{validBatch([...state.rows.map(r=>r.file),...files]);}catch(e){status.textContent=e.message;input.value='';return false;}
  state.scanning=true;status.textContent='Checking file formats locally…';render();
  try{
   for(const f of files){
@@ -51,6 +51,7 @@ async function add(files){
   }
   status.textContent=pair&&state.rows.some(r=>r.from!==pair.pairFrom)?'Some files differ from this shortcut. Review each detected format and selected output.':'Choose output formats and convert.';clearZip();
  }finally{state.scanning=false;input.value='';render();}
+ return true;
 }
 function stop(){
  state.epoch++;if(state.worker){state.worker.terminate();state.worker=null;}state.controller?.abort();state.controller=null;
@@ -65,7 +66,7 @@ function work(data,epoch,report){
   const finish=(fn,value)=>{signal?.removeEventListener('abort',abort);clean();fn(value);};
   w.onerror=()=>finish(reject,Error('Local engine could not start.'));
   w.onmessage=({data:d})=>{if(epoch!==state.epoch)return finish(reject,Error('Cancelled.'));if(d.error)finish(reject,Error(d.error));else if(d.result)finish(resolve,d.result);else if(d.progress)report?.(d.progress);};
-  w.postMessage(data);
+  try{w.postMessage(data);}catch(e){finish(reject,e);}
  });
 }
 function settings(){return {quality:el('uc-quality').value,maxEdge:el('uc-edge').value,target:el('uc-target').value,svgWidth:el('uc-svg-width').value,svgHeight:el('uc-svg-height').value};}
@@ -110,8 +111,8 @@ function applyPreset(p){
  if(state.busy||state.scanning)return;
  p=validatePreset(p);el('uc-quality').value=p.quality;el('uc-edge').value=p.maxEdge;el('uc-target').value='';
  let count=0;
- for(const r of state.rows)if(['jpg','png','webp','avif','heic'].includes(r.from)&&r.options.includes(p.to)){revoke(r);r.to=p.to;r.state='Ready';r.error='';count++;}
- clearZip();render();presetStatus.textContent=p.name+' applied to '+count+' compatible files. Incompatible rows unchanged.';
+ for(const r of state.rows){if(!['jpg','png','webp','avif','heic'].includes(r.from))continue;if(r.options.includes(p.to)){revoke(r);r.to=p.to;r.state='Ready';r.error='';count++;}else if(r.result&&['jpg','png','webp','avif'].includes(r.to)){revoke(r);r.state='Ready';r.error='';}}
+ clearZip();render();presetStatus.textContent=p.name+' applied to '+count+' compatible files. Other image outputs must be regenerated with the new settings.';
 }
 el('uc-apply-preset').addEventListener('click',()=>applyPreset(presets[Number(presetSelect.value)]));
 el('uc-import-preset').addEventListener('change',async e=>{
@@ -125,4 +126,4 @@ el('uc-export-preset').addEventListener('click',()=>{
  }catch(err){presetStatus.textContent=err.message;}
 });
 
-import('./file-handoff.mjs').then(({receiveFiles})=>receiveFiles(async files=>{for(let i=0;state.scanning&&i<100;i++)await new Promise(r=>setTimeout(r,50));if(state.scanning||state.busy)throw Error('Converter not ready');await add(files);if(!state.rows.length)throw Error('Files rejected');}));
+import('./file-handoff.mjs').then(({receiveFiles})=>receiveFiles(async files=>{for(let i=0;state.scanning&&i<100;i++)await new Promise(r=>setTimeout(r,50));if(state.scanning||state.busy)throw Error('Converter not ready');if(!await add(files))throw Error('Files rejected');}));

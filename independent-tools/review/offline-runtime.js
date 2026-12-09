@@ -1,5 +1,5 @@
 // Generated into the review service worker. All assets must pass exact SHA-256 checks.
-const PREFIX='yh-preview-offline-',CONCURRENCY=6,DEADLINE=95000,REQUEST_TIMEOUT=12000;
+const PREFIX='yh-preview-offline-',CONTROL='yh-preview-offline-control',DISABLED='/__yh_offline_disabled__',CONCURRENCY=6,DEADLINE=95000,REQUEST_TIMEOUT=12000;
 async function notify(type,message,extra={}){try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients)client.postMessage({source:'yh-offline-install',type,message,...extra});}catch{}}
 function message(error){return String(error?.message||error).slice(0,500);}
 async function verifiedResponse(file,signal){
@@ -30,5 +30,5 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  }catch(e){await caches.delete(CACHE);console.error('OFFLINE INSTALL FAILED',message(e));await notify('error',message(e),{completed,total:FILES.length});throw e;}
  finally{clearTimeout(timer);}
 })()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||u.search||!ALIASES.has(u.pathname))return;e.respondWith((async()=>{const hit=await (await caches.open(CACHE)).match(ALIASES.get(u.pathname));if(hit)return hit;return new Response('Offline snapshot asset missing. Re-enable offline support from Settings when connected.',{status:503,headers:{'Content-Type':'text/plain','Cache-Control':'no-store'}});})());});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE&&k!==CONTROL)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||u.search||!ALIASES.has(u.pathname))return;e.respondWith((async()=>{if(await caches.match(DISABLED,{cacheName:CONTROL}))return fetch(e.request);const hit=await caches.match(ALIASES.get(u.pathname),{cacheName:CACHE});if(hit)return hit;return new Response('Offline snapshot asset missing. Re-enable offline support from Settings when connected.',{status:503,headers:{'Content-Type':'text/plain','Cache-Control':'no-store'}});})());});

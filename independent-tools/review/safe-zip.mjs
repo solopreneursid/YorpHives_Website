@@ -27,14 +27,14 @@ export function inspectZip(buffer, {maxCompressedBytes=MAX_COMPRESSED}={}) {
   const entries=new Map();let pos=start,total=0;
   for(let i=0;i<count;i++){
     if(pos+46>end||u32(pos)!==0x02014b50)invalid();
-    const flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),compressed=u32(pos+20),uncompressed=u32(pos+24);
+    const platform=bytes[pos+5],external=u32(pos+38),flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),compressed=u32(pos+20),uncompressed=u32(pos+24);
     const nameLen=u16(pos+28),extraLen=u16(pos+30),commentLen=u16(pos+32),disk=u16(pos+34),local=u32(pos+42),next=pos+46+nameLen+extraLen+commentLen;
     if(next>end||disk!==0||(flags&1)||(flags&0x40)||![0,8].includes(method)||compressed===0xffffffff||uncompressed===0xffffffff||local===0xffffffff)invalid();
     if(uncompressed>MAX_ENTRY || (compressed===0 && uncompressed>0) || (compressed>0 && uncompressed/compressed>1000))throw new Error('The Office file contains an entry that is too large to process safely.');
     total+=uncompressed;if(total>MAX_TOTAL)throw new Error('The Office file expands beyond the supported limit.');
     let name;try{name=decoder.decode(bytes.subarray(pos+46,pos+46+nameLen));}catch{invalid()}
     if(!name||name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').some(part=>part==='..'||part==='.'))invalid();
-    if(entries.has(name))invalid();entries.set(name,{name,flags,method,crc,compressed,uncompressed,local});pos=next;
+    const unixType=platform===3?(external>>>16)&0xf000:0;if(unixType&&unixType!==0x8000&&unixType!==0x4000)throw Error('ZIP links and special entries are unsupported.');if(unixType===0x4000&&!name.endsWith('/')||unixType===0x8000&&name.endsWith('/'))invalid();if(entries.has(name))invalid();entries.set(name,{name,flags,method,crc,compressed,uncompressed,local});pos=next;
   }
   if(pos!==end)invalid();
   return {bytes,entries,centralStart:start};
@@ -46,7 +46,7 @@ export async function readZipEntry(archive,name,limit=MAX_ENTRY) {
   const bytes=archive.bytes,view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),at=entry.local;
   if(at+30>archive.centralStart||view.getUint32(at,true)!==0x04034b50)invalid();
   const flags=view.getUint16(at+6,true),method=view.getUint16(at+8,true),nameLen=view.getUint16(at+26,true),extraLen=view.getUint16(at+28,true),start=at+30+nameLen+extraLen,end=start+entry.compressed;
-  if(flags!==entry.flags||method!==entry.method||end>archive.centralStart||start<at+30)invalid();
+  if(flags!==entry.flags||method!==entry.method||end>archive.centralStart||start<at+30)invalid();if(!(flags&8)&&(view.getUint32(at+14,true)!==entry.crc||view.getUint32(at+18,true)!==entry.compressed||view.getUint32(at+22,true)!==entry.uncompressed))invalid();
   let localName;try{localName=decoder.decode(bytes.subarray(at+30,at+30+nameLen))}catch{invalid()}
   if(localName!==entry.name)invalid();
   const data=bytes.subarray(start,end),chunks=[];let length=0;

@@ -7,7 +7,7 @@ function octal(b){const s=ascii(b).trim();if(!/^[0-7]+$/.test(s))throw Error('In
 function headerSum(b){let n=0;for(let i=0;i<512;i++)n+=i>=148&&i<156?32:b[i];return n;}
 export function tarEntries(bytes){
  if(bytes.length<1024||bytes.length>MAX||bytes.length%512)throw Error('Invalid or oversized TAR.');
- const entries=new Map();let total=0;
+ const entries=new Map(),seen=new Set();let total=0,headers=0;
  for(let p=0;p+512<=bytes.length;){
   const h=bytes.subarray(p,p+512);
   if(h.every(x=>!x)){if(p+1024>bytes.length||!bytes.subarray(p).every(x=>!x))throw Error('Invalid TAR end marker.');return entries;}
@@ -15,8 +15,8 @@ export function tarEntries(bytes){
   const type=h[156],name=ascii(h.subarray(0,100)),prefix=ascii(h.subarray(345,500)),full=(prefix?prefix+'/':'')+name,n=octal(h.subarray(124,136));
   if(![0,48,53].includes(type))throw Error('TAR links, extended headers and special entries are not supported.');
   const safe=path(type===53?full.replace(/\/$/,''):full);
-  if(n>ENTRY||p+512+Math.ceil(n/512)*512>bytes.length||entries.has(safe))throw Error('Invalid or oversized TAR entry.');
-  if(type!==53){total+=n;if(total>MAX||entries.size>=COUNT)throw Error('Archive expansion limit.');entries.set(safe,bytes.subarray(p+512,p+512+n));}
+  if(++headers>1000||n>ENTRY||p+512+Math.ceil(n/512)*512>bytes.length||seen.has(safe))throw Error('Invalid or oversized TAR entry.');
+  seen.add(safe);if(type!==53){total+=n;if(total>MAX||entries.size>=COUNT)throw Error('Archive expansion limit.');entries.set(safe,bytes.subarray(p+512,p+512+n));}
   else if(n)throw Error('Invalid TAR directory.');
   p+=512+Math.ceil(n/512)*512;
  }
