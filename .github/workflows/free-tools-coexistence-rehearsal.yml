@@ -38,6 +38,13 @@ jobs:
           tar -czf "$RUNNER_TEMP/original-backup/site.tar.gz" -C original-production/dist .
           (cd "$RUNNER_TEMP/original-backup" && sha256sum site.tar.gz > SHA256SUMS)
           cp "$RUNNER_TEMP/reconciliation.json" "$RUNNER_TEMP/original-backup/"
+      - name: Restore backup into fresh directory and revalidate every declared asset
+        run: |
+          (cd "$RUNNER_TEMP/original-backup" && sha256sum --check SHA256SUMS)
+          mkdir "$RUNNER_TEMP/restored-original"
+          tar -xzf "$RUNNER_TEMP/original-backup/site.tar.gz" -C "$RUNNER_TEMP/restored-original"
+          NODE_PATH="$RUNNER_TEMP/replay/node_modules" node independent-tools/launch/replay/reconcile.mjs "$RUNNER_TEMP/restored-original" "$RUNNER_TEMP/restore-reconciliation.json"
+          cp "$RUNNER_TEMP/restore-reconciliation.json" "$RUNNER_TEMP/original-backup/"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: exact-original-production-static-backup
@@ -53,17 +60,32 @@ jobs:
         run: node --test independent-tools/launch/coexistence/artifact-gate.test.mjs
       - name: Assemble isolated first wave and verify coexistence
         run: |
-          node independent-tools/launch/coexistence/build.mjs independent-tools/review-dist original-production/dist "$RUNNER_TEMP/next"
+          node independent-tools/launch/coexistence/build.mjs independent-tools/review-dist "$RUNNER_TEMP/restored-original" "$RUNNER_TEMP/next"
           node independent-tools/launch/coexistence/artifact-gate.mjs "$RUNNER_TEMP/next" > "$RUNNER_TEMP/first-wave-gate.jsonl"
           npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 axe-core@4.10.3
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          node independent-tools/launch/coexistence/server.mjs original-production/dist "$RUNNER_TEMP/next" old 8771 &
+          node independent-tools/launch/coexistence/server.mjs "$RUNNER_TEMP/restored-original" "$RUNNER_TEMP/next" old 8771 &
           A=$!
-          node independent-tools/launch/coexistence/server.mjs original-production/dist "$RUNNER_TEMP/next" next 8772 &
+          node independent-tools/launch/coexistence/server.mjs "$RUNNER_TEMP/restored-original" "$RUNNER_TEMP/next" next 8772 &
           B=$!
           trap 'kill "$A" "$B" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8771/ >/dev/null && curl -fsS http://127.0.0.1:8772/ >/dev/null && break; sleep 1; done
-          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node independent-tools/launch/coexistence/acceptance.cjs original-production/dist "$RUNNER_TEMP/next" "$RUNNER_TEMP/coexistence.json"
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node independent-tools/launch/coexistence/acceptance.cjs "$RUNNER_TEMP/restored-original" "$RUNNER_TEMP/next" "$RUNNER_TEMP/coexistence.json"
+      - name: Preserve qualified isolated candidate for manual release review
+        run: |
+          mkdir "$RUNNER_TEMP/first-wave-package"
+          tar -czf "$RUNNER_TEMP/first-wave-package/site.tar.gz" -C "$RUNNER_TEMP/next" .
+          (cd "$RUNNER_TEMP/first-wave-package" && sha256sum site.tar.gz > SHA256SUMS)
+          mkdir "$RUNNER_TEMP/restored-first-wave"
+          tar -xzf "$RUNNER_TEMP/first-wave-package/site.tar.gz" -C "$RUNNER_TEMP/restored-first-wave"
+          node independent-tools/launch/coexistence/artifact-gate.mjs "$RUNNER_TEMP/restored-first-wave"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/first-wave-package/source-commit.txt"
+          cp "$RUNNER_TEMP/coexistence.json" "$RUNNER_TEMP/first-wave-package/"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: first-wave-review-only-not-production-approved
+          path: ${{ runner.temp }}/first-wave-package/
+          retention-days: 14
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
