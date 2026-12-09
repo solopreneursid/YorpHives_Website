@@ -1,5 +1,5 @@
 // Local format routing; no new processing dependencies or network endpoints.
-import {MiB,imageHeader} from './core.mjs';
+import {MiB,staticImageHeader} from './core.mjs';
 import {inspectZip} from './safe-zip.mjs';
 import {advancedFormats,advancedRoutes,detectAdvanced,advancedConvert} from './universal-extension.mjs';
 export const limits=Object.freeze({files:12,each:20*MiB,input:40*MiB,output:48*MiB});
@@ -47,7 +47,7 @@ export async function detectFormat(file){
  const b=new Uint8Array(await file.arrayBuffer());
  const prefix=new TextDecoder('latin1').decode(b.subarray(0,12));
  if(b[0]===137||b[0]===255&&b[1]===216||prefix.startsWith('RIFF')&&prefix.slice(8,12)==='WEBP'){
-  const h=imageHeader(b);return {format:({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[h.mime],width:h.width,height:h.height};
+  const h=staticImageHeader(b);return {format:({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[h.mime],width:h.width,height:h.height};
  }
  if(prefix.startsWith('%PDF-'))return {format:'pdf'};
  const advanced=await detectAdvanced(file,b);if(advanced)return advanced;

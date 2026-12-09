@@ -8,7 +8,7 @@ const change=e=>e.dispatchEvent(new Event('change',{bubbles:true}));
 const imageTypes=new Set(['image/png','image/jpeg','image/webp','image/avif']);
 async function bitmap(file,source=true){
  if(!file.size||file.size>40*1048576)throw Error('Preview unavailable for this file size.');
- if(source){const {imageHeader}=await import('./core.mjs');imageHeader(new Uint8Array(await file.arrayBuffer()));}
+ if(source){const {staticImageHeader}=await import('./core.mjs');staticImageHeader(new Uint8Array(await file.arrayBuffer()));}
  else if(!imageTypes.has(file.type))throw Error('Unsupported image preview.');
  const b=await createImageBitmap(file);if(b.width*b.height>16000000){b.close();throw Error('Image preview exceeds pixel budget.');}return b;
 }

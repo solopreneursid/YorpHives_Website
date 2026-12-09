@@ -83,3 +83,12 @@ export function imageHeader(bytes) {
   if(width>12000||height>12000||width*height>16000000)throw Error('Images are limited to 16 megapixels and 12000 pixels per side.');
   return {mime,width,height};
 }
+
+// Complete-file validation for all static-image paths, before browser decoding.
+// imageHeader remains a header-only probe for callers that only have a prefix.
+export function staticImageHeader(bytes){
+ const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),h=imageHeader(b),v=new DataView(b.buffer,b.byteOffset,b.byteLength),tag=(p,n)=>String.fromCharCode(...b.subarray(p,p+n));
+ if(h.mime==='image/png'){let end=false,data=false,count=0;for(let p=8;p<b.length;){if(++count>65536||p+12>b.length)throw Error('Invalid PNG chunk structure.');const n=v.getUint32(p),t=tag(p+4,4);if(n>b.length-p-12)throw Error('Invalid PNG chunk.');if(['acTL','fcTL','fdAT'].includes(t))throw Error('Animated PNG is not supported.');if(t==='IDAT')data=true;if(t==='IEND'){if(n||p+12!==b.length)throw Error('Invalid PNG end.');end=true;break;}p+=12+n;}if(!end||!data)throw Error('Incomplete PNG image.');}
+ if(h.mime==='image/webp'){if(v.getUint32(4,true)+8!==b.length)throw Error('Invalid WebP container length.');let p=12,count=0;while(p<b.length){if(++count>65536||p+8>b.length)throw Error('Invalid WebP chunk structure.');const n=v.getUint32(p+4,true),t=tag(p,4);if(n+(n%2)>b.length-p-8)throw Error('Invalid WebP chunk.');if(t==='ANIM'||t==='ANMF')throw Error('Animated WebP is not supported.');p+=8+n+(n%2);}}
+ return h;
+}

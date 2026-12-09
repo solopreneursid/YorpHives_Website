@@ -1,18 +1,8 @@
-import {MiB,fitDimensions,imageHeader,searchTarget} from './core.mjs';
+import {MiB,fitDimensions,staticImageHeader,searchTarget} from './core.mjs';
 export async function processImage(file, options, progress) {
   if (!(file instanceof Blob)||file.size<1||file.size>20*MiB) throw Error('Select one image up to 20 MB.');
   const bytes=new Uint8Array(await file.arrayBuffer());
-  const header=imageHeader(bytes);
-  // APNG cannot be converted without losing frames; refuse rather than silently flatten.
-  if(header.mime==='image/png'){
-    const v=new DataView(bytes.buffer);let p=8;
-    while(p+12<=bytes.length){
-      const len=v.getUint32(p), type=String.fromCharCode(...bytes.subarray(p+4,p+8));
-      if(len>bytes.length-p-12)throw Error('Invalid PNG chunk.');
-      if(type==='acTL')throw Error('Animated PNG is not supported.');
-      if(type==='IDAT'||type==='IEND')break;p+=len+12;
-    }
-  }
+  const header=staticImageHeader(bytes);
   const format=options.format;
   if(!['image/jpeg','image/png','image/webp'].includes(format))throw Error('Unsupported output format.');
   const maxEdge=Number(options.maxEdge),quality=Number(options.quality);

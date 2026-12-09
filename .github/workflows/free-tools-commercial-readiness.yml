@@ -2,7 +2,7 @@ name: Free Tools commercial readiness (read-only)
 on:
   push:
     branches: [lab/free-tools-commercial-readiness-20261207]
-    paths: ['independent-tools/workspace-ui.mjs', 'independent-tools/review/**', 'independent-tools/launch/**', '.github/workflows/free-tools-commercial-readiness.yml']
+    paths: ['independent-tools/core.mjs', 'independent-tools/image.mjs', 'independent-tools/workspace-ui.mjs', 'independent-tools/review/**', 'independent-tools/launch/**', '.github/workflows/free-tools-commercial-readiness.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
         run: |
           node --test independent-tools/launch/migration-check.test.mjs independent-tools/launch/monitor-filter.test.mjs
           python3 independent-tools/launch/search-console-report.test.py
-          node --test independent-tools/review/deep-edge-cases.test.mjs independent-tools/review/office-export.test.mjs independent-tools/review/usage-metrics.test.mjs independent-tools/review/safe-zip.test.mjs independent-tools/review/png-profile.test.mjs independent-tools/review/studio-adjustments.test.mjs independent-tools/review/pcm-wav.test.mjs independent-tools/review/edit-history.test.mjs independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
+          node --test independent-tools/review/image-safety.test.mjs independent-tools/review/deep-edge-cases.test.mjs independent-tools/review/office-export.test.mjs independent-tools/review/usage-metrics.test.mjs independent-tools/review/safe-zip.test.mjs independent-tools/review/png-profile.test.mjs independent-tools/review/studio-adjustments.test.mjs independent-tools/review/pcm-wav.test.mjs independent-tools/review/edit-history.test.mjs independent-tools/review/interface-strings.test.mjs independent-tools/review/growth.test.mjs independent-tools/launch/analytics-adapter.test.mjs independent-tools/launch/coexistence-plan.test.mjs
           node independent-tools/launch/coexistence-plan.mjs "$RUNNER_TEMP/coexistence"
       - name: Build isolated growth candidate (no deployment)
         working-directory: independent-tools/review
