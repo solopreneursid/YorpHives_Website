@@ -34,10 +34,11 @@
       "evidence": [
         48243216840,
         48243612344,
-        48257580799
+        48257580799,
+        48274209646
       ],
       "remaining": [
-        "Run 48257580799: all 74 routes passed on three engines; workspace test failed on unscoped test-only import. Corrected test path and scoped cache assertions; requalification required.",
+        "Requalify namespace after cache sentinel and converter harness fixes",
         "Integrate actual Cloudflare routing"
       ]
     },
@@ -83,7 +84,8 @@
         48243216994,
         48243612344,
         48257580549,
-        48257580799
+        48257580799,
+        48274209645
       ],
       "remaining": [
         "Full namespaced network/storage isolation and manual privacy/security acceptance"
@@ -95,7 +97,8 @@
       "state": "partial",
       "evidence": [
         48240493526,
-        48257580528
+        48257580528,
+        48274209729
       ],
       "remaining": [
         "Physical devices, screen reader and manual accessibility acceptance"
@@ -129,9 +132,9 @@
     "Record evidence run IDs, exact revision and limitations before changing status"
   ],
   "lastFailure": {
-    "run": 48257580799,
-    "step": "workspace-studio.test.cjs",
-    "reason": "Test-only import from /local-projects.mjs instead of candidate namespace",
-    "resolution": "Use exact REVIEW_URL for module imports, scope and cache assertions; add sentinel legacy storage test"
+    "run": 48274209646,
+    "step": "namespace/smoke.cjs",
+    "reason": "Legacy cache sentinel returned undefined across navigation; localStorage isolation passed. Actual offline lifecycle not reached.",
+    "resolution": "Separate storage and cache assertions; use absolute Request keys, verify sentinel initialization, then assert preservation after real offline enable/disable. Fix all nine remaining root-bound converter test imports."
   }
 }
