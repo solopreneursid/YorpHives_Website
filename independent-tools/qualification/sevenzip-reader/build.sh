@@ -32,8 +32,13 @@ cat > "$work/probe.c" <<'C'
 #endif
 int main(void){FILE *f=tmpfile();if(!f)return 1;int result=fseeko(f,0,SEEK_SET);off_t pos=ftello(f);fclose(f);return result!=0||pos!=0;}
 C
-emcc "$work/probe.c" -I"$work/archive-build" -Werror=implicit-function-declaration -sERROR_ON_UNDEFINED_SYMBOLS=1 -o "$work/probe.js"
-node "$work/probe.js"
+# Emscripten 3.1.6 predates Node's global fetch; its async loader treats an
+# absolute local filename as an HTTP URL. Only this Node-only verification
+# executable embeds its WASM and initializes synchronously. The actual browser
+# worker remains a separate module and WASM file with the existing memory cap.
+emcc "$work/probe.c" -I"$work/archive-build" -Werror=implicit-function-declaration -sERROR_ON_UNDEFINED_SYMBOLS=1 -sENVIRONMENT=node -sSINGLE_FILE=1 -sWASM_ASYNC_COMPILATION=0 -sEXIT_RUNTIME=1 -o "$work/probe.cjs"
+node "$work/probe.cjs"
+echo 'WASM POSIX CONFIGURATION AND NODE RUNTIME PROBE PASSED'
 # Keep compiling independent objects after an error to expose every remaining
 # target incompatibility in one CI run; Ninja still exits nonzero on failure.
 cmake --build "$work/archive-build" --target archive_static --parallel 2 -- -k 0

@@ -19,7 +19,7 @@ jobs:
           python3 independent-tools/companion/sevenzip.test.py
   internal-audio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -28,6 +28,26 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Install independent native audio reference
+        timeout-minutes: 8
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            # Use the signed Ubuntu repositories, with bounded network retries.
+            # The runner's regional mirror previously stalled; retry against
+            # the official archive using a separate temporary apt source list.
+            APT_OPTS=(-o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15)
+            if ! (sudo apt-get "${APT_OPTS[@]}" update -qq && sudo apt-get "${APT_OPTS[@]}" install -y --no-install-recommends ffmpeg); then
+              LIST="$RUNNER_TEMP/ffmpeg-ubuntu.list"
+              KEY=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+              test -s "$KEY"
+              printf 'deb [signed-by=%s] https://archive.ubuntu.com/ubuntu noble main universe\ndeb [signed-by=%s] https://archive.ubuntu.com/ubuntu noble-updates main universe\ndeb [signed-by=%s] https://security.ubuntu.com/ubuntu noble-security main universe\n' "$KEY" "$KEY" "$KEY" > "$LIST"
+              FALLBACK=(-o "Dir::Etc::sourcelist=$LIST" -o Dir::Etc::sourceparts=- "${APT_OPTS[@]}")
+              sudo apt-get "${FALLBACK[@]}" update -qq
+              sudo apt-get "${FALLBACK[@]}" install -y --no-install-recommends ffmpeg
+            fi
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: Prepare isolated loopback runtime
         working-directory: independent-tools/reference/media
         run: |
@@ -44,7 +64,6 @@ jobs:
           node_modules/.bin/playwright install --with-deps chromium
       - name: Test compressed editing and independently decode outputs
         run: |
-          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends ffmpeg; }
           F="$RUNNER_TEMP/fixtures"
           ffmpeg -nostdin -v error -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -ac 1 -c:a pcm_s16le "$F/sample.wav"
           ffmpeg -nostdin -v error -i "$F/sample.wav" -c:a libmp3lame "$F/sample.mp3"
