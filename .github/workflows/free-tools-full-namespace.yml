@@ -1,0 +1,55 @@
+name: Free Tools full namespace qualification (read-only)
+on:
+  push:
+    branches: [lab/free-tools-commercial-readiness-20261207]
+    paths: ['independent-tools/launch/namespace/**', 'independent-tools/review/**', '.github/workflows/free-tools-full-namespace.yml']
+permissions:
+  contents: read
+concurrency:
+  group: free-tools-full-namespace
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build baseline review
+        working-directory: independent-tools/review
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > npm-audit.json || true
+          node build.mjs
+      - name: Assemble full namespace and verify route inventory
+        run: node independent-tools/launch/namespace/namespace-build.mjs independent-tools/review-dist "$RUNNER_TEMP/namespace"
+      - name: Test complete namespaced candidate
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          python3 independent-tools/launch/namespace/serve.py "$RUNNER_TEMP/namespace" > "$RUNNER_TEMP/namespace-http.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export REVIEW_URL=http://127.0.0.1:8769/free-tools-next/
+          for i in $(seq 1 20); do curl -fsS "$REVIEW_URL" >/dev/null && break; sleep 1; done
+          node independent-tools/launch/namespace/smoke.cjs "$RUNNER_TEMP/namespace-smoke.json"
+          REVIEW_REPORT="$RUNNER_TEMP/namespace-review.json" node independent-tools/review/review.test.cjs
+          PRODUCTIVITY_REPORT="$RUNNER_TEMP/namespace-productivity.json" node independent-tools/review/productivity.test.cjs
+          node independent-tools/review/growth-browser.test.cjs
+          WORKSPACE_REPORT="$RUNNER_TEMP/namespace-workspace.json" node independent-tools/review/workspace-studio.test.cjs
+          CONVERTER_REPORT="$RUNNER_TEMP/namespace-converter.json" node independent-tools/review/universal.test.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: full-namespace-acceptance-evidence
+          path: |
+            ${{ runner.temp }}/namespace-*.json
+            ${{ runner.temp }}/namespace-http.log
+          retention-days: 14
+          if-no-files-found: warn

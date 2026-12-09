@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-09",
+  "scope": "Frozen 74 candidate routes, preserve 143 legacy routes; no production deployment without exact founder approval",
+  "releaseApproved": false,
+  "advancedDistributionApproved": false,
+  "stages": [
+    {
+      "id": 1,
+      "title": "Feature and route freeze",
+      "state": "complete",
+      "evidence": [
+        48243216994
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Advanced engine distribution",
+      "state": "blocked",
+      "evidence": [
+        47852582812,
+        48216224249,
+        48229982144
+      ],
+      "remaining": [
+        "Exact runtime and model provenance, corresponding source and notices, applicable codec patent review for every restricted engine"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Asset isolation",
+      "state": "partial",
+      "evidence": [
+        48243216840,
+        48243612344
+      ],
+      "remaining": [
+        "Qualify full namespaced candidate; integrate into actual Cloudflare routing"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Preserve legacy routes",
+      "state": "partial",
+      "evidence": [
+        48243612344,
+        48256815059
+      ],
+      "remaining": [
+        "Qualify production routing and canonical metadata; search rankings cannot be guaranteed"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Production integrity monitor",
+      "state": "complete",
+      "evidence": [
+        48244931756,
+        48256815059
+      ],
+      "merge": "f16d922a60b0a6a392ebe923205561b7b85dc6c8",
+      "incident": "109 closed by successful monitor"
+    },
+    {
+      "id": 6,
+      "title": "Backup and rollback",
+      "state": "partial",
+      "evidence": [
+        48243612344
+      ],
+      "remaining": [
+        "Cloudflare Worker version rollback rehearsal on isolated staging; preserve artifacts beyond CI expiration"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Security and privacy",
+      "state": "partial",
+      "evidence": [
+        48243216994,
+        48243612344
+      ],
+      "remaining": [
+        "Full namespaced network/storage isolation and manual privacy/security acceptance"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Device and accessibility",
+      "state": "partial",
+      "evidence": [
+        48240493526
+      ],
+      "remaining": [
+        "Physical devices, screen reader and manual accessibility acceptance"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Limited production release",
+      "state": "blocked",
+      "evidence": [
+        48243612344
+      ],
+      "remaining": [
+        "Exact immutable deployment package, staged Cloudflare verification, founder authorization"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Complete release",
+      "state": "blocked",
+      "evidence": [],
+      "remaining": [
+        "All earlier mandatory gates passed; exact candidate approval and post-deployment verification"
+      ]
+    }
+  ],
+  "rules": [
+    "CI success is not legal clearance or physical-device acceptance",
+    "Do not count partial stages as completed",
+    "Do not change production assets or routing until the existing founder approval gate passes",
+    "Record evidence run IDs, exact revision and limitations before changing status"
+  ]
+}

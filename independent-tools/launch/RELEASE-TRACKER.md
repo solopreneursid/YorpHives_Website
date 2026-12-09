@@ -1,0 +1,3 @@
+# Free Tools final release ledger
+
+Single source of status: `release-tracker.json`. Count completed stages only. Every update must include verifiable evidence; never promote a blocked stage on the basis of a planned test. No additional features or monetization work in this phase. The current live monitor correction was merged separately and passed run 48256815059; issue #109 closed. The first-wave backup restoration and rehearsal passed run 48243612344. Full namespaced candidate qualification is separate from public distribution, physical devices, actual Cloudflare rollback and founder approval. The full release remains blocked.
