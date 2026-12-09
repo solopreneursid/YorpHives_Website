@@ -2,7 +2,7 @@ name: Free Tools remaining engines (internal only)
 on:
   push:
     branches: [lab/free-tools-commercial-readiness-20261207]
-    paths: ['independent-tools/qualification/sevenzip-*','independent-tools/qualification/redaction-independent.test.cjs','independent-tools/launch/distribution/advanced-source-references.json','.github/workflows/free-tools-remaining-engine-qualification.yml']
+    paths: ['independent-tools/qualification/sevenzip-*','independent-tools/qualification/redaction-independent.test.cjs','independent-tools/qualification/redaction-complex.test.cjs','independent-tools/launch/distribution/advanced-source-references.json','.github/workflows/free-tools-remaining-engine-qualification.yml']
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,7 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8770/ >/dev/null && break; sleep 1; done
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           PDF_EVIDENCE="$RUNNER_TEMP/pdf-evidence" node independent-tools/qualification/redaction-independent.test.cjs
+          PDF_EVIDENCE="$RUNNER_TEMP/pdf-evidence" node independent-tools/qualification/redaction-complex.test.cjs
           ARCHIVE_OUTPUT="$RUNNER_TEMP/synthetic.7z" node independent-tools/qualification/sevenzip-local.test.cjs
           python3 independent-tools/companion/sevenzip.py "$RUNNER_TEMP/synthetic.7z" "$RUNNER_TEMP/synthetic.zip"
           python3 - "$RUNNER_TEMP/synthetic.zip" <<'PY'
