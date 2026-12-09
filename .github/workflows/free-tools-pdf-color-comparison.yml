@@ -33,7 +33,7 @@ jobs:
           "$N/.bin/esbuild" "$RUNNER_TEMP/qa/qpdf-entry.mjs" --outfile="$ROOT/assets/qpdf.mjs" --bundle --format=esm --platform=browser --external:fs --external:path --external:crypto --external:process '--external:node:*'
           cp -R independent-tools/vendor "$ROOT/"
           cp independent-tools/{advanced,core,pdf,pdf-quality-gate,quality-metrics}.mjs "$ROOT/"
-          cp independent-tools/review/{icc-inspect,photo-adjust}.mjs "$ROOT/"
+          cp independent-tools/review/{icc-inspect,photo-adjust,png-profile}.mjs "$ROOT/"
           printf 'Internal qualification only\n' > "$ROOT/DO-NOT-DEPLOY.txt"
           printf '<!doctype html><html lang="en"><title>Internal test</title><body>Internal only</body></html>' > "$ROOT/index.html"
           /usr/bin/python3 - "$RUNNER_TEMP/evidence" <<'PY'
@@ -54,3 +54,14 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules" PDF_EVIDENCE="$RUNNER_TEMP/evidence"
           node independent-tools/qualification/pdf-compression-independent.test.cjs
           node independent-tools/qualification/icc-fidelity.test.cjs
+          /usr/bin/python3 - "$RUNNER_TEMP/evidence" <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]);src=Image.open(root/'tagged.png');expected=src.crop((0,0,8,16)).transpose(Image.Transpose.ROTATE_270)
+          for name in ('Chromium','Firefox','WebKit'):
+              result=Image.open(root/('profile-'+name+'.png'))
+              assert result.info['icc_profile']==src.info['icc_profile']
+              assert result.size==expected.size and result.tobytes()==expected.tobytes()
+          print('NATIVE PILLOW ICC AND PIXEL EXACTNESS PASSED')
+          PY
