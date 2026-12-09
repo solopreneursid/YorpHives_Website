@@ -18,7 +18,8 @@ function parse(input){
  validate(data,0);return data;
 }
 function flattenRecursive(value,prefix='',result=Object.create(null)){
- function put(v){if(!prefix)throw Error('Every row must contain an object or array.');if(Object.hasOwn(result,prefix))throw Error('Ambiguous flattened path: '+prefix);if(Object.keys(result).length>=100)throw Error('Too many columns in a row.');result[prefix]=v;}
+ function put(v){if(prefix.length>2048)throw Error('Flattened JSON column name exceeds 2,048 characters.');if(!prefix)throw Error('Every row must contain an object or array.');if(Object.hasOwn(result,prefix))throw Error('Ambiguous flattened path: '+prefix);if(Object.keys(result).length>=100)throw Error('Too many columns in a row.');result[prefix]=v;}
+ if(prefix.length>2048)throw Error('Flattened JSON column name exceeds 2,048 characters.');
  if(value===null){put('');return result;}
  if(typeof value!=='object'){put(String(value));return result;}
  if(Array.isArray(value)){if(!value.length){put('[]');return result;}value.forEach((item,index)=>flattenRecursive(item,prefix?prefix+'['+index+']':'['+index+']',result));return result;}
@@ -35,7 +36,7 @@ function quoteCell(value){
 export function convertJsonToCsv(input){
  const json=parse(input);const source=Array.isArray(json)?json:[json];
  if(!source.length||source.length>10000||source.some(x=>!x||typeof x!=='object'))throw Error('Use an object or 1–10,000 object/array rows.');
- const rows=source.map(item=>flattenRecursive(item));const headers=[...new Set(rows.flatMap(Object.keys))];
+ const rows=[],unique=new Set();let expandedKeys=0;for(const item of source){const row=flattenRecursive(item);for(const key of Object.keys(row)){expandedKeys+=key.length;if(expandedKeys>maxOutput)throw Error('Flattened JSON exceeds key budget.');unique.add(key);if(unique.size>100)throw Error('Use 1–100 unique columns.');}rows.push(row);}const headers=[...unique];
  if(!headers.length||headers.length>100)throw Error('Use 1–100 unique columns.');
  let size=0;const lines=[];
  for(const row of [null,...rows]){const line=headers.map(h=>quoteCell(row?row[h]??'':h)).join(',');size+=line.length+2;if(size>maxOutput)throw Error('CSV output exceeds size budget.');lines.push(line);}

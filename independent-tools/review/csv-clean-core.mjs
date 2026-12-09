@@ -3,7 +3,9 @@ const MB=1048576;
 export function parseCsv(text){
  const source=String(text).replace(/^\uFEFF/,'');
  if(source.length>8*MB)throw Error('CSV text is too large.');
- const rows=[],row=[];let field='',quoted=false,atStart=true,afterQuote=false;
+ const rows=[],row=[];let field='',quoted=false,atStart=true,afterQuote=false,cells=0;
+ function pushField(){if(row.length>=200||++cells>500000)throw Error('CSV exceeds 200 columns or 500,000 cells.');row.push(field);field='';}
+ function pushRow(){if(rows.length>=20000)throw Error('CSV has more than 20,000 rows.');pushField();rows.push([...row]);row.length=0;}
  for(let i=0;i<source.length;i++){
   const c=source[i];
   if(quoted){
@@ -11,10 +13,10 @@ export function parseCsv(text){
    else if(c==='"'){quoted=false;afterQuote=true;}
    else field+=c;
   }else if(c==='"'&&atStart){quoted=true;atStart=false;}
-  else if(c===','){row.push(field);field='';atStart=true;afterQuote=false;}
+  else if(c===','){pushField();atStart=true;afterQuote=false;}
   else if(c==='\r'||c==='\n'){
    if(c==='\r'&&source[i+1]==='\n')i++;
-   row.push(field);rows.push([...row]);row.length=0;field='';atStart=true;afterQuote=false;
+   pushRow();atStart=true;afterQuote=false;
   }else{
    if(afterQuote&&!/\s/.test(c))throw Error('Invalid characters after a CSV closing quote.');
    if(c==='"'&&!atStart)throw Error('Unexpected quote inside a CSV field.');
@@ -23,7 +25,7 @@ export function parseCsv(text){
   }
  }
  if(quoted)throw Error('CSV has an unclosed quoted value.');
- if(field||row.length||(!source.endsWith('\n')&&!source.endsWith('\r')&&source.length)){row.push(field);rows.push(row);}
+ if(field||row.length||(!source.endsWith('\n')&&!source.endsWith('\r')&&source.length)){pushRow();}
  if(rows.length>20000)throw Error('CSV has more than 20,000 rows.');
  return rows;
 }

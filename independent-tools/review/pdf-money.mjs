@@ -26,6 +26,7 @@ export function formatMinor(value,places){
  return places?digits.slice(0,-places)+'.'+digits.slice(-places):digits;
 }
 export function calculateInvoice(lines,taxValue,currency){
+ if(!Array.isArray(lines)||!lines.length||lines.length>20||lines.some(l=>typeof l!=='string'||l.length>1800))throw Error('Use 1–20 nonempty item rows.');
  if(!/^[A-Za-z]{2,5}$/.test(currency))throw Error('Use a 2–5-letter currency code.');
  let places=2;
  if(currency.length===3){

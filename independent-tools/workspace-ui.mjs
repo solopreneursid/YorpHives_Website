@@ -1,3 +1,4 @@
+import {pageOrder} from './core.mjs';
 // Shared consumer workspace. No network calls, no injected HTML, no external assets.
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(label,fn)=>{const b=node('button',label,'ws-secondary');b.type='button';b.addEventListener('click',fn);return b;};
@@ -25,10 +26,11 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
  const prompt=node('p','Drag files here or choose from your device.','ws-hint');upload.prepend(prompt);
  const list=node('div',undefined,'ws-files'),source=node('div',undefined,'ws-source'),result=node('div',undefined,'ws-result');
  list.setAttribute('role','group');list.setAttribute('aria-label','Selected files');source.hidden=true;result.hidden=true;upload.after(list,source);output.before(result);
- let epoch=0,resultEpoch=0,disposed=false;
+ let epoch=0,resultEpoch=0,disposed=false,previewListeners=new AbortController();
+ function releasePreviewListeners(){previewListeners.abort();previewListeners=new AbortController();}
  function clearResult(){resultEpoch++;result.replaceChildren();result.hidden=true;}
  function readiness(on){form.dataset.previewBusy=String(on);form.dispatchEvent(new Event('workspace-readiness'));}
- function reset(){epoch++;readiness(false);clearResult();source.replaceChildren();source.hidden=true;list.replaceChildren();list.hidden=input.disabled;upload.hidden=input.disabled;}
+ function reset(){epoch++;releasePreviewListeners();readiness(false);clearResult();source.replaceChildren();source.hidden=true;list.replaceChildren();list.hidden=input.disabled;upload.hidden=input.disabled;}
  function setFiles(files){
   if(input.disabled||!files.length&&!input.files.length)return;
   if(!input.multiple&&files.length>1)files=files.slice(0,1);
@@ -58,7 +60,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
    for(let i=1;i<=n;i++){const b=button('Page '+i,()=>{const at=selected.indexOf(i);if(at>=0)selected.splice(at,1);else selected.push(i);apply();});b.dataset.page=i;b.setAttribute('aria-pressed','false');grid.append(b);}
    source.append(grid,button('Select all',()=>{selected.splice(0,selected.length,...Array.from({length:n},(_,i)=>i+1));apply();}),button('Clear selection',()=>{selected.length=0;apply();}));
    // The original range input is still supported for long documents.
-   selection.addEventListener('input',()=>{if(id!==epoch)return;try{const s=selection.value.trim();selected.splice(0,selected.length,...s.split(',').filter(x=>/^\d+$/.test(x.trim())).map(Number));for(const b of grid.children)b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.page))));}catch{}});
+   selection.addEventListener('input',()=>{if(id!==epoch)return;let values=[];try{const s=selection.value.trim();if(s)values=[...new Set(pageOrder(s,n).map(i=>i+1))];}catch{}selected.splice(0,selected.length,...values);for(const b of grid.children)b.setAttribute('aria-pressed',String(selected.includes(Number(b.dataset.page))));},{signal:previewListeners.signal});
   }
   if(op==='pdf-form-filler'){
    const values=field(form,'values');if(!values)return;const fields=doc.getForm().getFields();if(fields.length>80){source.append(node('p','More than 80 fields; this document exceeds the supported form limit.'));return;}
@@ -77,7 +79,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
   }
  }
  async function refresh(){
-  const id=++epoch;clearResult();fileList();source.replaceChildren();source.hidden=true;const f=input.files[0],op=operation();if(!f||input.disabled){readiness(false);return;}
+  releasePreviewListeners();const id=++epoch;clearResult();fileList();source.replaceChildren();source.hidden=true;const f=input.files[0],op=operation();if(!f||input.disabled){readiness(false);return;}
   readiness(true);
   try{
    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
@@ -95,7 +97,7 @@ export function createWorkspace(form,{input,output,operation=()=>'',advanced=fal
       const x=Math.min(99,Math.floor(r.x*100)),y=Math.min(99,Math.floor(r.y*100)),w=Math.max(1,Math.min(100-x,Math.ceil((r.x+r.w)*100)-x)),h=Math.max(1,Math.min(100-y,Math.ceil((r.y+r.h)*100)-y));
       for(const [k,v] of Object.entries({x,y,w,h}))field(form,k).value=String(v);change(field(form,'x'));
      });
-     for(const k of ['x','y','w','h'])field(form,k).addEventListener('input',redraw);
+     for(const k of ['x','y','w','h'])field(form,k).addEventListener('input',redraw,{signal:previewListeners.signal});
     }else if(advanced&&op==='scanner'){
      const corners=field(form,'corners');if(!corners)return;let points=[{x:.08,y:.08},{x:.92,y:.08},{x:.92,y:.92},{x:.08,y:.92}],drag=-1;
      const ctx=c.getContext('2d'),draw=()=>{ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(base,0,0);if(!corners.value)return;ctx.strokeStyle='#e6aa20';ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x*c.width,p.y*c.height):ctx.moveTo(p.x*c.width,p.y*c.height));ctx.closePath();ctx.stroke();for(const p of points){ctx.fillStyle='#175b40';ctx.beginPath();ctx.arc(p.x*c.width,p.y*c.height,8,0,Math.PI*2);ctx.fill();}};
