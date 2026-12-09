@@ -5,7 +5,7 @@ on:
     - cron: '13 7,19 * * *'
   push:
     branches: [main]
-    paths: ['.github/workflows/live-release-integrity.yml']
+    paths: ['.github/workflows/live-release-integrity.yml', 'scripts/monitor/**']
 permissions:
   contents: read
   issues: write
@@ -17,6 +17,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Checkout reviewed monitor policy
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          path: monitor-source
+          persist-credentials: false
       - uses: actions/checkout@v6
         with:
           ref: release/yorphives-reimagined-20261116
@@ -25,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Test exact replay acceptance and rejection
+        run: node --test monitor-source/scripts/monitor/verified-integrity.test.mjs
       - name: Check live identity, asset hashes and every public tool route
         id: verify
         working-directory: site-source
@@ -34,7 +42,7 @@ jobs:
         run: |
           # Preserve both results: the later route audit must not mask a failed identity check.
           set +e
-          node scripts/release-health.mjs
+          node ../monitor-source/scripts/monitor/verified-integrity.mjs
           identity_status=$?
           node scripts/release-live-pages.mjs https://yorphives.com
           routes_status=$?
