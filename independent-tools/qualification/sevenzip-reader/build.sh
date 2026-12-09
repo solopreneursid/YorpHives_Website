@@ -16,8 +16,10 @@ cmake --build "$work/xz-build" --parallel 2
 cmake --install "$work/xz-build"
 lzma="$(find "$work/prefix" -name liblzma.a -type f -print -quit)"
 test -n "$lzma"
-emcmake cmake -S "$work/libarchive" -B "$work/archive-build" -G Ninja -DCMAKE_PROJECT_INCLUDE="$work/wasm-byte-order.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_ZSTD=OFF -DENABLE_ZLIB=OFF -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_LZMA=ON -DLIBLZMA_INCLUDE_DIR="$work/prefix/include" -DLIBLZMA_LIBRARY="$lzma" -DLIBLZMA_LIBRARY_RELEASE="$lzma"
+emcmake cmake -S "$work/libarchive" -B "$work/archive-build" -G Ninja -DCMAKE_PROJECT_INCLUDE="$work/wasm-byte-order.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_ZSTD=OFF -DENABLE_ZLIB=OFF -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_LZMA=ON -DHAVE_ARC4RANDOM_BUF=OFF -DLIBLZMA_INCLUDE_DIR="$work/prefix/include" -DLIBLZMA_LIBRARY="$lzma" -DLIBLZMA_LIBRARY_RELEASE="$lzma"
 grep -q '^LIBLZMA_LIBRARY.*liblzma.a' "$work/archive-build/CMakeCache.txt"
+# Emscripten 3.1.6 lacks a declared arc4random_buf; this reader never generates random data.
+if grep -Eq '^#define HAVE_ARC4RANDOM_BUF 1' "$work/archive-build/config.h"; then echo "Unexpected target arc4random configuration"; exit 1; fi
 cmake --build "$work/archive-build" --target archive_static --parallel 2
 archive="$(find "$work/archive-build" -name libarchive.a -type f -print -quit)"
 test -n "$archive"
