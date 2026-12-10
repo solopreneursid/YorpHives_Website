@@ -1,37 +1,72 @@
-import {readSaved} from '/tools/save-tool.mjs';
-const norm=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+import {readSaved,toggleSaved} from '/tools/save-tool.mjs';
+import {getTool,searchTools} from '/productivity-core.mjs';
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+const storage=()=>{try{return localStorage;}catch{return null;}};
+const key=id=>'tools/'+id+'/';
 for(const root of document.querySelectorAll('[data-yh-studios]')){
  const input=root.querySelector('#ys-search'),clear=root.querySelector('[data-ys-clear]'),status=root.querySelector('[data-ys-status]'),empty=root.querySelector('[data-ys-empty]');
- const buttons=[...root.querySelectorAll('[data-ys-filter]')];
- const groups=[...root.querySelectorAll('[data-ys-group]')];
- let filter='all';
+ const result=root.querySelector('[data-ft-search-results]'),list=root.querySelector('[data-ft-result-list]'),title=root.querySelector('#ft-search-results');
+ const directory=root.querySelector('#ft-directory-title'),emptyCopy=root.querySelector('[data-ft-empty-copy]');
+ const buttons=[...document.querySelectorAll('[data-ys-filter],[data-ft-filter]')],groups=[...root.querySelectorAll('[data-ys-group]')];
+ const allowed=new Map(groups.map(group=>[group.dataset.ysGroup,new Set([...group.querySelectorAll('[data-engine]')].map(link=>link.dataset.engine))]));
+ const chrome=[...root.querySelectorAll('[data-ft-home]')];
  const params=new URL(location.href).searchParams;
+ let filter=params.get('saved')==='1'?'saved':'all';
  if(params.get('q'))input.value=params.get('q').slice(0,160);
- if(params.get('saved')==='1')filter='saved';
- const saved=()=>{try{return new Set(readSaved(localStorage))}catch{return new Set()}};
- function matches(query,text){return query.every(word=>norm(text).includes(word))}
+ function matches(query,text){return query.every(word=>norm(text).includes(word));}
+ const filterId=button=>button.dataset.ftFilter||button.dataset.ysFilter;
+ function pin(id,label){const b=make('button','☆','ft-pin');b.type='button';b.dataset.ftPin=id;b.setAttribute('aria-label','Save '+label);return b;}
+ function paintPin(b,saved){
+  const id=b.dataset.ftPin,t=getTool(id),on=saved.has(key(id));
+  b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove favorite: ':'Save ')+(t?.title||id));b.textContent=on?'★':'☆';
+ }
  function update(){
-  const query=norm(input.value).split(' ').filter(Boolean);const savedRoutes=saved();
+  const query=norm(input.value).split(' ').filter(Boolean),saved=new Set(readSaved(storage()));
   let total=0;
   for(const group of groups){
    let visible=0;
    const groupOk=filter==='all'||filter==='saved'||group.dataset.ysGroup===filter;
    for(const card of group.querySelectorAll('[data-ys-card]')){
-    const actions=[...card.querySelectorAll('[data-ys-action]')];
-    const groupMatch=matches(query,card.dataset.search);
-    const isSaved=filter!=='saved'||actions.some(a=>savedRoutes.has(new URL(a.href,location.href).pathname.slice(1)))||[...savedRoutes].some(route=>card.dataset.search?.includes(route.split('/')[1]?.replaceAll('-',' ')));
-    const visibleCard=groupOk&&isSaved&&groupMatch;
+    const actions=[...card.querySelectorAll('[data-engine]')];
+    const isSaved=filter!=='saved'||actions.some(a=>saved.has(key(a.dataset.engine)));
+    const visibleCard=groupOk&&isSaved&&matches(query,card.dataset.search);
     card.hidden=!visibleCard;
     if(visibleCard)visible++;
-
    }
-   group.hidden=!visible;
-   total+=visible;
+   group.hidden=!visible;total+=visible;
   }
-  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ysFilter===filter)));
-  clear.hidden=!input.value;empty.hidden=total>0;
-  status.textContent=total+' matching '+(total===1?'tool':'tools')+(query.length?' · search by individual operation':'');
+  let hits=[];
+  if(query.length){hits=searchTools(input.value).filter(t=>filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id)));}
+  else if(filter==='saved'){hits=[...saved].map(p=>getTool(p.split('/')[1])).filter(Boolean);}
+  if(result){
+   result.hidden=!hits.length;
+   title.textContent=filter==='saved'?(query.length?'Matching favorites':'Saved tools'):'Open a matching tool';
+   const active=document.activeElement?.closest?.('[data-ft-result-list] [data-ft-pin]')?.dataset.ftPin;
+   list.replaceChildren();
+   for(const t of hits){
+    const card=make('div',undefined,'ft-result'),a=make('a',t.title);
+    a.href=t.path;a.append(make('small',t.category));card.append(a,pin(t.id,t.title));list.append(card);
+   }
+   if(active){
+    const newFocus=[...list.querySelectorAll('[data-ft-pin]')].find(b=>b.dataset.ftPin===active);
+    (newFocus||input).focus({preventScroll:true});
+   }
+  }
+  chrome.forEach(node=>{node.hidden=Boolean(query.length||filter!=='all');});
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(filterId(b)===filter)));
+  for(const b of root.querySelectorAll('[data-ft-pin]'))paintPin(b,saved);
+  if(directory)directory.textContent=filter==='saved'?'Saved workspaces':filter==='all'?'Browse tools':groups.find(g=>g.dataset.ysGroup===filter)?.querySelector('h2')?.textContent||'Browse tools';
+  clear.hidden=!input.value;
+  empty.hidden=total>0||hits.length>0;
+  if(emptyCopy)emptyCopy.textContent=filter==='saved'&&!query.length?'Star a tool in the directory to keep it here.':'Try a simpler search or choose another category.';
+  status.textContent=total+' matching '+(total===1?'task card':'task cards')+(hits.length?' · '+hits.length+' direct '+(hits.length===1?'tool':'tools'):'');
  }
+ root.addEventListener('click',event=>{
+  const b=event.target.closest('[data-ft-pin]');if(!b)return;
+  if(toggleSaved(storage(),key(b.dataset.ftPin))===null){status.textContent='Saving is unavailable in this browser.';return;}
+  update();window.dispatchEvent(new Event('yh-favorites-change'));
+ });
  let trigger=null;
  for(const button of root.querySelectorAll('[data-ys-open]')){
   const dialog=document.getElementById(button.dataset.ysOpen);
@@ -45,9 +80,17 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   dialog.addEventListener('close',()=>{if(trigger===button){button.focus({preventScroll:true});trigger=null;}});
  }
  input.addEventListener('input',update);
- input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';update()}});
- clear.addEventListener('click',()=>{input.value='';update();input.focus()});
- buttons.forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.ysFilter;update()}));
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){input.value='';update();}
+  if(e.key==='Enter'&&list?.querySelector('a')){e.preventDefault();location.assign(list.querySelector('a').href);}
+  if(e.key==='ArrowDown'&&list?.querySelector('a')){e.preventDefault();list.querySelector('a').focus();}
+ });
+ clear.addEventListener('click',()=>{input.value='';update();input.focus();});
+ buttons.forEach(b=>b.addEventListener('click',()=>{
+  filter=filterId(b);update();
+  if(b.hasAttribute('data-ft-filter'))directory?.scrollIntoView({block:'center'});
+ }));
  window.addEventListener('storage',update);
+ window.addEventListener('pageshow',update);
  update();
 }

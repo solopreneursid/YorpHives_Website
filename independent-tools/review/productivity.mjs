@@ -19,9 +19,9 @@ bindLanguage(bar);
 function list(root,items,empty){root.replaceChildren();if(!items.length)root.append(node('p',empty));else for(const t of items)root.append(link(t));}
 if(el('yp-dashboard')){
  const input=el('yp-input'),drop=el('yp-drop'),detected=el('yp-detected'),actions=el('yp-actions'),status=el('yp-status');let epoch=0;
- list(el('yp-quick'),quick,'');function refresh(){list(el('yp-recent'),readRecent(storage()).map(getTool),'No recent tools. Enable history in settings.');list(el('yp-favorites'),readSaved(storage()).map(p=>getTool(p.split('/')[1])).filter(Boolean),'Save tools from their workspace.');}refresh();window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);
- function reset(){epoch++;input.value='';detected.replaceChildren();actions.replaceChildren();status.textContent='Choose files to see available operations.';}
- async function inspect(files){const id=++epoch;detected.replaceChildren();actions.replaceChildren();status.textContent='Checking files locally…';
+ list(el('yp-quick'),quick,'');function refresh(){list(el('yp-recent'),readRecent(storage()).map(getTool),'No recent tools. History is off by default.');list(el('yp-favorites'),readSaved(storage()).map(p=>getTool(p.split('/')[1])).filter(Boolean),'Star a tool to keep it here.');}refresh();window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);window.addEventListener('yh-favorites-change',refresh);
+ function reset(){epoch++;el('yp-clear').hidden=true;input.value='';detected.replaceChildren();actions.replaceChildren();status.textContent='Choose files to see available operations.';}
+ async function inspect(files){if(!files.length)return;const id=++epoch;el('yp-clear').hidden=false;detected.replaceChildren();actions.replaceChildren();status.textContent='Checking files locally…';
  try{validBatch(files);const c=document.createElement('canvas');c.width=c.height=1;const webp=await new Promise(r=>c.toBlob(r,'image/webp')),encoders=['jpg','png',...(webp?.type==='image/webp'?['webp']:[])];const rows=[];
  for(const f of files){try{const d=await detectFormat(f);rows.push({name:f.name,bytes:f.size,format:d.format,convertible:availableTargets(d.format,f.size,encoders).length>0});}catch(e){rows.push({name:f.name,error:e.message});}}
  if(id!==epoch)return;for(const r of rows)detected.append(node('li',r.name+' — '+(r.format?formats[r.format]:r.error)));const rec=recommendations(rows);
