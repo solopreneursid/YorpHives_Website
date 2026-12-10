@@ -16,6 +16,12 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
   assert.ok(h.includes('href="'+prefix+'/gallery.css"'),f.path);
   assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
  }
+ for(const alias of ['index.html','tools/index.html','freemium-preview/replacements.html']){
+  const page=await read(root,alias);
+  assert.doesNotMatch(page,/ft-review-footer|Use non-sensitive test files\. Only working tools are shown\.|>Release evidence</,alias);
+  assert.match(page,/aria-label="Everyday tools"[\s\S]*?class="ga-link-grid"/,alias);
+  assert.match(page,/<footer class="yhb-footer" data-yh-site-footer>/,alias);
+ }
  const dir=await read(root,'index.html');
  assert.equal(dir.match(/class="ga-feature-card"/g)?.length,3);
  assert.equal(dir.match(/class="ga-symbol ga-piece/g)?.length,3);
