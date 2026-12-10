@@ -3,7 +3,7 @@ import http.server,pathlib,sys,urllib.parse
 root=pathlib.Path(sys.argv[1]).resolve()
 scope='/free-tools-next/'
 headers=[]
-for line in (root/'free-tools-next'/'_headers').read_text().splitlines():
+for line in (root/'_headers').read_text().splitlines():
     if line.startswith('  '):
         key,value=line.strip().split(':',1)
         headers.append((key,value.strip()))

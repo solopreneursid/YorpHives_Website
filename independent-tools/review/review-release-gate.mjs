@@ -36,8 +36,8 @@ export async function verifyReview(dir){
   assert.ok(actions.length);
   for(const a of actions)assert.ok(a.available&&exists.has(a.href.slice(1)+'index.html'),a.href);
  }
- for(const p of ['index.html','tools/index.html','directory.html','freemium-preview/replacements.html']){
-  const html=await readFile(join(root,p),'utf8');assert.doesNotMatch(html,/In qualification|Some options pending|OCR pending|Browse other existing search-visible tools/);
+ for(const p of files.filter(x=>x.endsWith('.html'))){
+  const html=await readFile(join(root,p),'utf8');assert.match(html,/data-yh-site-brand/,p);assert.match(html,/data-yh-site-footer/,p);assert.doesNotMatch(html,/In qualification|Some options pending|OCR pending|Browse other existing search-visible tools/);
   for(const match of html.matchAll(/href="\/((?:tools|engine-studio|commercial)\/[^"]+)"/g)){
    const f=match[1];assert.ok(exists.has(f)||exists.has(f+'index.html'),'Missing visible link '+p+' -> '+f);
   }

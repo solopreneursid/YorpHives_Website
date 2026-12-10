@@ -1,6 +1,7 @@
 import {countEvent,bindDownload} from './usage-metrics.mjs';
 import {createWorkspace} from './owned-workspace-ui.mjs';
 import {catalog} from './catalog.mjs';
+import {relativeReviewPath} from './review-paths.mjs';
 const el=id=>document.getElementById(id);
 const all=el('catalog'),section=el('workspace'),form=el('tool-form'),status=el('status'),link=el('download'),file=el('files'),fields=el('fields');
 let current=null,active=null,objectUrl=null,category='All';
@@ -8,7 +9,7 @@ bindDownload(link,()=>current?.[0]);
 const workspace=createWorkspace(form,{input:file,output:link,operation:()=>current?.[4]||''});
 function clear(){workspace.clearResult();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;link.hidden=true;link.removeAttribute('href');}
 function cancel(){if(active){const a=active;active=null;clearTimeout(a.timer);a.worker?.terminate();a.controller?.abort();}el('run').disabled=form.dataset.previewBusy==='true';el('cancel').disabled=true;}
-function showCatalog(){if(location.pathname.startsWith('/tools/')){location.assign('/tools/');return;}cancel();clear();current=null;section.hidden=true;all.hidden=false;el('search').parentElement.hidden=false;el('categories').hidden=false;}
+function showCatalog(){if(relativeReviewPath(location.pathname)?.split('/')[1]==='tools'){location.assign('/tools/');return;}cancel();clear();current=null;section.hidden=true;all.hidden=false;el('search').parentElement.hidden=false;el('categories').hidden=false;}
 function button(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;return b;}
 const cats=['All',...new Set(catalog.map(x=>x[2]))];
 for(const c of cats){const b=button(c,()=>{category=c;render();});b.dataset.category=c;el('categories').append(b);}
@@ -71,6 +72,6 @@ form.onsubmit=async e=>{e.preventDefault();if(!current||active||form.dataset.pre
  }catch(e){fail(e);}
 };
 window.addEventListener('pagehide',()=>{cancel();clear();});render();
-const direct=/^\/tools\/([a-z0-9-]+)\/?(?:index\.html)?$/.exec(location.pathname);if(direct){const tool=catalog.find(t=>t[0]===direct[1]);if(tool)open(tool);}
+const direct=/^\/tools\/([a-z0-9-]+)\/?(?:index\.html)?$/.exec(relativeReviewPath(location.pathname)??'');if(direct){const tool=catalog.find(t=>t[0]===direct[1]);if(tool)open(tool);}
 
 if(direct&&current){import('./file-handoff.mjs').then(({receiveFiles})=>receiveFiles(async files=>{if(file.disabled||(!file.multiple&&files.length!==1))throw Error('Incompatible selection');const dt=new DataTransfer();for(const f of files)dt.items.add(f);file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));}));}

@@ -113,18 +113,28 @@ function start(action,payload={}){
    if(job!==ticket)return;
    const {error,progress,result,sample}=e.data;
    if(progress){status.textContent=progress;return;}
-   stop();
-   if(error){status.textContent=error;return;}
+   if(error){stop();status.textContent=error;return;}
    if(sample){
-    await clearInputs();changing=true;synthetic=true;
-    for(const f of spec.files??[])files[f.id]=sample.files?.[f.id]??[];
-    for(const f of spec.fields??[])if(Object.hasOwn(sample.values??{},f.id)){
-     const v=sample.values[f.id],n=$('field-'+f.id);
-     if(f.type==='checkbox')n.checked=v===true||v==='true'||v==='on';else n.value=v??'';
-    }
-    try{await controller?.setFile(files.plan?.[0]??null);if(sample.customState!==undefined)controller?.setState(sample.customState);}catch(e){changing=false;status.textContent=e.message;return;}
-    changing=false;updateNames();runTool();return;
+    // Loading a sample image is asynchronous. Keep the controls busy until
+    // the synthetic inputs are installed and the result worker is started.
+    try{
+     await clearInputs();
+     if(job!==ticket)return;
+     changing=true;synthetic=true;
+     for(const f of spec.files??[])files[f.id]=sample.files?.[f.id]??[];
+     for(const f of spec.fields??[])if(Object.hasOwn(sample.values??{},f.id)){
+      const v=sample.values[f.id],n=$('field-'+f.id);
+      if(f.type==='checkbox')n.checked=v===true||v==='true'||v==='on';else n.value=v??'';
+     }
+     await controller?.setFile(files.plan?.[0]??null);
+     if(job!==ticket){changing=false;return;}
+     if(sample.customState!==undefined)controller?.setState(sample.customState);
+     changing=false;updateNames();runTool();
+     if(job===ticket)stop();
+    }catch(e){changing=false;if(job===ticket){stop();status.textContent=e.message;}}
+    return;
    }
+   stop();
    showResult(result);
   };
   instance.onerror=()=>{if(job===ticket){stop();status.textContent='Could not start the local engine.';}};

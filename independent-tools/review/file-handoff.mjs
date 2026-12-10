@@ -1,6 +1,7 @@
 import {validBatch} from './universal-core.mjs';
+import {relativeReviewPath} from './review-paths.mjs';
 export function sendFiles(path,files,status){
- validBatch(files);if(!/^(?:\/tools\/[a-z0-9-]+|\/engine-studio\/(?:batch-image-fit|csv-reconcile|wav-audio|pdf-compress))\/$/.test(path))throw Error('Invalid destination.');
+ validBatch(files);if(!/^(?:\/tools\/[a-z0-9-]+|\/engine-studio\/(?:batch-image-fit|csv-reconcile|wav-audio|pdf-compress))\/$/.test(relativeReviewPath(path)??''))throw Error('Invalid destination.');
  const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  const child=window.open(path+'#yh-transfer='+token,'_blank');if(!child)throw Error('New tab blocked. Open the tool directly or allow popups.');
  let sent=false,finished=false;const finish=m=>{if(finished)return;finished=true;clearTimeout(timer);window.removeEventListener('message',receive);status(m);};

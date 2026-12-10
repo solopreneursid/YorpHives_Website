@@ -65,7 +65,10 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   chrome.forEach(node=>{node.hidden=Boolean(query.length||filter!=='all');});
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(filterId(b)===filter)));
   for(const b of root.querySelectorAll('[data-ft-pin]'))paintPin(b,saved);
-  if(directory)directory.textContent=filter==='saved'?'Saved workspaces':filter==='all'?'Browse tools':groups.find(g=>g.dataset.ysGroup===filter)?.querySelector('h2')?.textContent||'Browse tools';
+  if(directory){
+   if(filter==='all'){directory.replaceChildren('Pick a ',make('em','category.'));}
+   else directory.textContent=filter==='saved'?'Saved workspaces':groups.find(g=>g.dataset.ysGroup===filter)?.querySelector('h2')?.textContent||'Browse tools';
+  }
   clear.hidden=!input.value;
   empty.hidden=total>0||hits.length>0;
   if(emptyCopy)emptyCopy.textContent=filter==='saved'&&!query.length?'Star a tool in the directory to keep it here.':'Try a simpler search or choose another category.';

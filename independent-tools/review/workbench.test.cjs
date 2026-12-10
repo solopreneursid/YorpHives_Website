@@ -11,7 +11,7 @@ const u=path=>new URL(path,base).href;
    context.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writeRequests.push(r.method());});
    page.on('pageerror',e=>pageErrors.push(e.message));
    await page.goto(base);
-   assert.equal(await page.locator('h1').textContent(),'Pick a tool.Get it done.');
+   assert.equal(await page.locator('h1').textContent(),'One less thingto figure out.');
    assert.equal(await page.locator('[data-ys-card]:visible').count(),25);
    assert.equal(await page.locator('[data-engine]').evaluateAll(e=>new Set(e.map(n=>n.dataset.engine)).size),49);
    assert.equal(await page.locator('.ft-shortcut').count(),7);

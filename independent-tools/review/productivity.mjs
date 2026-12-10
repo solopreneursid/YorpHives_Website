@@ -3,12 +3,13 @@ import {bindLanguage} from './language.mjs';
 import {quick,searchTools,recommendations,readRecent,recordRecent,getTool,RECENT,ENABLED} from './productivity-core.mjs';
 import {readSaved,toggleSaved,SAVED_KEY} from '/tools/save-tool.mjs';
 import {sendFiles} from './file-handoff.mjs';
+import {relativeReviewPath} from './review-paths.mjs';
 import {validBatch,detectFormat,availableTargets,formats} from './universal-core.mjs';
 const el=id=>document.getElementById(id),node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
 const storage=()=>{try{return localStorage;}catch{return null;}};
 const link=t=>{const a=node('a',t.title,'yp-link');a.href=t.path;return a;};
-const direct=/^\/tools\/([a-z0-9-]+)\/$/.exec(location.pathname);if(direct)recordRecent(storage(),direct[1]);
+const direct=/^\/tools\/([a-z0-9-]+)\/$/.exec(relativeReviewPath(location.pathname)??'');if(direct)recordRecent(storage(),direct[1]);
 const bar=node('nav',undefined,'yp-bar');bar.setAttribute('aria-label','Productivity navigation');const home=node('a','All tools'),settings=node('a','Privacy & settings');home.href='/tools/';settings.href='/tools/settings/';bar.append(home,button('Search tools · Ctrl/⌘ K',openSearch),settings);document.querySelector('main')?.prepend(bar);
 if(direct&&['converter','file-workflows'].includes(direct[1])){const route='tools/'+direct[1]+'/',save=button('Save tool',()=>{toggleSaved(storage(),route);drawSave();});function drawSave(){const saved=readSaved(storage()).includes(route);save.textContent=saved?'Saved tool':'Save tool';save.setAttribute('aria-pressed',String(saved));}drawSave();bar.append(save);}
 const dialog=node('dialog',undefined,'yp-dialog'),q=node('input'),results=node('div',undefined,'yp-results');dialog.setAttribute('aria-label','Search tools');q.type='search';q.setAttribute('aria-label','Search all tools');q.placeholder='Find a task, e.g. trim WAV';dialog.append(button('Close',()=>dialog.close()),q,results);document.body.append(dialog);let focus;
