@@ -21,7 +21,7 @@ function header(id){
  return '<a class="yhb-skip" href="#'+esc(id)+'">Skip to content</a><header class="yhb-header" data-yh-site-brand><div class="yhb-header-inner"><a class="yhb-brand" href="'+home+'" aria-label="YorpHives home">'+logo+'</a><nav class="yhb-nav" aria-label="Main navigation">'+nav()+'</nav><a class="yhb-cta" href="'+connect+'">HQconnect</a><span class="yhb-preview">Private preview</span><details class="yhb-mobile"><summary>Menu</summary><nav aria-label="Mobile navigation">'+nav()+a(connect,'HQconnect')+'</nav></details></div></header>';
 }
 function footer(id){
- const body='<div><strong>Explore</strong>'+a(home,'Home')+a(ventures,'HQventures')+a('/tools/','Free tools')+a('/commercial/','Business tools')+'</div><div><strong>Connect</strong>'+a(connect,'HQconnect')+a(brandProfile.origin+'/#contact','Contact')+a(privacy,'Privacy policy')+'</div>';
+ const body='<div><strong>Explore</strong>'+a(home,'Home')+a(ventures,'HQventures')+a('/tools/','Free tools')+a('/tools/?category=business#ys-group-business','Business tools')+'</div><div><strong>Connect</strong>'+a(connect,'HQconnect')+a(brandProfile.origin+'/#contact','Contact')+a(privacy,'Privacy policy')+'</div>';
  return '<footer class="yhb-footer" data-yh-site-footer><div class="yhb-footer-main"><a class="yhb-brand" href="'+home+'" aria-label="YorpHives home">'+logo+'</a><div class="yhb-footer-links">'+body+'</div></div><div class="yhb-footer-bottom"><span>© 2026 YorpHives</span><span>Useful things, made simple.</span><a href="#'+esc(id)+'">Back to top</a></div></footer>';
 }
 function breadcrumb(name){

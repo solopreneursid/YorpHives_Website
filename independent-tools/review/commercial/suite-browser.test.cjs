@@ -48,12 +48,19 @@ else:
  context.on('response',r=>{if(r.status()>=400)failed.push(r.status()+' '+r.url());});
  try{
   await page.goto(base);
-  assert.equal(await page.locator('.com-directory .com-card').count(),6);
+  const category=page.locator('[data-ys-group=business]');
+  assert.equal(await category.locator('[data-ys-card]').count(),9);
+  assert.equal(await page.locator('.com-directory').count(),0);
+  await page.locator('[data-ft-filter=business]').click();
+  assert.equal(await page.locator('[data-ys-group]:visible').count(),1);
   await page.locator('#ys-search').fill('shopify payout');
-  await page.locator('[data-ft-result-list] a[href$="/shopify-payout-auditor/"]').waitFor();
-  await page.locator('#ys-search').fill('');
-  await page.locator('.com-directory a[href$="/commercial/"]').click();
-  assert.equal(await page.locator('main .com-grid .com-card').count(),6);
+  const hit=page.locator('[data-ft-result-list] a[href$="/shopify-payout-auditor/"]');
+  await hit.waitFor();
+  assert.equal(await hit.count(),1);
+  await page.goto(url('commercial/'));
+  await page.locator('[data-ft-filter=business][aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('[data-ys-group]:visible').count(),1);
+  assert.equal(await page.locator('[data-ys-group=business] [data-ys-card]:visible').count(),9);
   let count=0;
   for(const [slug,summary,metric,names] of cases){
    await page.goto(url('commercial/'+slug+'/'));

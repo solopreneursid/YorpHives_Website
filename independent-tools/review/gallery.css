@@ -104,3 +104,7 @@ body[data-gallery=operation] main{max-width:1100px}
 .yh-brand .ga-tool-hero a{color:#e3d4ff}.yh-brand .ga-tool-hero .uc-back{display:inline-flex;margin:0 0 .65rem;color:#e3d4ff}.yh-brand #studio>label,.yh-brand #st-editor,.yh-brand .st-project,.yh-brand .growth-form{background:#fff;border:1px solid var(--ga-border);border-radius:18px;box-shadow:var(--ga-shadow);padding:clamp(1rem,3vw,1.5rem)}
 .yh-brand #growth-run,.yh-brand #growth-download,.yh-brand #st-download{display:inline-block;background:linear-gradient(#7453d6,#5033ad);color:#fff;border:1px solid #6747c4;border-radius:11px;box-shadow:0 4px 0 #362474;padding:.58rem .9rem;text-decoration:none}
 @media(max-width:350px){.yh-brand .yhb-header-inner{width:calc(100% - 20px);gap:.29rem}.yh-brand .yhb-brand{gap:.36rem}.yh-brand .yhb-brand img{width:30px;height:30px}.yh-brand .yhb-mobile summary{padding:.35rem .45rem}}
+
+/* Keep report and document cards together under the Business heading. */
+.yh-brand .ys-tool-kind{display:block;margin:0 0 .25rem;color:#744485;font-weight:780;font-size:.68rem;letter-spacing:.085em;text-transform:uppercase}
+.yh-brand .ys-group[data-ys-group=business]{scroll-margin-top:.75rem}

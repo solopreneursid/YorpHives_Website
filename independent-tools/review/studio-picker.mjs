@@ -17,7 +17,8 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
  const allowed=new Map(groups.map(group=>[group.dataset.ysGroup,new Set([...group.querySelectorAll('[data-engine]')].map(link=>link.dataset.engine))]));
  const chrome=[...root.querySelectorAll('[data-ft-home]')];
  const params=new URL(location.href).searchParams;
- let filter=params.get('saved')==='1'?'saved':'all';
+ const defaultFilter=document.body.dataset.ftDefault||'all',requested=params.get('category');
+ let filter=params.get('saved')==='1'?'saved':requested==='all'||allowed.has(requested)?requested:defaultFilter;
  if(params.get('q'))input.value=params.get('q').slice(0,160);
  function matches(query,text){return query.every(word=>norm(text).includes(word));}
  const filterId=button=>button.dataset.ftFilter||button.dataset.ysFilter;
@@ -44,7 +45,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   let hits=[];
   if(query.length){
    const category={pdf:'PDF',images:'Image',data:'Data'}[filter];
-   const built=newStudios.filter(s=>(filter==='all'||s.category===category||filter==='business'&&s.commerce)&&matches(query,[s.title,s.description,s.keywords].join(' ')));
+   const built=newStudios.filter(s=>(filter==='all'||s.category===category||filter==='business'&&s.commerce||filter==='saved'&&s.commerce&&saved.has(key(s.id)))&&matches(query,[s.title,s.description,s.keywords].join(' ')));
    hits=[...built,...searchTools(input.value).filter(t=>!t.newStudio&&(filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id))))];
   }
   else if(filter==='saved'){hits=[...saved].map(p=>getTool(p.split('/')[1])).filter(Boolean);}
@@ -55,7 +56,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
    list.replaceChildren();
    for(const t of hits){
     const card=make('div',undefined,'ft-result'),a=make('a',t.title);
-    a.href=t.path;a.append(make('small',t.category+(t.newStudio?' · New workspace':'')));card.append(a);if(!t.newStudio)card.append(pin(t.id,t.title));list.append(card);
+    a.href=t.path;a.append(make('small',t.category+(t.newStudio?' · New workspace':'')));card.append(a);if(!t.newStudio||t.commerce)card.append(pin(t.id,t.title));list.append(card);
    }
    if(active){
     const newFocus=[...list.querySelectorAll('[data-ft-pin]')].find(b=>b.dataset.ftPin===active);
@@ -66,6 +67,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(filterId(b)===filter)));
   for(const b of root.querySelectorAll('[data-ft-pin]'))paintPin(b,saved);
   if(directory){
+   directory.closest('.ft-directory-head').hidden=filter==='business'&&total>0;
    if(filter==='all'){directory.replaceChildren('Pick a ',make('em','category.'));}
    else directory.textContent=filter==='saved'?'Saved workspaces':groups.find(g=>g.dataset.ysGroup===filter)?.querySelector('h2')?.textContent||'Browse tools';
   }
@@ -100,9 +102,20 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
  clear.addEventListener('click',()=>{input.value='';update();input.focus();});
  buttons.forEach(b=>b.addEventListener('click',()=>{
   filter=filterId(b);update();
-  if(b.hasAttribute('data-ft-filter'))directory?.scrollIntoView({block:'center'});
+  const url=new URL(location.href);url.searchParams.delete('saved');
+  if(filter==='saved'){url.searchParams.set('saved','1');url.searchParams.delete('category');}
+  else if(filter===defaultFilter)url.searchParams.delete('category');
+  else url.searchParams.set('category',filter);
+  if(!input.value)url.searchParams.delete('q');
+  if(url.hash==='#ys-group-business'&&filter!=='business')url.hash='';
+  history.replaceState(history.state,'',url);
+  const target=filter==='business'?root.querySelector('[data-ys-group=business]:not([hidden])'):directory;
+  if(b.hasAttribute('data-ft-filter'))target?.scrollIntoView({block:'start'});
  }));
  window.addEventListener('storage',update);
  window.addEventListener('pageshow',update);
  update();
+ if(filter==='business'&&location.hash==='#ys-group-business'){
+  requestAnimationFrame(()=>root.querySelector('[data-ys-group=business]:not([hidden])')?.scrollIntoView({block:'start'}));
+ }
 }

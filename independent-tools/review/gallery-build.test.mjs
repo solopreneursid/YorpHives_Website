@@ -16,11 +16,21 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
   assert.ok(h.includes('href="'+prefix+'/gallery.css"'),f.path);
   assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
  }
- for(const alias of ['index.html','tools/index.html','freemium-preview/replacements.html']){
+ for(const alias of ['index.html','tools/index.html','freemium-preview/replacements.html','commercial/index.html']){
   const page=await read(root,alias);
   assert.doesNotMatch(page,/ft-review-footer|Use non-sensitive test files\. Only working tools are shown\.|>Release evidence</,alias);
   assert.match(page,/aria-label="Everyday tools"[\s\S]*?class="ga-link-grid"/,alias);
   assert.match(page,/<footer class="yhb-footer" data-yh-site-footer>/,alias);
+  assert.doesNotMatch(page,/class="[^"]*com-directory|Make the numbers add up/);
+  const business=page.match(/<section class="ys-group" data-ys-group="business"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(business,alias+' is missing the combined Business category');
+  assert.equal(business.match(/data-ys-card/g)?.length,9,alias+' should show three document cards and six business report cards');
+  const destinations=[...business.matchAll(/data-engine="([a-z0-9-]+)"/g)].map(x=>x[1]);
+  for(const id of ['invoice-generator','quotation-generator','certificate-generator','business-proposal-generator','shopify-payout-auditor','feed-change-auditor','chargeback-evidence-pack','shipping-bill-auditor','stock-reorder-planner','flooring-plan-to-quote']){
+   assert.equal(destinations.filter(x=>x===id).length,1,alias+' incorrect placement for '+id);
+  }
+  if(alias.startsWith('commercial/'))assert.match(page,/data-ft-default="business"/);
+
  }
  const dir=await read(root,'index.html');
  assert.equal(dir.match(/class="ga-feature-card"/g)?.length,3);

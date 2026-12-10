@@ -68,7 +68,7 @@ for(const [kind,title,slug] of [['photo','Photo workspace','photo-workspace']]){
 await addEngineStudio(root,out);
 await buildCommercial(root,out);
 await writeEngineProvenance(out,process.env.GITHUB_SHA||'local');
-const studio=await restoreStudioDirectory(root,out,{showEngineStudio:true});
+const studio=await restoreStudioDirectory(root,out,{showEngineStudio:true,businessTools:commercial});
 await addGrowth(root,out,metadata);
 await writeFile(join(out,'launch-metadata.json'),JSON.stringify(metadata,null,2));
 await writeFile(join(out,'sponsor-policy.json'),JSON.stringify(validateSponsorPolicy(),null,2));await applyLiveBrand(root,out);await buildPwa(out);await buildOffline(out);

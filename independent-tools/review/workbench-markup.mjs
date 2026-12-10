@@ -1,6 +1,5 @@
 // Directory presentation only: catalog, permission gates and workspaces remain unchanged.
 import {studioCards} from './engine-studio/build.mjs';
-import {commercialCards} from './commercial/build.mjs';
 import {galleryArt,featuredMarkup} from './gallery.mjs';
 export function workbenchShell({groups,toolCount,sections,internalRoutes,showEngineStudio,productivityHead,escape,toolTitle}){
  const esc=escape;
@@ -15,7 +14,7 @@ export function workbenchShell({groups,toolCount,sections,internalRoutes,showEng
  const body='<section class="ft-hero" aria-labelledby="ft-title"><div class="ft-hero-copy"><p class="ft-kicker">YORPHIVES / FREE TOOLS</p><h1 id="ft-title">One less thing<br>to <em>figure out.</em></h1><p>From the PDF that won’t send to the spreadsheet that needs a cleanup. Start with a file or find the right tool.</p><ul class="ft-signal"><li>Runs in your browser</li><li>No file uploads</li></ul></div>'+galleryArt()+fileStart+'</section>'
  +'<section class="ft-search" role="search" aria-label="Search Free Tools"><label for="ys-search">Find a tool</label><div class="ys-input"><span aria-hidden="true">⌕</span><input id="ys-search" type="search" placeholder="Try batch image fit, compare CSV, trim WAV…" maxlength="160" autocomplete="off"><button type="button" data-ys-clear hidden>Clear</button></div>'+mobile+'<p class="ft-search-status" data-ys-status role="status" aria-live="polite">Browse '+groups.reduce((n,g)=>n+g.cards.length,0)+' task cards.</p></section>'
  +'<section class="ft-section" data-ft-search-results hidden aria-labelledby="ft-search-results"><div class="ft-section-header"><h2 id="ft-search-results">Open a matching tool</h2></div><div class="ft-results-list" data-ft-result-list></div></section>'
- +(showEngineStudio?featuredMarkup+studioCards()+commercialCards():'')
+ +(showEngineStudio?featuredMarkup+studioCards():'')
  +'<section class="ft-section" data-ft-home aria-labelledby="ft-quick-title"><div class="ft-section-header"><div><p class="ft-kicker">Go straight to the task</p><h2 id="ft-quick-title">Quick actions</h2></div></div><div class="ft-shortcuts">'+shortcuts+'</div><div id="yp-quick" hidden></div></section>'
  +'<div class="ft-personal" data-ft-home><section class="ft-section"><h3>Favorites</h3><div id="yp-favorites" class="yp-links"><p>Star a tool to keep it here.</p></div></section><section class="ft-section"><h3>Recently opened</h3><div id="yp-recent" class="yp-links"><p>History is off by default.</p></div><a class="ft-quiet" href="/tools/settings/">Manage local history</a></section></div>'
  +'<div class="ft-directory-head"><div><p class="ft-kicker">'+toolCount+' available processing tools</p><h2 id="ft-directory-title">Pick a <em>category.</em></h2></div><a href="/directory.html">A–Z list</a></div><div class="ys-empty" data-ys-empty hidden><strong>No matching tools.</strong><p data-ft-empty-copy>Try a simpler search or choose another category.</p></div>'+sections
