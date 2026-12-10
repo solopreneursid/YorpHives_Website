@@ -14,6 +14,7 @@ import {validateSponsorPolicy} from './sponsor-policy.mjs';
 import {addGrowth} from './growth-build.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 import {addEngineStudio} from './engine-studio/build.mjs';
+import {studios} from './engine-studio/specs.mjs';
 import {writeEngineProvenance} from './engine-provenance.mjs';
 import {barcodePattern} from './barcode-write.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist');
@@ -41,7 +42,7 @@ for(const [slug,name,category,kind,operation,description] of catalog){
  const related=metadata.candidates.find(x=>x.slug===slug).related.map(path=>{const t=metadata.candidates.find(x=>x.path===path);return '<li><a href="'+escape(path)+'">'+escape(t.title)+'</a></li>';}).join('');
  await writeFile(join(d,'index.html'),copy.replace('</head>',productivityHead+'</head>').replace('<footer>','<section aria-label="Related tools"><h2>Related tools</h2><ul>'+related+'</ul></section><footer>'));
 }
-const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+catalog.map(t=>'<li><a href="/tools/'+escape(t[0])+'/">'+escape(t[1])+'</a> — '+escape(t[5])+'</li>').join('')+'</ul></main></body></html>';
+const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+[...catalog.map(t=>({path:'/tools/'+t[0]+'/',title:t[1],description:t[5]})),...studios].sort((a,b)=>a.title.localeCompare(b.title,'en')).map(t=>'<li><a href="'+escape(t.path)+'">'+escape(t.title)+'</a> — '+escape(t.description)+'</li>').join('')+'</ul></main></body></html>';
 await writeFile(join(out,'directory.html'),directory);
 await writeFile(join(out,'index.html'),template.replace('<footer>','<footer><a href="/directory.html">All tool pages</a> · '));
 await writeFile(join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');

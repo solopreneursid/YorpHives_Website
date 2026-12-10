@@ -16,7 +16,7 @@ async function getDownload(page){
   const traffic=[],assetErrors=[],pageErrors=[];context.on('request',r=>traffic.push([r.method(),r.url()]));
   context.on('response',r=>{if(r.status()>=400)assetErrors.push([r.status(),r.url()]);});p.on('pageerror',e=>pageErrors.push(e.message));
   await p.goto(base);
-  assert.equal(await p.locator('#engine-studio .ft-engine-card').count(),4);
+  assert.equal(await p.locator('#engine-studio .ft-engine-card').count(),7);
   await p.locator('#ys-scan-ocr .ys-card-main').click();
   await p.getByRole('heading',{name:'Document Scanner',exact:true}).waitFor();
   const blob=await p.evaluate(()=>{

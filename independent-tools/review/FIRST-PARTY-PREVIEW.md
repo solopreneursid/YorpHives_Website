@@ -17,3 +17,18 @@ node review-release-gate.mjs ../review-dist
 ```
 
 Integration test: in a QA-only environment, use Python with Pillow and qrcode to run `python3 owned-qa-fixtures.py <fixture-dir>`. Use your Playwright Chromium setup and serve the artifact locally with `python3 serve.py ../review-dist`. Run `OWNED_FIXTURES=<fixture-dir> node owned-preview-browser.test.cjs` (set `PW_CHROMIUM_PATH` for a system Chromium). Poppler verifies PDFs independently. QA packages and fixture data are not deployed.
+
+## JellyKit-inspired workspaces
+
+These private preview workflows use JellyKit as interaction reference only: [Batch Compressor](https://jellykit.site/tools/batch-compress/), [CSV Studio](https://jellykit.site/tools/csv-studio/), and [Audio Joiner](https://jellykit.site/tools/audio-joiner/). No library, source, branding or endpoint from JellyKit is shipped.
+
+- **Batch Image Fit:** sequential, cancellable processing for JPG/PNG/WebP; original size/fidelity search and standard browser encoding. The ZIP always includes a byte-accurate JSON report. By default it includes only images at or below the individual target; an explicit option adds over-limit images in a separate folder. A preview shows the original and first included result.
+- **CSV Reconcile:** independently detects delimiters; chooses a shared key; preserves leading zeros and original field text. The ZIP contains full added/removed rows, per-cell changes, conflicts, and a schema summary. Duplicate and blank keys do not get paired. Formula-like fields are escaped on CSV export.
+- **WAV Audio Studio:** ordered clip editing and waveform preview with joined-timeline trim, cosine crossfades, end fades, PCM16 resampling, peak normalization, and optional profiled noise reduction. Mono/stereo PCM16 only; a join requires matching channel counts. Test-only independent Python verifies ZIP entries and WAV samples.
+
+```sh
+node --test engine-studio/workbench-tools.test.mjs engine-studio/engines.test.mjs pcm-wav.test.mjs
+node build.mjs
+# From another shell: python3 serve.py ../review-dist
+node engine-studio/workbench-tools-browser.test.cjs
+```

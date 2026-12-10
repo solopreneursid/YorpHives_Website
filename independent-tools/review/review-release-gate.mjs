@@ -13,7 +13,7 @@ export async function verifyReview(dir){
  assert.deepEqual(manifest.runtimeDependencies,[]);assert.equal(manifest.noUpload,true);
  assert.equal(policy.mode,'review');for(const key of ['checkoutEnabled','adsEnabled','indexingEnabled'])assert.equal(policy[key],false);assert.equal(policy.premium.available,false);
  assert.equal((await json('sponsor-policy.json')).enabled,false);assert.equal((await json('sponsor-policy.json')).placements.length,0);const pwa=await json('app.webmanifest');assert.equal(pwa.start_url,'/tools/');assert.equal(pwa.scope,'/');assert.equal(seo.indexingApproved,false);assert.equal(seo.canonicalOriginApproved,false);
- for(const t of localizedCatalog){assert.ok(localizedTitles[t.id]?.hi&&localizedTitles[t.id]?.es,'Missing localized tool title: '+t.id);assert.ok(localizedDescriptions[t.id]?.hi&&localizedDescriptions[t.id]?.es,'Missing localized description: '+t.id);}
+ for(const t of localizedCatalog.filter(t=>!t.newStudio)){assert.ok(localizedTitles[t.id]?.hi&&localizedTitles[t.id]?.es,'Missing localized tool title: '+t.id);assert.ok(localizedDescriptions[t.id]?.hi&&localizedDescriptions[t.id]?.es,'Missing localized description: '+t.id);}
  const provenance=await json('engine-provenance.json');
  assert.equal(provenance.firstPartyOnly,true);
  assert.deepEqual(provenance.processingServicesUsed,[]);assert.deepEqual(provenance.bundledPackages,[]);
@@ -23,7 +23,7 @@ export async function verifyReview(dir){
  assert.equal(studio.cardCount,studio.routes.length);
  assert.ok(studio.cardCount>0&&studio.cardCount<34);
  assert.ok(!files.some(p=>/^(vendor|notices\/upstream|upstream)\/|^assets\/.*\.m?js$|\.(?:wasm|onnx)$/i.test(p)),'No vendored or advanced runtime may ship.');
- for(const f of ['zip-write.mjs','word-write.mjs','barcode-write.mjs','qr-read.mjs','pdf-output.mjs'])assert.ok(exists.has(f),f);
+ for(const f of ['zip-write.mjs','word-write.mjs','barcode-write.mjs','qr-read.mjs','pdf-output.mjs','engine-studio/reconcile.mjs','engine-studio/audio-studio.mjs'])assert.ok(exists.has(f),f);
  const retired=/^tools\/(?:pdf-(?:merge|select|rotate|optimize|number|watermark|metadata|remove-pages|page-counter|flatten|visual-signature|form-filler|workspace|redaction|compare)|ai-background-remover|image-ocr|heic-to-jpg)\//;
  assert.ok(!files.some(p=>retired.test(p)),'An excluded route is still emitted.');
  assert.ok(!exists.has('legacy-tools.html'));

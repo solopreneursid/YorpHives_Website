@@ -5,7 +5,7 @@ import {MiB,staticImageHeader} from './core.mjs';
 import {inspectZip} from './safe-zip.mjs';
 import {advancedFormats,advancedRoutes,detectAdvanced,advancedConvert} from './universal-extension.mjs';
 export const limits=Object.freeze({files:12,each:20*MiB,input:40*MiB,output:48*MiB});
-export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF',zip:'ZIP',tar:'TAR',tgz:'TAR.GZ',...advancedFormats});
+export const formats=Object.freeze({jpg:'JPEG',png:'PNG',webp:'WebP',svg:'SVG',csv:'CSV',json:'JSON',xlsx:'Excel (XLSX)',txt:'Plain text',docx:'Word (DOCX)',pdf:'PDF',wav:'WAV audio',zip:'ZIP',tar:'TAR',tgz:'TAR.GZ',...advancedFormats});
 const mime={txt:'text/plain',jpg:'image/jpeg',png:'image/png',webp:'image/webp',csv:'text/csv',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',zip:'application/zip',tar:'application/x-tar',tgz:'application/gzip',avif:'image/avif',wav:'audio/wav',mp3:'audio/mpeg',flac:'audio/flac',aac:'audio/aac',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska'};
 const image=['jpg','png','webp'];
 const basicRoutes={
@@ -53,6 +53,7 @@ export async function detectFormat(file){
  }
  if(prefix.startsWith('%PDF-'))return {format:'pdf'};
  const advanced=await detectAdvanced(file,b);if(advanced)return advanced;
+ if(prefix.startsWith('RIFF')&&prefix.slice(8,12)==='WAVE')return {format:'wav'};
  if(b[0]===31&&b[1]===139){if(!/\.(tgz|tar\.gz)$/i.test(file.name||''))throw Error('Only GZIP-compressed TAR archives (.tar.gz or .tgz) are supported.');return {format:'tgz'};}
  if(b.length>=512&&String.fromCharCode(...b.subarray(257,262))==='ustar')return {format:'tar'};
  if(b[0]===80&&b[1]===75){
@@ -72,11 +73,12 @@ export async function detectFormat(file){
  if(name==='json'||/^[\[{]/.test(trimmed)){
   try{JSON.parse(text);return {format:'json'};}catch{if(name==='json')throw Error('Invalid JSON document.');}
  }
- if(name==='csv'||file.type==='text/csv'||trimmed.includes(',')&&/\r?\n/.test(trimmed)){
+ const namedCsv=name==='csv'||name==='tsv'||file.type==='text/csv'||file.type==='text/tab-separated-values';
+ if(namedCsv||trimmed.includes(',')&&/\r?\n/.test(trimmed)){
   let rows=[];
   try{rows=parseCsv(text,detectCsvDelimiter(text)).filter(r=>r.some(v=>v.trim()));}catch{}
-  if(rows.length&&rows.every(r=>r.length===rows[0].length)&&(name==='csv'||file.type==='text/csv'||rows.length>=2&&rows[0].length>=2))return {format:'csv'};
-  if(name==='csv'||file.type==='text/csv')throw Error('Invalid or inconsistent CSV.');
+  if(rows.length&&rows.every(r=>r.length===rows[0].length)&&(namedCsv||rows.length>=2&&rows[0].length>=2))return {format:'csv'};
+  if(namedCsv)throw Error('Invalid or inconsistent CSV.');
  }
  if(name==='txt'||file.type==='text/plain'||!file.name||!String(file.name).includes('.'))return {format:'txt'};
  throw Error('Unsupported format. Select a supported image, CSV, JSON, TXT, DOCX or XLSX.');

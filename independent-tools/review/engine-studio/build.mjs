@@ -1,6 +1,7 @@
 import {writeFile,mkdir,cp} from 'node:fs/promises';
 import {join} from 'node:path';
 import {studios} from './specs.mjs';
+import {advancedPage} from './advanced-build.mjs';
 const settings={
  'document-scan':'<label for="mode">Scan appearance</label><select id="mode" name="mode"><option value="color">Color</option><option value="gray">Grayscale</option><option value="bw">Black &amp; white</option></select><label for="limit">Maximum output edge</label><select id="limit" name="limit"><option value="1200">1,200 px</option><option value="1800" selected>1,800 px</option><option value="2400">2,400 px</option></select><label for="scanFormat">Save as</label><select id="scanFormat" name="scanFormat"><option value="png">PNG image</option><option value="pdf">Single-page PDF</option></select><p class="es-muted">Corrects the page angle. The original photo is not changed. This scanner does not recognize or extract text.</p>',
  'image-fit':'<label for="target">File-size limit <span>KB (1,024 bytes each)</span></label><input id="target" name="target" type="number" min="1" max="10240" step="1" value="250" required><label for="format">Output format</label><select id="format" name="format"><option value="image/webp">WebP · transparent background supported</option><option value="image/jpeg">JPEG · white background</option><option value="image/png">PNG · lossless encoding</option></select><label for="maxEdge">Maximum width or height <span>pixels</span></label><input id="maxEdge" name="maxEdge" type="number" min="64" max="4096" value="2400" required><label class="es-check"><input name="allowResize" type="checkbox" checked> Resize if needed to meet the limit</label><p class="es-muted">Compares quality across actual encoded sizes. If nothing fits, you’ll see the smallest result found, clearly marked over the limit.</p>',
@@ -18,6 +19,6 @@ function page(s){
 }
 export async function addEngineStudio(source,out){
  const dir=join(out,'engine-studio');await mkdir(dir,{recursive:true});
- for(const name of ['studio.mjs','studio.css','engine-worker.mjs','budget-image.mjs','csv-engine.mjs','photo-pdf.mjs','scan-core.mjs','specs.mjs'])await cp(join(source,'engine-studio',name),join(dir,name));
- for(const s of studios){const folder=join(dir,s.id);await mkdir(folder);await writeFile(join(folder,'index.html'),page(s));}
+ for(const name of ['studio.mjs','studio.css','engine-worker.mjs','budget-image.mjs','csv-engine.mjs','photo-pdf.mjs','scan-core.mjs','specs.mjs','reconcile.mjs','audio-studio.mjs','workbench-tools.mjs','workbench-tools.css'])await cp(join(source,'engine-studio',name),join(dir,name));
+ for(const s of studios){const folder=join(dir,s.id);await mkdir(folder);await writeFile(join(folder,'index.html'),s.advanced?advancedPage(s):page(s));}
 }

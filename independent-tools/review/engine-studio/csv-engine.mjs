@@ -93,3 +93,6 @@ export function cleanCsv(source,{delimiter='auto',trim=true,dropDuplicates=true,
  const csv='\uFEFF'+[header,...kept].map(row=>row.map(cell=>encode(cell,delimiter)).join(delimiter)).join('\r\n')+'\r\n';
  return {csv,header,rows:kept.slice(0,12),report:{delimiter:delimiter==='\t'?'tab':delimiter,inputRows:raw.length-1,outputRows:kept.length,columnCount:header.length,cellsTrimmed,blankRemoved,duplicatesRemoved,protectedCells,columns}};
 }
+
+// Reconciliation uses the same safe CSV escaping when exporting values.
+export const encodeCsvField=encode;

@@ -41,8 +41,9 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   }
   let hits=[];
   if(query.length){
-   const built=filter==='all'?newStudios.filter(s=>matches(query,[s.title,s.description,s.keywords].join(' '))):[];
-   hits=[...built,...searchTools(input.value).filter(t=>filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id)))];
+   const category={pdf:'PDF',images:'Image',data:'Data'}[filter];
+   const built=newStudios.filter(s=>(filter==='all'||s.category===category)&&matches(query,[s.title,s.description,s.keywords].join(' ')));
+   hits=[...built,...searchTools(input.value).filter(t=>!t.newStudio&&(filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id))))];
   }
   else if(filter==='saved'){hits=[...saved].map(p=>getTool(p.split('/')[1])).filter(Boolean);}
   if(result){

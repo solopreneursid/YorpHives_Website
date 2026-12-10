@@ -1,0 +1,21 @@
+.aw-main .aw-title{background:#16392e;color:#f3faed;padding:clamp(1.15rem,4vw,2.25rem);border-radius:1.2rem;margin-block:1.25rem;max-width:none}
+.aw-title h1{margin:.32rem 0 .4rem;line-height:1.06}.aw-title p{max-width:53ch;color:#d0e3d8}
+.aw-title .es-kicker{color:#c8e7b4}.aw-title .es-private{display:inline-block;margin-top:.2rem;color:#daebd1;border:1px solid #538474;background:#224a3c}
+.aw-grid{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr)}
+.aw-slots{display:grid;gap:.65rem}.aw-drop{min-height:6.4rem;align-items:flex-start;text-align:left;justify-content:center;padding:1rem}
+.aw-drop span{font-size:.89rem}.aw-drop[data-over="true"]{background:#dfecd9;border-color:#237447}
+.aw-pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.aw-pair>*{min-width:0}.aw-pair input{max-width:100%;box-sizing:border-box}
+.aw-main h3{font-size:1rem;margin:1rem 0 .35rem}.aw-main [hidden]{display:none!important}
+.aw-metrics{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}.aw-metrics span{border:1px solid #ccded1;background:#edf5ee;border-radius:.55rem;padding:.38rem .66rem;font-weight:700;font-size:.875rem}
+.aw-table{overflow:auto;border:1px solid #d9e6dc;border-radius:.55rem}.aw-table table{border-collapse:collapse;width:100%;font-size:.875rem}
+.aw-table th,.aw-table td{padding:.5rem .55rem;text-align:left;border-bottom:1px solid #e3ebe5;vertical-align:top;overflow-wrap:anywhere;min-width:5rem;max-width:18rem;white-space:pre-wrap}
+.aw-table th{background:#eff5ec;white-space:normal}.aw-table td[data-state="Over limit"],.aw-table td[data-state="Could not process"]{color:#803f12;font-weight:bold}
+.aw-main canvas{width:100%;height:auto;display:block;border:1px solid #ceddd1;border-radius:.65rem;background:#ecf4ef}.aw-main audio{display:block;width:min(100%,34rem);margin-top:.7rem}
+.aw-main .es-queue li{display:flex;gap:.6rem;align-items:center;justify-content:space-between}.aw-main .es-queue li strong{min-width:0;overflow-wrap:anywhere}.aw-main .es-queue li .es-actions{flex-shrink:0}
+.aw-main .es-queue button{font-size:.86rem;padding:.24rem .5rem;min-height:35px}
+@media(max-width:740px){.aw-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:370px){.aw-pair{grid-template-columns:minmax(0,1fr)}.aw-main .es-queue button{padding:.2rem .38rem}}
+.aw-samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.aw-samples figure{margin:0;min-width:0;border:1px solid #dce7dd;border-radius:.65rem;padding:.55rem;background:#fafcf9}
+.aw-samples img{width:100%;height:min(32vw,220px);object-fit:contain;margin:0 auto;background:#edf3ec}
+.aw-samples figcaption{font-size:.85rem;margin-top:.35rem}

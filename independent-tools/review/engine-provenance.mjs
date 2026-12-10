@@ -6,6 +6,9 @@ const removed=[
  {name:'Unfinished PDF and image operations',detail:'Advanced PDF compression, PDF-to-image and PDF-to-text conversion, OCR, redaction, comparison, HEIC conversion and background removal are not offered.'}
 ];
 const firstParty=[
+ {name:'Batch Image Fit',href:'/engine-studio/batch-image-fit/',detail:'Original quality scoring and per-file target search, with measured sizes and a ZIP report. Images use standard browser codecs.'},
+ {name:'CSV Reconcile',href:'/engine-studio/csv-reconcile/',detail:'Original record matching and difference reports. Ambiguous keys are excluded from automatic pairing.'},
+ {name:'WAV Audio Studio',href:'/engine-studio/wav-audio/',detail:'Original PCM processing, waveform, trim, resampling, overlap and level adjustment.'},
  {name:'ZIP creation and archive conversion',href:'/tools/file-workflows/',detail:'Original ZIP records and CRC validation. Standard browser streams implement compression.'},
  {name:'Word and Excel exports',href:'/tools/text-docx/',detail:'Original Office Open XML writers for text documents and text-cell spreadsheets.'},
  {name:'QR code generator',href:'/tools/qr-code-generator/',detail:'Original QR Model 2 encoding, masking and error correction.'},
