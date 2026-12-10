@@ -14,6 +14,7 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
   const h=await read(root,f.path);
   assert.match(h,/data-gallery="(?:directory|operation|studio|report|utility|reference)"/,f.path);
   assert.ok(h.includes('href="'+prefix+'/gallery.css"'),f.path);
+  assert.match(h,/<meta name="theme-color" content="#081b29">/i,f.path);
   assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
  }
  for(const alias of ['index.html','tools/index.html','freemium-preview/replacements.html','commercial/index.html']){
@@ -33,6 +34,11 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
 
  }
  const dir=await read(root,'index.html');
+ assert.match(dir,/<meta name="theme-color" content="#081b29">/i);
+ assert.match(dir,/data-tone="mint"/);
+ assert.equal(JSON.parse(await read(root,'live-brand-profile.json')).theme,'harbor-v1');
+ assert.equal(JSON.parse(await read(root,'app.webmanifest')).theme_color,'#081b29');
+
  assert.equal(dir.match(/class="ga-feature-card"/g)?.length,3);
  const studios=dir.match(/id="engine-studio"[\s\S]*?<\/section>/)?.[0];
  assert.ok(studios);

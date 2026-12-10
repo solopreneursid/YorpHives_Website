@@ -47,7 +47,10 @@ function brandPage(html,path){
  const at=bodyMatch.index+bodyMatch[0].length;
  const body=bodyMatch[0].replace(/class=(["'])([^"']*)\1/i,(_,q,x)=>'class='+q+x+' yh-brand'+q);
  let head=before.slice(0,bodyMatch.index)+(body===bodyMatch[0]?body.slice(0,-1)+' class="yh-brand">':body);
- head=head.replace(/<meta name="theme-color" content="[^"]+">/i,'<meta name="theme-color" content="#141527">');
+ const themeTag='<meta name="theme-color" content="#081b29">';
+ head=/<meta name="theme-color" content="[^"]+">/i.test(head)
+  ?head.replace(/<meta name="theme-color" content="[^"]+">/i,themeTag)
+  :head.replace(/<\/head>/i,themeTag+'</head>');
  if(!/<\/head>/i.test(head))throw Error('Missing page head: '+path);
  head=head.replace(/<\/head>/i,'<link rel="stylesheet" href="/live-brand.css"><link rel="stylesheet" href="/gallery.css"></head>');
  before=before.slice(at).replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<a\b(?=[^>]*\bclass=["'](?:skip|skip-link|com-skip)["'])[^>]*>[\s\S]*?<\/a>/gi,'');
@@ -70,6 +73,6 @@ export async function applyLiveBrand(source,out){
   }
  }
  await walk(out);
- await writeFile(join(out,'live-brand-profile.json'),JSON.stringify({...brandProfile,styledPages:count,theme:'gallery-v1',metricsEnabled:false},null,2)+'\n');
+ await writeFile(join(out,'live-brand-profile.json'),JSON.stringify({...brandProfile,styledPages:count,theme:'harbor-v1',metricsEnabled:false},null,2)+'\n');
  return count;
 }

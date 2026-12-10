@@ -4,13 +4,13 @@ import {catalog} from './catalog.mjs';
 import {studios} from './engine-studio/specs.mjs';
 const tones={
  pdf:['coral','PDF','PDF tools'],image:['mint','IMG','Image tools'],data:['blue','CSV','Data tools'],
- file:['amber','ZIP','File tools'],business:['pink','DOC','Business tools'],text:['iris','Aa','Text & developer'],
+ file:['amber','ZIP','File tools'],business:['sand','DOC','Business tools'],text:['teal','Aa','Text & developer'],
  codes:['blue','QR','QR & barcode']
 };
 const bySlug=new Map(catalog.map(t=>[t[0],t]));
-const icons={coral:'M8 3h7l5 5v13H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 0v6h6M9 13h7m-7 4h5',mint:'M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Zm1 10 5-5 3 3 2-2 5 4M15 8h.01',blue:'M4 5h16v14H4zM4 10h16M4 14h16M11 5v14',amber:'M3 7h18v4H3zM5 11v9h14v-9M10 15h4M5 7l2-3h10l2 3',pink:'M4 8h16v12H4zM8 8V4h8v4m-5 5h2m-9-2c4 3 12 3 16 0',iris:'M9 7 4 12l5 5m6-10 5 5-5 5m-2-13-2 16'};
+const icons={coral:'M8 3h7l5 5v13H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm6 0v6h6M9 13h7m-7 4h5',mint:'M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Zm1 10 5-5 3 3 2-2 5 4M15 8h.01',blue:'M4 5h16v14H4zM4 10h16M4 14h16M11 5v14',amber:'M3 7h18v4H3zM5 11v9h14v-9M10 15h4M5 7l2-3h10l2 3',sand:'M4 8h16v12H4zM8 8V4h8v4m-5 5h2m-9-2c4 3 12 3 16 0',teal:'M9 7 4 12l5 5m6-10 5 5-5 5m-2-13-2 16'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function galleryIcon(tone='iris'){
+export function galleryIcon(tone='teal'){
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="'+icons[tone]+'"/></svg>';
 }
 function toneFor(key){
