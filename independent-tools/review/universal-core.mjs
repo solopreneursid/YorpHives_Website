@@ -1,3 +1,4 @@
+import {parseCsv,detectCsvDelimiter} from './csv-clean-core.mjs';
 // Local format routing; no new processing dependencies or network endpoints.
 import {MiB,staticImageHeader} from './core.mjs';
 import {inspectZip} from './safe-zip.mjs';
@@ -71,10 +72,9 @@ export async function detectFormat(file){
   try{JSON.parse(text);return {format:'json'};}catch{if(name==='json')throw Error('Invalid JSON document.');}
  }
  if(name==='csv'||file.type==='text/csv'||trimmed.includes(',')&&/\r?\n/.test(trimmed)){
-  const {Papa}=await import('./assets/data.mjs');
-  const parsed=Papa.parse(text,{delimiter:',',skipEmptyLines:'greedy',preview:3});
-  const rows=parsed.data;
-  if(!parsed.errors.length&&rows.length&&rows.every(r=>r.length===rows[0].length)&&(name==='csv'||file.type==='text/csv'||rows.length>=2&&rows[0].length>=2))return {format:'csv'};
+  let rows=[];
+  try{rows=parseCsv(text,detectCsvDelimiter(text)).filter(r=>r.some(v=>v.trim()));}catch{}
+  if(rows.length&&rows.every(r=>r.length===rows[0].length)&&(name==='csv'||file.type==='text/csv'||rows.length>=2&&rows[0].length>=2))return {format:'csv'};
   if(name==='csv'||file.type==='text/csv')throw Error('Invalid or inconsistent CSV.');
  }
  if(name==='txt'||file.type==='text/plain'||!file.name||!String(file.name).includes('.'))return {format:'txt'};

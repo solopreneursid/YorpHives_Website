@@ -27,7 +27,7 @@ async function photo(page,name,w,h,color){
   const localOrigin=new URL(base).origin;
   context.on('request',r=>{if(!['GET','HEAD'].includes(r.method())||(/^https?:/.test(r.url())&&new URL(r.url()).origin!==localOrigin))writes.push(r.url());});
   await pages.goto(base);
-  assert.equal(await pages.locator('#engine-studio .ft-engine-card').count(),3);
+  assert.equal(await pages.locator('#engine-studio .ft-engine-card').count(),4);
   await pages.locator('#ys-search').fill('Image Fit');await pages.locator('[data-ft-result-list] a[href$="/engine-studio/image-fit/"]').first().waitFor();
   await pages.locator('[data-ft-result-list] a[href$="/engine-studio/image-fit/"]').first().click();
   await pages.getByRole('heading',{name:'Image Fit',exact:true}).waitFor();
@@ -76,12 +76,12 @@ async function photo(page,name,w,h,color){
   console.log('CSV Cleanroom: cleaned output and profile verified, no file uploads or external requests');
 
   const phone=await b.newContext({viewport:{width:320,height:850}}),mobile=await phone.newPage();
-  for(const slug of ['image-fit','photo-pdf','data-clean']){
+  for(const slug of ['image-fit','photo-pdf','data-clean','document-scan']){
    await visit(mobile,slug);
    await mobile.locator('#drop').waitFor();
    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),320);
   }
   await phone.close();await context.close();
-  console.log('All three workspaces fit a 320 px mobile viewport.');
+  console.log('All four workspaces fit a 320 px mobile viewport.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

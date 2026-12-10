@@ -48,3 +48,33 @@ export function cleanCsv(text,options={}){
  const final=[header,...data].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
  return {text:final,removed:cleaned.length-data.length,rows:data.length,columns:width};
 }
+
+// Original delimiter chooser ignores separators inside quoted fields.
+export function detectCsvDelimiter(text){
+ const allowed=[',','\t',';','|','\x1e','\x1f'],rows=[];let quoted=false,counts=Object.fromEntries(allowed.map(x=>[x,0]));
+ let populated=false;
+ for(let i=0;i<Math.min(text.length,131072)&&rows.length<16;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(quoted&&text[i+1]==='"'){i++;continue;}
+   quoted=!quoted;populated=true;continue;
+  }
+  if(quoted)continue;
+  if(c==='\n'||c==='\r'){
+   if(c==='\r'&&text[i+1]==='\n')i++;
+   if(populated)rows.push(counts);
+   counts=Object.fromEntries(allowed.map(x=>[x,0]));populated=false;continue;
+  }
+  if(Object.hasOwn(counts,c)){counts[c]++;populated=true;}
+  else if(c.trim())populated=true;
+ }
+ if(!quoted&&populated)rows.push(counts);
+ let choice=',',best=0;
+ for(const key of allowed){
+  const reference=rows[0]?.[key]||0;if(!reference)continue;
+  const matching=rows.filter(r=>r[key]===reference).length;
+  const score=matching/rows.length*100+Math.min(reference,24)*.2;
+  if(score>best){best=score;choice=key;}
+ }
+ return choice;
+}

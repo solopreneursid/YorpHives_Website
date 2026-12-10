@@ -2,6 +2,7 @@ import {staticImageHeader,MiB} from '../core.mjs';
 import {findImageUnderBudget,imageFidelity} from './budget-image.mjs';
 import {cleanCsv} from './csv-engine.mjs';
 import {pageLayout,photoPdf} from './photo-pdf.mjs';
+import {detectPage,straighten} from './scan-core.mjs';
 
 function canvas(width,height,opaque=false){
  if(typeof OffscreenCanvas!=='function')throw Error('This browser does not support private image processing.');
@@ -78,6 +79,27 @@ async function table(files,settings){
  const text=new TextDecoder('utf-8',{fatal:true}).decode(await files[0].arrayBuffer());
  return cleanCsv(text,settings);
 }
+async function scan(files,settings,detectOnly,progress){
+ if(files.length!==1)throw Error('Choose one document photo.');
+ const bitmap=await decode(files[0]);let input=null,output=null;
+ try{
+  const scale=Math.min(1,(detectOnly?256:2400)/Math.max(bitmap.width,bitmap.height),Math.sqrt(3600000/(bitmap.width*bitmap.height)));
+  const w=Math.max(2,Math.floor(bitmap.width*scale)),h=Math.max(2,Math.floor(bitmap.height*scale));
+  input=draw(bitmap,w,h,true);
+  const sampled=input.context.getImageData(0,0,w,h).data;
+  if(detectOnly)return {corners:detectPage(sampled,w,h)};
+  progress('Straightening and cleaning the selected page…');
+  const r=straighten(sampled,w,h,settings.corners,{limit:settings.limit,mode:settings.mode});
+  output=canvas(r.width,r.height,true);output.context.putImageData(new ImageData(r.pixels,r.width,r.height),0,0);
+  const preview=await output.surface.convertToBlob({type:'image/png'});
+  if(settings.format==='png')return {blob:preview,preview,width:r.width,height:r.height};
+  if(settings.format!=='pdf')throw Error('Unsupported scan output.');
+  const jpg=await output.surface.convertToBlob({type:'image/jpeg',quality:.92});
+  if(jpg.type!=='image/jpeg')throw Error('This browser does not support private PDF encoding.');
+  const blob=photoPdf([new Uint8Array(await jpg.arrayBuffer())],{paper:'a4',orientation:'auto',margin:18});
+  return {blob,preview,width:r.width,height:r.height};
+ }finally{bitmap.close();for(const v of [input,output])if(v){v.surface.width=1;v.surface.height=1;}}
+}
 self.onmessage=async ({data})=>{
  try{
   const progress=message=>self.postMessage({progress:message}),{tool,files,settings}=data||{};
@@ -86,6 +108,7 @@ self.onmessage=async ({data})=>{
   if(tool==='image-fit') result=await compress(files,settings,progress);
   else if(tool==='photo-pdf') result=await compose(files,settings,progress);
   else if(tool==='data-clean') result=await table(files,settings);
+  else if(tool==='document-scan'||tool==='scan-detect') result=await scan(files,settings,tool==='scan-detect',progress);
   else throw Error('Unknown studio tool.');
   self.postMessage({result});
  }catch(error){self.postMessage({error:error instanceof Error?error.message:'Processing failed.'});}

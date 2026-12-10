@@ -14,7 +14,14 @@ export async function verifyReview(dir){
  assert.equal(policy.mode,'review');for(const key of ['checkoutEnabled','adsEnabled','indexingEnabled'])assert.equal(policy[key],false);assert.equal(policy.premium.available,false);
  assert.equal((await json('sponsor-policy.json')).enabled,false);assert.equal((await json('sponsor-policy.json')).placements.length,0);const pwa=await json('app.webmanifest');assert.equal(pwa.start_url,'/tools/');assert.equal(pwa.scope,'/');assert.equal(seo.indexingApproved,false);assert.equal(seo.canonicalOriginApproved,false);
  for(const t of localizedCatalog){assert.ok(localizedTitles[t.id]?.hi&&localizedTitles[t.id]?.es,'Missing localized tool title: '+t.id);assert.ok(localizedDescriptions[t.id]?.hi&&localizedDescriptions[t.id]?.es,'Missing localized description: '+t.id);}
- const files=await walk(root);assert.ok(!files.some(p=>/^(internal-pdf-thumbnails|internal-audio-edit|internal-audio-ui|sevenzip-local|sevenzip-worker|sevenzip-ui|sevenzip-reader|sevenzip-extract-worker|sevenzip-extract-ui)\.mjs$/.test(p)),'Internal engines must not be hosted');const known=new Set(manifest.files.map(f=>f.path));assert.equal(known.size,manifest.files.length);
+ const provenance=await json('engine-provenance.json');
+ assert.equal(provenance.firstPartyOnly,false,'A mixed preview must not claim full first-party status.');
+ assert.ok(provenance.blockers.length>0&&provenance.firstParty.some(t=>t.name==='Document Scanner'));
+ assert.ok(provenance.bundledPackages.includes('fflate')&&provenance.bundledPackages.includes('docx'),'Bundled package provenance must be explicit.');
+ const files=await walk(root);
+ assert.ok(!files.some(p=>p==='data-adapted.mjs'||p==='assets/pica-resize.mjs'||/^(?:notices\/)?upstream\/(?:omni-tools|cyberchef|pica|squoosh)\//.test(p)),'Removed third-party implementation leaked into the preview.');
+ assert.ok(!provenance.bundledPackages.includes('papaparse'),'Removed CSV package still bundled.');
+assert.ok(!files.some(p=>/^(internal-pdf-thumbnails|internal-audio-edit|internal-audio-ui|sevenzip-local|sevenzip-worker|sevenzip-ui|sevenzip-reader|sevenzip-extract-worker|sevenzip-extract-ui)\.mjs$/.test(p)),'Internal engines must not be hosted');const known=new Set(manifest.files.map(f=>f.path));assert.equal(known.size,manifest.files.length);
  assert.deepEqual(files.filter(p=>p!=='release-manifest.json').sort(),[...known].sort());
  for(const f of manifest.files){assert.ok(!f.path.split('/').includes('..')&&!f.path.startsWith('/'));assert.ok(!f.path.split('/').some(x=>['node_modules','.git','.wrangler'].includes(x)),'Pages-excluded asset path: '+f.path);assert.ok(!/^(qualification\/|media-assets\/|full-engine-local-dist\/)|\.wasm$/i.test(f.path),'Restricted asset in review: '+f.path);const b=await readFile(join(root,f.path));assert.ok(b.length<=25*1024*1024);assert.equal(b.length,f.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),f.sha256);}
  assert.match(await readFile(join(root,'robots.txt'),'utf8'),/Disallow: \//);const headers=await readFile(join(root,'_headers'),'utf8');assert.match(headers,/X-Robots-Tag: noindex/);assert.match(headers,/default-src 'none'/);

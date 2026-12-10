@@ -1,6 +1,6 @@
 import {staticImageHeader} from './core.mjs';
 import {highQualityResize} from './resampler.mjs';
-// Original browser-local transformations built around the qualified Pica/native image pipeline.
+// Original browser-local transformations built around the original YorpHives image resampler.
 function number(value,min,max){const n=Number(value);if(!Number.isFinite(n)||n<min||n>max)throw Error('Value outside allowed range.');return n;}
 function rect(o){const x=number(o.x,0,99),y=number(o.y,0,99),w=number(o.w,1,100),h=number(o.h,1,100);if(x+w>100||y+h>100)throw Error('Rectangle exceeds the image.');return {x:x/100,y:y/100,w:w/100,h:h/100};}
 export async function transformImage(file,o){
