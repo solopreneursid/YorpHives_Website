@@ -158,3 +158,8 @@ export async function generateQr(o){
   return {blob:await c.convertToBlob({type:'image/png'}),filename:'qr-code.png',note:'UTF-8 QR code with medium error correction and a four-module quiet zone.'};
  }finally{c.width=1;c.height=1;}
 }
+
+// Shared, owned QR geometry and field primitives; the image decoder is separate.
+export const qrSpec=Object.freeze({design,bch,masks:Object.freeze(masks),mult,
+ power:i=>exp[((i%255)+255)%255],inverse:v=>{if(!v)throw Error('Zero has no inverse.');return exp[255-logs[v]];},
+ medium:v=>[ECC[v],BLOCKS[v]]});

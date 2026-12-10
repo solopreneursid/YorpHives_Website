@@ -13,35 +13,46 @@ export async function restoreStudioDirectory(root,out,{internalRoutes=null,showE
  const cards=config.groups.flatMap(g=>g.cards);
  if(cards.length!==34||config.groups.length!==7||new Set(cards.map(c=>c.id)).size!==34)throw Error('Original studio baseline changed');
  const used=new Set(),routes=[];
+ const retired=[];
+ const descriptions={
+  'convert-pdf':['Create a PDF','Make a PDF from photos or export text from Word and Excel.'],
+  'scan-ocr':['Document Scanner','Straighten a photographed page and save it as PNG or PDF.'],
+  'image-converter':['Image converter','Convert JPEG, PNG, WebP, or supported SVG. Batch options are available.']
+ };
  for(const g of config.groups)for(const c of g.cards){
   const actions=[],seen=new Set();
   for(const op of c.operations){
    const target=mapped[op];
-   if(!target){if(!qualificationOnly[op])throw Error('Missing migration implementation: '+op);if(internalRoutes){const r=internalRoutes[op];if(!r)throw Error('Missing internal route: '+op);actions.push({original:op,id:op,label:r.title,available:true,qualification:true,href:'/qualification/'+op+'.html',engine:qualificationOnly[op]});}else actions.push({original:op,label:op.replaceAll('-',' '),available:false,engine:qualificationOnly[op],reason:'Internal qualification only; distribution clearance pending'});continue;}
-   if(!byId.has(target))throw Error('Mapped engine unavailable: '+target);
+   if(!target||!byId.has(target)){
+    if(!target&&!qualificationOnly[op])throw Error('Missing migration implementation: '+op);
+    if(!target&&internalRoutes){const r=internalRoutes[op];if(!r)throw Error('Missing internal route: '+op);actions.push({original:op,id:op,label:r.title,available:true,qualification:true,href:'/qualification/'+op+'.html',engine:qualificationOnly[op]});}
+    else retired.push(op);
+    continue;
+   }
    if(seen.has(target))continue;seen.add(target);used.add(target);
    const t=byId.get(target);actions.push({id:target,label:t[1],available:true,href:'/tools/'+target+'/'});
   }
   for(const target of additions[c.id]||[]){
-   if(seen.has(target))continue;if(!byId.has(target))throw Error('Additional engine unavailable: '+target);
+   if(seen.has(target)||!byId.has(target))continue;
    seen.add(target);used.add(target);const t=byId.get(target);actions.push({id:target,label:t[1],available:true,href:'/tools/'+target+'/'});
   }
-  c.actions=actions;routes.push({card:c.id,operations:c.operations,actions});
+  if(showEngineStudio&&c.id==='scan-ocr'&&!internalRoutes)actions.push({id:'document-scan',label:'Open Document Scanner',available:true,href:'/engine-studio/document-scan/'});
+  if(!internalRoutes&&descriptions[c.id])[c.title,c.description]=descriptions[c.id];
+  c.actions=actions;if(actions.length)routes.push({card:c.id,operations:actions.map(a=>a.id),actions});
  }
  if(used.size!==catalog.length||catalog.some(t=>!used.has(t[0])))throw Error('Independent catalog has unmapped tools');
+ for(const g of config.groups)g.cards=g.cards.filter(c=>c.actions.length);
+ config.groups=config.groups.filter(g=>g.cards.length);
  const icon=g=>'<span class="ys-icon" aria-hidden="true">'+esc(g.icon)+'</span>';
  function card(c,g){
   const search=[g.title,c.title,c.description,...c.actions.map(a=>a.label)].join(' ');
-  const avail=c.actions.filter(a=>a.available);
-  const withheld=c.actions.length-avail.length;
-  const newScanner=showEngineStudio&&c.id==='scan-ocr';
-  const cardNote=newScanner?'Scanner ready · OCR pending':!avail.length?'In qualification':withheld?'Some options pending':'';
-  const head=icon(g)+'<div class="ys-card-copy"><h3>'+esc(c.title)+'</h3><p>'+esc(c.id==='compress-pdf'&&withheld?'Optimize PDF structure. Advanced compression is still in qualification.':c.description)+'</p>'+(cardNote?'<small class="ft-card-state">'+esc(cardNote)+'</small>':'')+'</div>';
+  const avail=c.actions;
+  const head=icon(g)+'<div class="ys-card-copy"><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p></div>';
   const start='<article class="ys-card" id="ys-'+esc(c.id)+'" data-ys-card data-search="'+esc(search)+'">';
   const active=a=>'<a href="'+esc(a.href)+'" data-ys-action data-engine="'+esc(a.id)+'" data-search="'+esc(a.label)+'"><span>'+esc(a.label)+'</span><span aria-hidden="true">↗</span></a>';
-  if(c.actions.length===1&&avail.length===1)return start+'<a class="ys-card-main" href="'+esc(avail[0].href)+'" data-ys-action data-engine="'+esc(avail[0].id)+'" data-search="'+esc(search)+'">'+head+'<span class="ys-arrow" aria-hidden="true">↗</span></a><button type="button" class="ft-pin" data-ft-pin="'+esc(avail[0].id)+'" aria-label="Save '+esc(avail[0].label)+'" aria-pressed="false">☆</button></article>';
+  if(c.actions.length===1&&avail.length===1)return start+'<a class="ys-card-main" href="'+esc(avail[0].href)+'" data-ys-action data-engine="'+esc(avail[0].id)+'" data-search="'+esc(search)+'">'+head+'<span class="ys-arrow" aria-hidden="true">↗</span></a>'+ (byId.has(avail[0].id)?'<button type="button" class="ft-pin" data-ft-pin="'+esc(avail[0].id)+'" aria-label="Save '+esc(avail[0].label)+'" aria-pressed="false">☆</button>':'')+'</article>';
   const id='ys-dialog-'+c.id;
-  return start+'<button type="button" class="ys-card-main ys-dialog-trigger" data-ys-open="'+esc(id)+'" aria-haspopup="dialog" aria-controls="'+esc(id)+'">'+head+'<span class="ys-arrow" aria-hidden="true">↗</span></button><dialog class="ys-picker" id="'+esc(id)+'" aria-labelledby="'+esc(id)+'-title"><div class="ys-picker-head"><div>'+icon(g)+'<h3 id="'+esc(id)+'-title">'+esc(c.title)+'</h3></div><button type="button" class="ys-picker-close" data-ys-close aria-label="Close tool options">×</button></div><p class="ys-picker-description">'+esc(c.description)+'</p><div class="ys-actions">'+(newScanner?'<a href="/engine-studio/document-scan/"><span>Open Document Scanner</span><span aria-hidden="true">↗</span></a>':'')+c.actions.map(a=>a.available?active(a):'<span class="ys-unavailable"><span>'+esc(a.label)+'</span><small>Not yet available</small></span>').join('')+'</div></dialog></article>';
+  return start+'<button type="button" class="ys-card-main ys-dialog-trigger" data-ys-open="'+esc(id)+'" aria-haspopup="dialog" aria-controls="'+esc(id)+'">'+head+'<span class="ys-arrow" aria-hidden="true">↗</span></button><dialog class="ys-picker" id="'+esc(id)+'" aria-labelledby="'+esc(id)+'-title"><div class="ys-picker-head"><div>'+icon(g)+'<h3 id="'+esc(id)+'-title">'+esc(c.title)+'</h3></div><button type="button" class="ys-picker-close" data-ys-close aria-label="Close tool options">×</button></div><p class="ys-picker-description">'+esc(c.description)+'</p><div class="ys-actions">'+c.actions.map(active).join('')+'</div></dialog></article>';
  }
  const sections=config.groups.map(g=>'<section class="ys-group" data-ys-group="'+esc(g.id)+'" aria-labelledby="ys-group-'+esc(g.id)+'"><header class="ys-group-header"><div><p class="ys-kicker">'+esc(g.icon)+' / WORKSPACE</p><h2 id="ys-group-'+esc(g.id)+'">'+esc(g.title)+'</h2><p>'+esc(g.description)+'</p></div><span class="ys-count">'+g.cards.length+(g.cards.length===1?' task':' tasks')+'</span></header><div class="ys-grid">'+g.cards.map(c=>card(c,g)).join('')+'</div></section>').join('');
  const shell=workbenchShell({groups:config.groups,toolCount:catalog.length+(internalRoutes?Object.keys(internalRoutes).length:0),sections,internalRoutes,showEngineStudio,productivityHead,escape:esc,toolTitle:id=>byId.get(id)?.[1]});
@@ -53,6 +64,7 @@ export async function restoreStudioDirectory(root,out,{internalRoutes=null,showE
  await cp(join(root,'workbench.css'),join(out,'workbench.css'));
  await writeFile(join(out,'studio-availability.css'),'.ys-unavailable{display:flex;justify-content:space-between;gap:8px;padding:10px 11px;min-height:44px;border-radius:8px;background:#f5f4ed;color:#657264;font-size:12px;text-transform:capitalize}.ys-unavailable small{white-space:nowrap;font-size:10px;color:#59664f}.ys-card-copy h3{margin:0}.ys-universal{margin-bottom:16px}.ys-universal-actions{display:grid;gap:12px;align-content:center;justify-items:start;min-width:0}.ys-universal-launch{display:inline-flex;gap:14px;align-items:center;background:#e4f4b6;color:#173728!important;font-weight:800;border-radius:10px;padding:13px 20px;text-decoration:none;min-height:46px}.ys-universal-launch:hover{background:#f2fbd8}.ys-universal-actions p{font-size:13px;color:#c5d8ca;margin:0;overflow-wrap:anywhere}');
  for(const path of ['index.html','tools/index.html','freemium-preview/replacements.html'])await writeFile(join(out,path),shell);
- await writeFile(join(out,'studio-manifest.json'),JSON.stringify({sourceRevision:'2680e59fa93e70fb22c8633413a9970ee258bb87',cardCount:cards.length,groupCount:config.groups.length,originalOperationCount:cards.reduce((n,c)=>n+c.operations.length,0),qualificationOnly,internalQualification:Boolean(internalRoutes),availableEngines:[...used,...(internalRoutes?Object.keys(internalRoutes):[])].sort(),routes},null,2));
- console.log('RESTORED STUDIO DIRECTORY',cards.length,config.groups.length,used.size);
+ await writeFile(join(out,'studio-manifest.json'),JSON.stringify({sourceRevision:'2680e59fa93e70fb22c8633413a9970ee258bb87',cardCount:routes.length,groupCount:config.groups.length,retiredOperationCount:new Set(retired).size,internalQualification:Boolean(internalRoutes),availableEngines:[...used,...(internalRoutes?Object.keys(internalRoutes):[])].sort(),routes},null,2));
+ console.log('VERIFIED-ONLY STUDIO DIRECTORY',routes.length,config.groups.length,used.size);
+ return {cardCount:routes.length};
 }

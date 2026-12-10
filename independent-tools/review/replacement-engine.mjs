@@ -1,6 +1,5 @@
 import {scanQr,barcode} from './code-scanner.mjs';
 import {transformImage} from './image-transform.mjs';
-import {editAdvancedPdf} from './pdf-form-sign.mjs';
 import {generateBusiness} from './business-engine.mjs';
 import {extractEntry} from './zip-extract.mjs';
 import {lineDiff,regexMatches} from './text-extra.mjs';
@@ -19,6 +18,5 @@ export async function replacement(files,o){
  }
  if(files.length!==1)throw Error('Choose one file.');
  if(op==='zip-extractor')return extractEntry(files[0],o.entry);
- if(op.startsWith('pdf-'))return editAdvancedPdf(files[0],o);
  return transformImage(files[0],o);
 }

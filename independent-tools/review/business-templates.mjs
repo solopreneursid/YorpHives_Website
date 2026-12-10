@@ -1,6 +1,6 @@
 // YorpHives Wave 4: private creator & business workflows.
 // No remote processing, paid APIs, network access, or tracking.
-import {PDFDocument,StandardFonts,rgb} from './vendor/pdf-lib.mjs';
+import {createPdf,fontStyles,rgb} from './pdf-output.mjs';
 const MB=1048576;
 function output(blob,filename,summary,extra={}){
  if(!(blob instanceof Blob)||!blob.size)throw Error('No output could be generated.');
@@ -55,8 +55,8 @@ export async function quotePdf(opts){
  if(subtotal>1e8)throw Error('Quotation total is too large.');
  const taxAmount=Math.round(subtotal*tax)/100;
  const total=subtotal+taxAmount;
- const doc=await PDFDocument.create(),page=doc.addPage([595,842]);
- const normal=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
+ const doc=createPdf(),page=doc.addPage([595,842]);
+ const normal=await doc.embedFont(fontStyles.normal),bold=await doc.embedFont(fontStyles.bold);
  const dark=rgb(.08,.17,.16),green=rgb(.07,.45,.31),muted=rgb(.38,.46,.43),line=rgb(.83,.9,.85),white=rgb(1,1,1);
  const text=(s,x,y,size=10,font=normal,color=dark)=>{
   const val=latin(String(s));page.drawText(val,{x,y,size,font,color});
@@ -96,8 +96,8 @@ export async function certificatePdf(opts){
  const recipient=field(opts,'recipient',95,true),title=field(opts,'title',85,true),organization=field(opts,'organization',100,true);
  const detail=field(opts,'detail',220)||'For outstanding participation and achievement.';
  const date=field(opts,'date',45)||new Date().toISOString().slice(0,10);
- const doc=await PDFDocument.create(),page=doc.addPage([842,595]);
- const regular=await doc.embedFont(StandardFonts.TimesRoman),bold=await doc.embedFont(StandardFonts.TimesRomanBold);
+ const doc=createPdf(),page=doc.addPage([842,595]);
+ const regular=await doc.embedFont(fontStyles.normal),bold=await doc.embedFont(fontStyles.bold);
  const ink=rgb(.11,.24,.22),accent=rgb(.05,.46,.32),muted=rgb(.40,.46,.43),gold=rgb(.72,.52,.22);
  page.drawRectangle({x:26,y:26,width:790,height:543,borderWidth:3,borderColor:gold});
  page.drawRectangle({x:40,y:40,width:762,height:515,borderWidth:1,borderColor:accent});

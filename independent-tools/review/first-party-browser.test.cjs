@@ -17,8 +17,7 @@ async function getDownload(page){
   context.on('response',r=>{if(r.status()>=400)assetErrors.push([r.status(),r.url()]);});p.on('pageerror',e=>pageErrors.push(e.message));
   await p.goto(base);
   assert.equal(await p.locator('#engine-studio .ft-engine-card').count(),4);
-  await p.locator('#ys-scan-ocr [data-ys-open]').click();
-  await p.getByRole('link',{name:'Open Document Scanner',exact:true}).click();
+  await p.locator('#ys-scan-ocr .ys-card-main').click();
   await p.getByRole('heading',{name:'Document Scanner',exact:true}).waitFor();
   const blob=await p.evaluate(()=>{
    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=440;
@@ -77,7 +76,7 @@ async function getDownload(page){
   assert.equal(traffic.some(([verb,url])=>verb!=='GET'||(url.startsWith('http')&&new URL(url).origin!==new URL(base).origin)),false);
   assert.deepEqual(assetErrors,[]);assert.deepEqual(pageErrors,[]);
   const res=await context.request.get(at('engine-provenance.json'));assert.equal(res.ok(),true);
-  const inv=await res.json();assert.equal(inv.firstPartyOnly,false);assert.ok(inv.bundledPackages.includes('pdf-lib'));assert.equal(inv.bundledPackages.includes('papaparse'),false);
+  const inv=await res.json();assert.equal(inv.firstPartyOnly,true);assert.deepEqual(inv.bundledPackages,[]);
   console.log('Original resampler requested on existing resize route; no removed assets or outside requests; dependency inventory verified');
   const narrow=await browser.newContext({viewport:{width:320,height:820}}),m=await narrow.newPage();
   await m.goto(at('engine-studio/document-scan/'));await m.locator('#files').setInputFiles({name:'small.png',mimeType:'image/png',buffer:Buffer.from(blob,'base64')});

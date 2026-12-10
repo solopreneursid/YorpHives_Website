@@ -1,5 +1,5 @@
-// Reuses first-party fixed-point monetary arithmetic and PDF-lib. Original YorpHives layout.
-import {PDFDocument,StandardFonts,rgb} from './vendor/pdf-lib.mjs';
+// YorpHives fixed-point monetary arithmetic and original PDF output.
+import {createPdf,fontStyles,rgb} from './pdf-output.mjs';
 import {calculateInvoice} from './pdf-money.mjs';
 import {certificatePdf} from './business-templates.mjs';
 import {createBusinessProposal} from './business-proposal.mjs';
@@ -9,7 +9,7 @@ async function invoice(o){
  if(!/^[A-Z]{3}$/.test(currency))throw Error('Enter a three-letter currency code.');
  const lines=latin(o.items,1800).split(/\r?\n/).filter(x=>x.trim());if(lines.length>20)throw Error('Use 1–20 item rows.');
  const a=calculateInvoice(lines,o.tax||'0',currency);
- const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
+ const doc=createPdf(),font=await doc.embedFont(fontStyles.normal),bold=await doc.embedFont(fontStyles.bold);
  const ink=rgb(.09,.20,.17),green=rgb(.08,.43,.29),white=rgb(1,1,1);let page,y;
  const label=o.operation==='quotation-generator'?'QUOTATION':'INVOICE';
  function draw(s,x,y,size=10,f=font,color=ink){page.drawText(String(s),{x,y,size,font:f,color});}

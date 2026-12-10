@@ -1,5 +1,5 @@
 // YorpHives v1.7 — private heuristic password review and printable proposal PDFs.
-import {PDFDocument,StandardFonts,rgb} from './vendor/pdf-lib.mjs';
+import {createPdf,fontStyles,rgb} from './pdf-output.mjs';
 const words=new Set(['password','admin','welcome','letmein','qwerty','iloveyou','abc123','123456','password123','monkey','dragon','football','sunshine','guest','root']);
 export function assessPassword(password){
  const input=String(password??'');
@@ -74,8 +74,8 @@ export async function createBusinessProposal(opts={}){
  if(!/^[A-Z]{3}$/.test(currency))throw Error('Use a three-letter currency code.');
  const costStr=pick(opts,'cost',18),cost=costStr===''?null:Number(costStr);
  if(cost!==null&&(!Number.isFinite(cost)||cost<0||cost>100000000))throw Error('Enter a valid nonnegative budget.');
- const doc=await PDFDocument.create(),normal=await doc.embedFont(StandardFonts.Helvetica),
-  bold=await doc.embedFont(StandardFonts.HelveticaBold);
+ const doc=createPdf(),normal=await doc.embedFont(fontStyles.normal),
+  bold=await doc.embedFont(fontStyles.bold);
  const ink=rgb(.09,.20,.17),muted=rgb(.34,.45,.4),green=rgb(.08,.43,.29),light=rgb(.85,.93,.88);
  const pages=[];let page,y;
  const newPage=()=>{
