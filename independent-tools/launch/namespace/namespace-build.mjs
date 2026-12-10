@@ -15,10 +15,16 @@ async function walk(dir){const list=[];for(const e of await readdir(dir,{withFil
 const standaloneHeaders=await readFile(join(root,'_headers'),'utf8');
 await rm(join(root,'_headers'));
 const files=await walk(root),names=new Set(files.map(p=>relative(root,p).replaceAll('\\','/')));
+// Some authored prefixes (for example, /engine-studio/) only have child pages.
+const directories=new Set();
+for(const name of names){
+ const parts=name.split('/');parts.pop();let directory='';
+ for(const part of parts){directory+=part+'/';directories.add(directory);}
+}
 const rootRef=value=>{
  if(!value.startsWith('/')||value.startsWith('//')||value.startsWith(scope))return value;
  const path=value.slice(1).split(/[?#]/)[0];
- if(!path||names.has(path)||names.has(path+'index.html')||names.has(path+'/index.html'))return scope.slice(0,-1)+value;
+ if(!path||names.has(path)||directories.has(path)||names.has(path+'/index.html'))return scope.slice(0,-1)+value;
  return value;
 };
 const keys=['yh-local-projects-v1','yh-local-tool-counts-v1','yh-local-tool-counts-enabled-v1','yh-preview-language-v1','yorphives-recent-tools-v1','yorphives-recent-tools-enabled-v1','yorphives-studio-saved-v1'];

@@ -8,6 +8,7 @@ This is a **preview only**, not a replacement for the public `/tools/`. It uses 
 - Published artifact fingerprint: `c50f9a82fbff79d8130238af50594ff7ae738d6d16dc367b68616aed5977431b`.
 - The live asset manifest matched all 474 files in the local fixture, including 143 existing tool pages. The build-generated `activity.json` was replaced **only in the local fixture** with the actual public file after checking its SHA-256 against the manifest.
 - The preview adds 85 HTML routes under `/free-tools-next/`. The browser test verifies the original homepage and directory routes, legacy redirect, mobile navigation, a drag-and-drop file handoff with a real JSON download, storage isolation, and no outgoing requests while processing that file.
+- Chromium also passed all six business-tool accuracy and sample workflows, 27 converter pairs, and PDF compression at the scoped address. PDF validation compared text, page dimensions, bookmarks, links and rendering with independent tools.
 - The owner-only Sites preview exposes the new toolkit both at its root and under `/free-tools-next/`; it does not include the legacy site artifact. Both copies are noindex.
 
 ## Rehearse locally, not on the live site
