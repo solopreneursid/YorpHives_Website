@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+const [base,namespace]=process.argv.slice(2);
+assert.ok(base&&namespace,'Use FLAT_DIST NAMESPACED_DIST');
+const read=(root,p)=>readFile(join(root,p),'utf8');
+const flat=JSON.parse(await read(base,'release-manifest.json'));
+const scoped=JSON.parse(await read(namespace,'release-manifest.json'));
+assert.equal(scoped.namespace,'/free-tools-next/');
+for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next',scoped]]){
+ const routes=manifest.files.filter(f=>f.path.endsWith('.html'));
+ assert.equal(routes.length,85);
+ for(const f of routes){
+  const h=await read(root,f.path);
+  assert.match(h,/data-gallery="(?:directory|operation|studio|report|utility|reference)"/,f.path);
+  assert.ok(h.includes('href="'+prefix+'/gallery.css"'),f.path);
+  assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
+ }
+ const dir=await read(root,'index.html');
+ assert.equal(dir.match(/class="ga-feature-card"/g)?.length,3);
+ assert.equal(dir.match(/class="ga-symbol ga-piece/g)?.length,3);
+ assert.match(dir,/aria-label="Everyday tools"[\s\S]*?class="ga-link-grid"/);
+ const batch=await read(root,'tools/batch-find-replace/index.html');
+ assert.match(batch,/Bring in your files[\s\S]*?id="files"[\s\S]*?Set the text to replace[\s\S]*?id="fields"[\s\S]*?id="run">Replace text across files/);
+ for(const id of ['workspace','files','run','fields','download','status'])assert.equal(batch.match(new RegExp('id="'+id+'"','g'))?.length,1,id);
+ for(const route of ['engine-studio/pdf-compress','commercial/flooring-plan-to-quote','tools/converter','tools/photo-workspace','tools/business-days-calculator']){
+  const h=await read(root,route+'/index.html');
+  assert.match(h,/ga-tool-medal/,route);
+ }
+}
+console.log('Gallery build verified on 85 flat and scoped pages, including directory, batch text, PDFs, conversion, photos, everyday utility and business workspaces.');

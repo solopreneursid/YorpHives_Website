@@ -2,6 +2,7 @@
 import {cp,readFile,readdir,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
+import {galleryPage} from './gallery.mjs';
 export const brandProfile=Object.freeze({
  origin:'https://yorphives.com',
  sourceSha:'08c982fc025e3836992b9c2b7cde63b3db16927f',
@@ -35,6 +36,7 @@ function brandPage(html,path){
   html='<!doctype html><html lang="en"><head>'+head+'</head><body>'+html.slice(at)+'</body></html>';
  }
  const title=path==='index.html'||path==='tools/index.html'||path==='freemium-preview/replacements.html'?'All tools':cleanTitle(html.match(/<title>([^<]+)<\/title>/i)?.[1]??'Tool');
+ html=galleryPage(html,path);
  const first=html.match(/<main\b[^>]*>/i);
  if(!first)throw Error('Branding needs a main landmark: '+path);
  const main=first[0],id=main.match(/\bid=["']([\w-]+)["']/i)?.[1]??'yh-main';
@@ -45,9 +47,9 @@ function brandPage(html,path){
  const at=bodyMatch.index+bodyMatch[0].length;
  const body=bodyMatch[0].replace(/class=(["'])([^"']*)\1/i,(_,q,x)=>'class='+q+x+' yh-brand'+q);
  let head=before.slice(0,bodyMatch.index)+(body===bodyMatch[0]?body.slice(0,-1)+' class="yh-brand">':body);
- head=head.replace(/<meta name="theme-color" content="[^"]+">/i,'<meta name="theme-color" content="#f5f4ed">');
+ head=head.replace(/<meta name="theme-color" content="[^"]+">/i,'<meta name="theme-color" content="#141527">');
  if(!/<\/head>/i.test(head))throw Error('Missing page head: '+path);
- head=head.replace(/<\/head>/i,'<link rel="stylesheet" href="/live-brand.css"></head>');
+ head=head.replace(/<\/head>/i,'<link rel="stylesheet" href="/live-brand.css"><link rel="stylesheet" href="/gallery.css"></head>');
  before=before.slice(at).replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<a\b(?=[^>]*\bclass=["'](?:skip|skip-link)["'])[^>]*>[\s\S]*?<\/a>/gi,'');
  after=after.replace(/<\/body>/i,footer(id)+'</body>');
  return head+header(id)+before+mainTag+breadcrumb(title)+after;
@@ -55,7 +57,7 @@ function brandPage(html,path){
 export async function applyLiveBrand(source,out){
  const path=join(out,'tools','brand-icon.webp'),logoBytes=await readFile(path);
  if(createHash('sha256').update(logoBytes).digest('hex')!==brandProfile.logoSha256)throw Error('Production YorpHives mark differs from the bundled mark.');
- await cp(join(source,'live-brand.css'),join(out,'live-brand.css'));
+ for(const name of ['live-brand.css','gallery.css'])await cp(join(source,name),join(out,name));
  let count=0;
  async function walk(dir){
   for(const f of await readdir(dir,{withFileTypes:true})){
@@ -68,6 +70,6 @@ export async function applyLiveBrand(source,out){
   }
  }
  await walk(out);
- await writeFile(join(out,'live-brand-profile.json'),JSON.stringify({...brandProfile,styledPages:count,metricsEnabled:false},null,2)+'\n');
+ await writeFile(join(out,'live-brand-profile.json'),JSON.stringify({...brandProfile,styledPages:count,theme:'gallery-v1',metricsEnabled:false},null,2)+'\n');
  return count;
 }
