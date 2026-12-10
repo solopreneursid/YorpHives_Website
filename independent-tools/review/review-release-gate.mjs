@@ -19,8 +19,12 @@ export async function verifyReview(dir){
  assert.ok(provenance.blockers.length>0&&provenance.firstParty.some(t=>t.name==='Document Scanner'));
  assert.ok(['pdf-lib','jsqr'].every(name=>provenance.bundledPackages.includes(name)),'Remaining engine provenance must be explicit.');
  const files=await walk(root);
+ assert.deepEqual(files.filter(p=>p.startsWith('vendor/')&&p.endsWith('.mjs')).sort(),['vendor/pdf-lib.mjs'],'Unlisted vendored code must not ship.');
+ assert.deepEqual(files.filter(p=>/^assets\/[^/]+\.mjs$/.test(p)).sort(),['assets/jsqr.mjs'],'Unlisted compiled runtime must not ship.');
+ assert.ok(!files.includes('vendor/licenses/qrcode-LICENSE.txt'),'The retired QR encoder is not part of this release.');
+
  assert.ok(!files.some(p=>p==='data-adapted.mjs'||p==='assets/pica-resize.mjs'||/^(?:notices\/)?upstream\/(?:omni-tools|cyberchef|pica|squoosh|jsbarcode)\//.test(p)),'Removed third-party implementation leaked into the preview.');
- assert.ok(!['papaparse','fflate','docx','buffer','jsbarcode'].some(name=>provenance.bundledPackages.includes(name)),'Retired package still listed in preview.');
+ assert.ok(!['papaparse','fflate','docx','buffer','jsbarcode','qrcode-generator'].some(name=>provenance.bundledPackages.includes(name)),'Retired package still listed in preview.');
  assert.ok(!files.some(p=>/^assets\/(?:data|office|jsbarcode)\.mjs(?:\.|$)/.test(p)),'Retired Office or ZIP runtime bundle shipped.');
  assert.ok(files.includes('zip-write.mjs')&&files.includes('word-write.mjs')&&files.includes('barcode-write.mjs'),'Original format engines are missing.');
 assert.ok(!files.some(p=>/^(internal-pdf-thumbnails|internal-audio-edit|internal-audio-ui|sevenzip-local|sevenzip-worker|sevenzip-ui|sevenzip-reader|sevenzip-extract-worker|sevenzip-extract-ui)\.mjs$/.test(p)),'Internal engines must not be hosted');const known=new Set(manifest.files.map(f=>f.path));assert.equal(known.size,manifest.files.length);

@@ -29,8 +29,17 @@ const vectors=[
   await page.locator('[name=barcodeFormat]').selectOption('EAN13');await page.locator('[name=text]').fill('5901234123456');
   await page.locator('#run').click();await page.getByText(/check digit is incorrect/).waitFor();
   assert.equal(await page.locator('#download').isVisible(),false);
-  assert.equal(requests.some(([ver,u])=>ver!=='GET'||/jsbarcode|\/assets\/(?:data|office)\.mjs/.test(u)),false);
-  if(folder)await fs.writeFile(path.join(folder,'expected.json'),JSON.stringify(vectors));
-  console.log('Generated six PNGs from the existing barcode page, check-digit rejection passed, no retired vendor assets loaded.');
+  await page.goto(new URL('tools/qr-code-generator/',base).href);
+  const qr=['https://yorphives.com/free-tools','Français नमस्ते 世界 😀','X'.repeat(139),'Y'.repeat(650),'Z'.repeat(1000)];
+  for(const [i,value] of qr.entries()){
+   await page.locator('[name=text]').fill(value);await page.locator('#run').click();
+   const link=page.locator('#download');await link.waitFor({timeout:15000});
+   const [d]=await Promise.all([page.waitForEvent('download'),link.click()]);
+   const parts=[];for await(const part of await d.createReadStream())parts.push(part);
+   if(folder)await fs.writeFile(path.join(folder,'qr-'+i+'.png'),Buffer.concat(parts));
+  }
+  assert.equal(requests.some(([ver,u])=>ver!=='GET'||/jsbarcode|\/vendor\/qrcode-generator|\/assets\/(?:data|office)\.mjs/.test(u)),false);
+  if(folder){await fs.writeFile(path.join(folder,'expected.json'),JSON.stringify(vectors));await fs.writeFile(path.join(folder,'expected-qr.json'),JSON.stringify(qr));}
+  console.log('Generated six linear barcodes and five QR PNGs from existing pages with no retired vendor assets loaded.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

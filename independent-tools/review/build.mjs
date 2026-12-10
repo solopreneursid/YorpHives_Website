@@ -21,7 +21,12 @@ const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=re
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
 for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','safe-zip.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs','workspace-ui.mjs'])await cp(join(src,name),join(out,name));
 for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','json-table.mjs','plans.html','plans.mjs','studio-ops.mjs','batch-file-core.mjs','zip-write.mjs','word-write.mjs','csv-clean-core.mjs','office-reader.mjs','pdf-money.mjs','business-proposal.mjs','business-templates.mjs','business-engine.mjs','text-extra.mjs','zip-extract.mjs','spreadsheet-engine.mjs','image-transform.mjs','pdf-form-sign.mjs','qr-engine.mjs','replacement-engine.mjs','code-scanner.mjs','barcode-write.mjs','svg-raster.mjs','universal-core.mjs','universal-worker.mjs','universal-ui.mjs','universal.css','archive-convert.mjs','universal-extension.mjs','conversion-presets.mjs','file-workflows.mjs','pcm-wav.mjs','audio-dsp.mjs','pcm-worker.mjs','archive-batch.mjs','productivity-core.mjs','productivity.mjs','productivity.css','file-handoff.mjs','workspace-studio.mjs','edit-history.mjs','pdf-comments.mjs','pdf-markup.mjs','markup-ui.mjs','icc-inspect.mjs','png-profile.mjs','photo-adjust.mjs','workspace-studio.css','local-projects.mjs','project-settings.mjs','offline-client.mjs','language.mjs','interface-strings.mjs','sponsors.html','sponsor-proposal.mjs','install-app.mjs','tool-languages.mjs','usage-metrics.mjs','usage-settings.mjs'])await cp(join(root,name),join(out,name));
-await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
+// Explicitly publish only the outstanding PDF runtime and its required notices.
+await mkdir(join(out,'vendor','licenses'),{recursive:true});
+await cp(join(src,'vendor','NOTICES.txt'),join(out,'vendor','NOTICES.txt'));
+for(const name of ['-pdf-lib-standard-fonts.txt','-pdf-lib-upng.txt','pako.txt','tslib.txt']){
+ await cp(join(src,'vendor','licenses',name),join(out,'vendor','licenses',name));
+}
 // Use the exact registry release bundle, covered by the audit and retained notices.
 await cp(join(modules,'pdf-lib/dist/pdf-lib.esm.min.js'),join(out,'vendor/pdf-lib.mjs'));
 await cp(join(modules,'pdf-lib/LICENSE.md'),join(out,'vendor/licenses/pdf-lib.txt')).catch(async e=>{if(e.code!=='ENOENT')throw e;await cp(join(modules,'pdf-lib/LICENSE'),join(out,'vendor/licenses/pdf-lib.txt'));});

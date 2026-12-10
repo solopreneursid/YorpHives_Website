@@ -1,7 +1,7 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-const removed=['OmniTools JSON adaptation','CyberChef JSON/URL adaptations','Papa Parse CSV format detection','Pica image resampling','Squoosh crop geometry','fflate ZIP packaging','docx Word export and its bundled dependencies','JsBarcode linear barcode generation'];
+const removed=['OmniTools JSON adaptation','CyberChef JSON/URL adaptations','Papa Parse CSV format detection','Pica image resampling','Squoosh crop geometry','fflate ZIP packaging','docx Word export and its bundled dependencies','JsBarcode linear barcode generation','vendor QR Code Generator'];
 const blockers=[
  {name:'General PDF editing',code:'pdf-lib',detail:'Existing page editing, merging and forms still use a bundled library. The new scanner and photo writer do not replace those capabilities.'},
  {name:'QR reading',code:'jsQR',detail:'The QR reader still uses a bundled decoder. Linear barcode generation and QR generation are different tools.'},
@@ -10,6 +10,7 @@ const blockers=[
 const firstParty=[
  {name:'ZIP creation and archive conversion',href:'/tools/file-workflows/',detail:'Original ZIP record and CRC validation code; compression and decompression use standard browser streams.'},
  {name:'Word and Excel exports',href:'/tools/text-docx/',detail:'Original Office Open XML writers for text documents and text-cell spreadsheets. No Office runtime bundle.'},
+ {name:'QR Code generator',href:'/tools/qr-code-generator/',detail:'Original QR Model 2 encoding, masking and Reed–Solomon parity. The separate QR reader is still third-party.'},
  {name:'Barcode generator',href:'/tools/barcode-generator/',detail:'Original standard Code 128, Code 39 and EAN-13 encoding and PNG rendering.'},
  {name:'Document Scanner',href:'/engine-studio/document-scan/',detail:'Page outline estimate, editable corners, perspective correction and PNG or PDF output.'},
  {name:'Image Fit',href:'/engine-studio/image-fit/',detail:'Quality search within a file-size target; relies on browser picture codecs.'},
