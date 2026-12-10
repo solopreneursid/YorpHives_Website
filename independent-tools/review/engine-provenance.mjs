@@ -6,6 +6,12 @@ const removed=[
  {name:'Unfinished PDF and image operations',detail:'PDF-to-image and PDF-to-text conversion, OCR, redaction, comparison, HEIC conversion and background removal are not offered.'}
 ];
 const firstParty=[
+ {name:'Shopify Payout Auditor',href:'/commercial/shopify-payout-auditor/',detail:'Exact-decimal CSV matching with reviewable references and exceptions. No bank connection.'},
+ {name:'Google Shopping Feed Change Auditor',href:'/commercial/feed-change-auditor/',detail:'Original comparison and selected documented product-data checks. No upload or approval prediction.'},
+ {name:'Chargeback Evidence Pack',href:'/commercial/chargeback-evidence-pack/',detail:'Original checklist and local bundle writer; no processor connection or submission.'},
+ {name:'Shipping Bill Auditor',href:'/commercial/shipping-bill-auditor/',detail:'Original comparison of supplied invoice and rate-sheet rows without live carrier prices.'},
+ {name:'Stock Reorder Planner',href:'/commercial/stock-reorder-planner/',detail:'Original stock and budget calculations based on supplied demand, stock and supplier assumptions.'},
+ {name:'Flooring Plan-to-Quote',href:'/commercial/flooring-plan-to-quote/',detail:'Original scale, room area and material estimate calculations.'},
  {name:'Compress PDF',href:'/engine-studio/pdf-compress/',detail:'Original PDF index and object rewrite. Compresses raw page streams without changing their contents and optionally recompresses supported RGB JPEGs. No page flattening or bundled PDF library.'},
  {name:'Batch Image Fit',href:'/engine-studio/batch-image-fit/',detail:'Original quality scoring and per-file target search, with measured sizes and a ZIP report. Images use standard browser codecs.'},
  {name:'CSV Reconcile',href:'/engine-studio/csv-reconcile/',detail:'Original record matching and difference reports. Ambiguous keys are excluded from automatic pairing.'},

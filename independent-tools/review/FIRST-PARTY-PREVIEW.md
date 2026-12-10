@@ -50,3 +50,18 @@ PDF_QA=/tmp/pdf-fixtures node engine-studio/pdf-compress-browser.test.cjs
 ```
 
 The independent integration check compares selectable text and image properties with Poppler, and page layout, links, outline, colors and exact lossless render with MuPDF. Pillow, ReportLab, MuPDF, Poppler and Playwright are test-only. They are absent from the delivered artifact.
+
+## Six business workspaces
+
+The owner-only preview exposes free results and complete downloads. Separate local workers lazily load an original engine only when the visitor uses it. Synthetic examples run without external accounts; their downloads are marked as samples and selecting real files cannot mix them with the example.
+
+| Tool | Implemented scope |
+| --- | --- |
+| Shopify Payout Auditor | Compare one storefront’s Shopify payout CSV and one bank CSV (optional Shopify transaction detail); keeps source-record references and flags uncertain matches for review. No FX or account connection. |
+| Google Shopping Feed Change Auditor | Compare a product feed’s earlier and later CSV/TSV snapshots; flag new/resolved issues with selected rules and structural GTIN check. No fetching product URLs, eligibility claims, or submission. |
+| Chargeback Evidence Pack | Organize existing attachments and the user's factual timeline for manual review, with a reason-specific checklist. No deadline inference or processor submission; no attachment-content redaction. |
+| Shipping Bill Auditor | Match supplied invoice and contract-rate CSVs under a documented schema; flag possible duplicates, charges, and optional weight-reference differences. No carrier-account integration or refund calculation. |
+| Stock Reorder Planner | Budget- and case-pack-aware draft purchase list from historical sales and supplied stock, lead times and SKU costs. Estimates only; no forecasting guarantee or automatic orders. |
+| Flooring Plan-to-Quote | Calibrate a raster floor plan, trace named regions or enter manual room dimensions, and estimate area, waste, boxes, and optional costs. No PDF rendering or survey certification. |
+
+Verification: `node --test commercial/*.test.mjs`, `node build.mjs`, and `node commercial/suite-browser.test.cjs` against the local static build. The browser suite verifies actual downloads with independent Python CSV/ZIP readers, navigation, mobile, the synthetic-data boundary and network observations. No new runtime packages, paid APIs, production changes or tracking were introduced.

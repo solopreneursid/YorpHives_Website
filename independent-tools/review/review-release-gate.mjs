@@ -20,6 +20,11 @@ export async function verifyReview(dir){
  assert.equal(manifest.revision,provenance.revision);
  const files=await walk(root),exists=new Set(files),studio=await json('studio-manifest.json');
  assert.equal(studio.cardCount,manifest.studioCardCount);
+ assert.equal(manifest.commercialToolCount,6);
+ for(const id of ['shopify-payout-auditor','feed-change-auditor','chargeback-evidence-pack','shipping-bill-auditor','stock-reorder-planner','flooring-plan-to-quote']){
+  assert.ok(exists.has('commercial/'+id+'/index.html')&&exists.has('commercial/'+id+'.mjs'),id);
+  assert.match(await readFile(join(root,'commercial',id,'index.html'),'utf8'),/noindex,nofollow/);
+ }
  assert.equal(studio.cardCount,studio.routes.length);
  assert.ok(studio.cardCount>0&&studio.cardCount<34);
  assert.ok(!files.some(p=>/^(vendor|notices\/upstream|upstream)\/|^assets\/.*\.m?js$|\.(?:wasm|onnx)$/i.test(p)),'No vendored or advanced runtime may ship.');
@@ -33,7 +38,7 @@ export async function verifyReview(dir){
  }
  for(const p of ['index.html','tools/index.html','directory.html','freemium-preview/replacements.html']){
   const html=await readFile(join(root,p),'utf8');assert.doesNotMatch(html,/In qualification|Some options pending|OCR pending|Browse other existing search-visible tools/);
-  for(const match of html.matchAll(/href="\/((?:tools|engine-studio)\/[^"]+)"/g)){
+  for(const match of html.matchAll(/href="\/((?:tools|engine-studio|commercial)\/[^"]+)"/g)){
    const f=match[1];assert.ok(exists.has(f)||exists.has(f+'index.html'),'Missing visible link '+p+' -> '+f);
   }
  }

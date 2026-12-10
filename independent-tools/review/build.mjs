@@ -15,6 +15,7 @@ import {addGrowth} from './growth-build.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 import {addEngineStudio} from './engine-studio/build.mjs';
 import {studios} from './engine-studio/specs.mjs';
+import {buildCommercial,specList as commercial} from './commercial/build.mjs';
 import {writeEngineProvenance} from './engine-provenance.mjs';
 import {barcodePattern} from './barcode-write.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist');
@@ -42,7 +43,7 @@ for(const [slug,name,category,kind,operation,description] of catalog){
  const related=metadata.candidates.find(x=>x.slug===slug).related.map(path=>{const t=metadata.candidates.find(x=>x.path===path);return '<li><a href="'+escape(path)+'">'+escape(t.title)+'</a></li>';}).join('');
  await writeFile(join(d,'index.html'),copy.replace('</head>',productivityHead+'</head>').replace('<footer>','<section aria-label="Related tools"><h2>Related tools</h2><ul>'+related+'</ul></section><footer>'));
 }
-const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+[...catalog.map(t=>({path:'/tools/'+t[0]+'/',title:t[1],description:t[5]})),...studios].sort((a,b)=>a.title.localeCompare(b.title,'en')).map(t=>'<li><a href="'+escape(t.path)+'">'+escape(t.title)+'</a> — '+escape(t.description)+'</li>').join('')+'</ul></main></body></html>';
+const directory='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool directory | YorpHives</title><link rel="stylesheet" href="/style.css"></head><body><main><h1>All available review tools</h1><p><a href="/">Interactive directory</a></p><ul>'+[...catalog.map(t=>({path:'/tools/'+t[0]+'/',title:t[1],description:t[5]})),...studios,...commercial].sort((a,b)=>a.title.localeCompare(b.title,'en')).map(t=>'<li><a href="'+escape(t.path)+'">'+escape(t.title)+'</a> — '+escape(t.description)+'</li>').join('')+'</ul></main></body></html>';
 await writeFile(join(out,'directory.html'),directory);
 await writeFile(join(out,'index.html'),template.replace('<footer>','<footer><a href="/directory.html">All tool pages</a> · '));
 await writeFile(join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
@@ -64,6 +65,7 @@ await writeFile(join(out,'tools','file-workflows','index.html'),(await readFile(
 await mkdir(join(out,'tools','settings'),{recursive:true});await cp(join(root,'productivity-settings.html'),join(out,'tools','settings','index.html'));
 for(const [kind,title,slug] of [['photo','Photo workspace','photo-workspace']]){const d=join(out,'tools',slug);await mkdir(d,{recursive:true});const page=(await readFile(join(root,'workspace-studio.html'),'utf8')).replaceAll('STUDIO_TITLE',title).replace('/workspace-studio.mjs','/photo-workspace.mjs').replace('data-kind="KIND"','data-kind="'+kind+'"').replace('</head>',productivityHead+'</head>');await writeFile(join(d,'index.html'),page);}
 await addEngineStudio(root,out);
+await buildCommercial(root,out);
 await writeEngineProvenance(out,process.env.GITHUB_SHA||'local');
 const studio=await restoreStudioDirectory(root,out,{showEngineStudio:true});
 await addGrowth(root,out,metadata);
@@ -71,7 +73,7 @@ await writeFile(join(out,'launch-metadata.json'),JSON.stringify(metadata,null,2)
 await writeFile(join(out,'sponsor-policy.json'),JSON.stringify(validateSponsorPolicy(),null,2));await buildPwa(out);await buildOffline(out);
 async function walk(d){let result=[];for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory())result.push(...await walk(p));else if(e.isFile())result.push(p);}return result;}
 const files=[];for(const p of await walk(out)){const b=await readFile(p);if(b.length>25*1024*1024)throw Error('Oversized preview file');files.push({path:relative(out,p),bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}
-const manifest={scope:'first-party-only private preview; not a production release',revision:process.env.GITHUB_SHA||'local',runtimeDependencies:[],notices:[],files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true,toolCount:catalog.length,universalConverter:{path:'/tools/converter/',sharesExistingEngines:true,previewOnly:true},studioCardCount:studio.cardCount,commercialPolicy:planPolicy};
+const manifest={scope:'first-party-only private preview; not a production release',revision:process.env.GITHUB_SHA||'local',runtimeDependencies:[],notices:[],files,excluded:['advanced WASM codecs','QPDF WASM','OCR','OpenCV','ONNX','FFmpeg','LibreOffice','Ajv runtime','ExcelJS'],noUpload:true,toolCount:catalog.length,commercialToolCount:commercial.length,universalConverter:{path:'/tools/converter/',sharesExistingEngines:true,previewOnly:true},studioCardCount:studio.cardCount,commercialPolicy:planPolicy};
 await writeFile(join(out,'release-manifest.json'),JSON.stringify(manifest,null,2));
 await verifyReview(out);
 console.log('OWNED PREVIEW BUILD READY',files.length);

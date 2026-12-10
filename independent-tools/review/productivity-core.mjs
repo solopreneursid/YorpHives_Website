@@ -1,7 +1,8 @@
 import {localizedTitles} from './tool-languages.mjs';
 import {catalog} from './catalog.mjs';
 import {studios} from './engine-studio/specs.mjs';
-export const tools=Object.freeze([...catalog,['converter','File converter','Files','','','Convert supported files in batches.'],['file-workflows','File workflows','Files','','','Archives and checksums.'],['photo-workspace','Photo workspace','Image','','','Crop, rotate, flip, resize and convert images.']].map(([id,title,category,,,description])=>({id,title,category,description,path:'/tools/'+id+'/'})).concat(studios.map(t=>({...t,newStudio:true}))));
+import {commercial} from './commercial/specs.mjs';
+export const tools=Object.freeze([...catalog,['converter','File converter','Files','','','Convert supported files in batches.'],['file-workflows','File workflows','Files','','','Archives and checksums.'],['photo-workspace','Photo workspace','Image','','','Crop, rotate, flip, resize and convert images.']].map(([id,title,category,,,description])=>({id,title,category,description,path:'/tools/'+id+'/'})).concat(studios.map(t=>({...t,newStudio:true})),commercial));
 export const getTool=id=>tools.find(t=>t.id===id);
 export const quick=['converter','photo-workspace','images-to-pdf','image-compress','image-convert','csv-cleaner','json-format','sha256'].map(getTool);
 const norm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
