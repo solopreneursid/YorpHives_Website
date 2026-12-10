@@ -7,7 +7,7 @@ import {productivityHead} from './productivity-markup.mjs';
 import {workbenchShell} from './workbench-markup.mjs';
 import {mapped,additions,qualificationOnly} from './studio-engine-map.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export async function restoreStudioDirectory(root,out,{internalRoutes=null}={}){
+export async function restoreStudioDirectory(root,out,{internalRoutes=null,showEngineStudio=false}={}){
  const base=join(root,'original-ui'),config=JSON.parse(await readFile(join(base,'freemium-preview/studios.json'),'utf8'));
  const byId=new Map(catalog.map(t=>[t[0],t]));
  const cards=config.groups.flatMap(g=>g.cards);
@@ -43,7 +43,7 @@ export async function restoreStudioDirectory(root,out,{internalRoutes=null}={}){
   return start+'<button type="button" class="ys-card-main ys-dialog-trigger" data-ys-open="'+esc(id)+'" aria-haspopup="dialog" aria-controls="'+esc(id)+'">'+head+'<span class="ys-arrow" aria-hidden="true">↗</span></button><dialog class="ys-picker" id="'+esc(id)+'" aria-labelledby="'+esc(id)+'-title"><div class="ys-picker-head"><div>'+icon(g)+'<h3 id="'+esc(id)+'-title">'+esc(c.title)+'</h3></div><button type="button" class="ys-picker-close" data-ys-close aria-label="Close tool options">×</button></div><p class="ys-picker-description">'+esc(c.description)+'</p><div class="ys-actions">'+c.actions.map(a=>a.available?active(a):'<span class="ys-unavailable"><span>'+esc(a.label)+'</span><small>Not yet available</small></span>').join('')+'</div></dialog></article>';
  }
  const sections=config.groups.map(g=>'<section class="ys-group" data-ys-group="'+esc(g.id)+'" aria-labelledby="ys-group-'+esc(g.id)+'"><header class="ys-group-header"><div><p class="ys-kicker">'+esc(g.icon)+' / WORKSPACE</p><h2 id="ys-group-'+esc(g.id)+'">'+esc(g.title)+'</h2><p>'+esc(g.description)+'</p></div><span class="ys-count">'+g.cards.length+(g.cards.length===1?' task':' tasks')+'</span></header><div class="ys-grid">'+g.cards.map(c=>card(c,g)).join('')+'</div></section>').join('');
- const shell=workbenchShell({groups:config.groups,toolCount:catalog.length+(internalRoutes?Object.keys(internalRoutes).length:0),sections,internalRoutes,productivityHead,escape:esc,toolTitle:id=>byId.get(id)?.[1]});
+ const shell=workbenchShell({groups:config.groups,toolCount:catalog.length+(internalRoutes?Object.keys(internalRoutes).length:0),sections,internalRoutes,showEngineStudio,productivityHead,escape:esc,toolTitle:id=>byId.get(id)?.[1]});
  await mkdir(join(out,'freemium-preview'),{recursive:true});await mkdir(join(out,'tools'),{recursive:true});
  for(const p of ['studios.css','studios.mjs'])await cp(join(base,'freemium-preview',p),join(out,'freemium-preview',p));
  for(const p of ['directory-next.css','brand-icon.webp','save-tool.mjs'])await cp(join(base,'tools',p),join(out,'tools',p));

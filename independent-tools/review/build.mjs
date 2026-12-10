@@ -14,6 +14,7 @@ import {buildPwa} from './pwa-build.mjs';
 import {validateSponsorPolicy} from './sponsor-policy.mjs';
 import {addGrowth} from './growth-build.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
+import {addEngineStudio} from './engine-studio/build.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
 for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs','workspace-ui.mjs'])await cp(join(src,name),join(out,name));
@@ -108,7 +109,8 @@ await mkdir(join(out,'tools','file-workflows'),{recursive:true});
 await writeFile(join(out,'tools','file-workflows','index.html'),(await readFile(join(root,'file-workflows.html'),'utf8')).replace('</head>',productivityHead+'</head>'));
 await mkdir(join(out,'tools','settings'),{recursive:true});await cp(join(root,'productivity-settings.html'),join(out,'tools','settings','index.html'));
 for(const [kind,title,slug] of [['pdf','PDF workspace','pdf-workspace'],['photo','Photo workspace','photo-workspace']]){const d=join(out,'tools',slug);await mkdir(d,{recursive:true});const page=(await readFile(join(root,'workspace-studio.html'),'utf8')).replaceAll('STUDIO_TITLE',title).replace('data-kind="KIND"','data-kind="'+kind+'"').replace('</head>',productivityHead+'</head>');await writeFile(join(d,'index.html'),page);}
-await restoreStudioDirectory(root,out);
+await addEngineStudio(root,out);
+await restoreStudioDirectory(root,out,{showEngineStudio:true});
 await addGrowth(root,out,metadata);
 await writeFile(join(out,'launch-metadata.json'),JSON.stringify(metadata,null,2));
 await writeFile(join(out,'sponsor-policy.json'),JSON.stringify(validateSponsorPolicy(),null,2));await buildPwa(out);await buildOffline(out);

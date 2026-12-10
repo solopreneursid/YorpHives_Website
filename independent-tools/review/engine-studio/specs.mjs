@@ -1,0 +1,5 @@
+export const studios=[
+ {id:'image-fit',title:'Image Fit',category:'Image',icon:'IMG',label:'01 / Image',description:'Reach a file-size target without guessing at the quality slider.',keywords:'reduce photos image compress target kb png jpg jpeg webp resize',workspace:'Pick an image',note:'JPG, PNG or WebP · 12 MB · animation is not supported.'},
+ {id:'photo-pdf',title:'Photo to PDF',category:'PDF',icon:'PDF',label:'02 / Document',description:'Arrange photos into a clean, print-ready PDF in the order you choose.',keywords:'image pictures jpeg png pdf combine scanned files compose print a4 letter',workspace:'Add your pages',note:'Up to 20 JPG, PNG or WebP images · 12 MB each · 60 MB total.'},
+ {id:'data-clean',title:'CSV Cleanroom',category:'Data',icon:'CSV',label:'03 / Data',description:'Clean a CSV, inspect its columns and export a safer copy.',keywords:'clean csv spreadsheet trim deduplicate profile data tsv delimiter duplicates rows table',workspace:'Open a data file',note:'UTF-8 CSV or TSV · 2 MB · header row required.'}
+].map(x=>Object.freeze({...x,path:'/engine-studio/'+x.id+'/'}));

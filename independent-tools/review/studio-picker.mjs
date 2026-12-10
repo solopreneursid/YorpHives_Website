@@ -4,6 +4,9 @@ const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const storage=()=>{try{return localStorage;}catch{return null;}};
 const key=id=>'tools/'+id+'/';
+const newStudios=document.body.dataset.engineStudio==='true'
+ ? (await import('/engine-studio/specs.mjs')).studios.map(s=>({...s,newStudio:true,path:new URL('../engine-studio/'+s.id+'/',import.meta.url).pathname}))
+ : [];
 for(const root of document.querySelectorAll('[data-yh-studios]')){
  const input=root.querySelector('#ys-search'),clear=root.querySelector('[data-ys-clear]'),status=root.querySelector('[data-ys-status]'),empty=root.querySelector('[data-ys-empty]');
  const result=root.querySelector('[data-ft-search-results]'),list=root.querySelector('[data-ft-result-list]'),title=root.querySelector('#ft-search-results');
@@ -37,7 +40,10 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
    group.hidden=!visible;total+=visible;
   }
   let hits=[];
-  if(query.length){hits=searchTools(input.value).filter(t=>filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id)));}
+  if(query.length){
+   const built=filter==='all'?newStudios.filter(s=>matches(query,[s.title,s.description,s.keywords].join(' '))):[];
+   hits=[...built,...searchTools(input.value).filter(t=>filter==='all'||(filter==='saved'?saved.has(key(t.id)):allowed.get(filter)?.has(t.id)))];
+  }
   else if(filter==='saved'){hits=[...saved].map(p=>getTool(p.split('/')[1])).filter(Boolean);}
   if(result){
    result.hidden=!hits.length;
@@ -46,7 +52,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
    list.replaceChildren();
    for(const t of hits){
     const card=make('div',undefined,'ft-result'),a=make('a',t.title);
-    a.href=t.path;a.append(make('small',t.category));card.append(a,pin(t.id,t.title));list.append(card);
+    a.href=t.path;a.append(make('small',t.category+(t.newStudio?' · New workspace':'')));card.append(a);if(!t.newStudio)card.append(pin(t.id,t.title));list.append(card);
    }
    if(active){
     const newFocus=[...list.querySelectorAll('[data-ft-pin]')].find(b=>b.dataset.ftPin===active);
