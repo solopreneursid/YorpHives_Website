@@ -7,6 +7,7 @@ import {importTable,sharedKeys,reconcile,spreadsheet} from './reconcile.mjs';
 import {mixWav,waveform} from './audio-studio.mjs';
 import {parseWav} from '../pcm-wav.mjs';
 import {makeZip} from '../zip-write.mjs';
+import {optimizePdf} from './pdf-compress.mjs';
 
 
 function canvas(width,height,opaque=false){
@@ -178,6 +179,11 @@ self.onmessage=async ({data})=>{
   else if(tool==='batch-image-fit')result=await batchImages(files,settings,progress);
   else if(tool==='csv-reconcile'||tool==='reconcile-inspect')result=await csvReview(tool,files,settings);
   else if(tool==='wav-audio'||tool==='wav-inspect')result=await audioReview(tool,files,settings);
+  else if(tool==='pdf-compress'){
+   requireFiles(files,1,24*MiB);
+   result=await optimizePdf(new Uint8Array(await files[0].arrayBuffer()),settings,progress);
+   result.filename=(files[0].name.replace(/\.pdf$/i,'').replace(/[\x00-\x1f\x7f/\\]/g,'-').slice(0,80)||'document')+'-compressed.pdf';
+  }
   else throw Error('Unknown studio tool.');
   self.postMessage({result});
  }catch(error){self.postMessage({error:error instanceof Error?error.message:'Processing failed.'});}

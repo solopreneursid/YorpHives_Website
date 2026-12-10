@@ -3,9 +3,10 @@ import {join} from 'node:path';
 
 const removed=[
  {name:'General PDF editing',detail:'Merge, split, reorder, forms, metadata and signing were removed from this preview. Creating a new PDF does not edit an existing PDF.'},
- {name:'Unfinished PDF and image operations',detail:'Advanced PDF compression, PDF-to-image and PDF-to-text conversion, OCR, redaction, comparison, HEIC conversion and background removal are not offered.'}
+ {name:'Unfinished PDF and image operations',detail:'PDF-to-image and PDF-to-text conversion, OCR, redaction, comparison, HEIC conversion and background removal are not offered.'}
 ];
 const firstParty=[
+ {name:'Compress PDF',href:'/engine-studio/pdf-compress/',detail:'Original PDF index and object rewrite. Compresses raw page streams without changing their contents and optionally recompresses supported RGB JPEGs. No page flattening or bundled PDF library.'},
  {name:'Batch Image Fit',href:'/engine-studio/batch-image-fit/',detail:'Original quality scoring and per-file target search, with measured sizes and a ZIP report. Images use standard browser codecs.'},
  {name:'CSV Reconcile',href:'/engine-studio/csv-reconcile/',detail:'Original record matching and difference reports. Ambiguous keys are excluded from automatic pairing.'},
  {name:'WAV Audio Studio',href:'/engine-studio/wav-audio/',detail:'Original PCM processing, waveform, trim, resampling, overlap and level adjustment.'},

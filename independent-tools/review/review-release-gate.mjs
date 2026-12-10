@@ -23,7 +23,7 @@ export async function verifyReview(dir){
  assert.equal(studio.cardCount,studio.routes.length);
  assert.ok(studio.cardCount>0&&studio.cardCount<34);
  assert.ok(!files.some(p=>/^(vendor|notices\/upstream|upstream)\/|^assets\/.*\.m?js$|\.(?:wasm|onnx)$/i.test(p)),'No vendored or advanced runtime may ship.');
- for(const f of ['zip-write.mjs','word-write.mjs','barcode-write.mjs','qr-read.mjs','pdf-output.mjs','engine-studio/reconcile.mjs','engine-studio/audio-studio.mjs'])assert.ok(exists.has(f),f);
+ for(const f of ['zip-write.mjs','word-write.mjs','barcode-write.mjs','qr-read.mjs','pdf-output.mjs','engine-studio/reconcile.mjs','engine-studio/audio-studio.mjs','engine-studio/pdf-syntax.mjs','engine-studio/pdf-compress.mjs'])assert.ok(exists.has(f),f);
  const retired=/^tools\/(?:pdf-(?:merge|select|rotate|optimize|number|watermark|metadata|remove-pages|page-counter|flatten|visual-signature|form-filler|workspace|redaction|compare)|ai-background-remover|image-ocr|heic-to-jpg)\//;
  assert.ok(!files.some(p=>retired.test(p)),'An excluded route is still emitted.');
  assert.ok(!exists.has('legacy-tools.html'));

@@ -12,6 +12,7 @@ export function recommendations(rows){
  if(!rows.length||rows.some(r=>!r.format))return [];
  const ids=[],all=predicate=>rows.every(r=>predicate(r.format)),max=1048576,total=rows.reduce((n,r)=>n+(r.bytes||0),0),each=Math.max(...rows.map(r=>r.bytes||0));
  if(all(f=>['jpg','png','webp'].includes(f))&&each<=12*max)ids.push('batch-image-fit');
+ if(rows.length===1&&all(f=>f==='pdf'))ids.push('pdf-compress');
  if(rows.length===2&&all(f=>f==='csv')&&each<=2*max)ids.push('csv-reconcile');
  if(rows.length<=8&&all(f=>f==='wav')&&total<=24*max)ids.push('wav-audio');
  if(rows.every(r=>r.convertible))ids.push('converter');

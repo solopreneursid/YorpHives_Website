@@ -25,7 +25,7 @@ const fixtures=process.env.OWNED_FIXTURES;
  const textOf=p=>execFileSync('pdftotext',['-layout',p,'-'],{encoding:'utf8'});
  const infoOf=p=>execFileSync('pdfinfo',['-f','1','-l','2',p],{encoding:'utf8'});
  try{
-  await page.goto(base+'/');assert.equal(await page.locator('[data-ys-card]').count(),24);
+  await page.goto(base+'/');assert.equal(await page.locator('[data-ys-card]').count(),25);
   await page.locator('#ys-search').fill('merge PDF');
   await page.locator('[data-ys-empty]').waitFor();await page.locator('#ys-search').fill('');
   assert.equal((await page.request.get(base+'/tools/pdf-merge/')).status(),404);

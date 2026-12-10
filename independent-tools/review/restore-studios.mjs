@@ -15,6 +15,7 @@ export async function restoreStudioDirectory(root,out,{internalRoutes=null,showE
  const used=new Set(),routes=[];
  const retired=[];
  const descriptions={
+  'compress-pdf':['Compress PDF','Make supported PDFs smaller without flattening text.'],
   'convert-pdf':['Create a PDF','Make a PDF from photos or export text from Word and Excel.'],
   'scan-ocr':['Document Scanner','Straighten a photographed page and save it as PNG or PDF.'],
   'image-converter':['Image converter','Convert JPEG, PNG, WebP, or supported SVG. Batch options are available.']
@@ -36,6 +37,7 @@ export async function restoreStudioDirectory(root,out,{internalRoutes=null,showE
    if(seen.has(target)||!byId.has(target))continue;
    seen.add(target);used.add(target);const t=byId.get(target);actions.push({id:target,label:t[1],available:true,href:'/tools/'+target+'/'});
   }
+  if(showEngineStudio&&c.id==='compress-pdf'&&!internalRoutes)actions.push({id:'pdf-compress',label:'Compress PDF',available:true,href:'/engine-studio/pdf-compress/'});
   if(showEngineStudio&&c.id==='scan-ocr'&&!internalRoutes)actions.push({id:'document-scan',label:'Open Document Scanner',available:true,href:'/engine-studio/document-scan/'});
   if(!internalRoutes&&descriptions[c.id])[c.title,c.description]=descriptions[c.id];
   c.actions=actions;if(actions.length)routes.push({card:c.id,operations:actions.map(a=>a.id),actions});

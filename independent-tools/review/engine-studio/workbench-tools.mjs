@@ -1,6 +1,6 @@
 import {receiveFiles} from '../file-handoff.mjs';
 const $=id=>document.getElementById(id),kind=document.body.dataset.advanced;
-const csv=kind==='csv-reconcile',wav=kind==='wav-audio',image=kind==='batch-image-fit',mb=1048576;
+const csv=kind==='csv-reconcile',wav=kind==='wav-audio',image=kind==='batch-image-fit',pdf=kind==='pdf-compress',mb=1048576;
 const fields=csv?['earlier','later']:['files'],form=$('options'),status=$('progress');
 let files=[],staged=Object.create(null),inspect=null,job=null,urls=[];
 const el=(tag,text,cls)=>{
@@ -25,6 +25,7 @@ function setControls(){
  const locked=job?.kind==='run';
  for(const id of fields)$(id).disabled=locked;
  for(const item of form.elements)if(![ $('run'),$('cancel'),$('key') ].includes(item))item.disabled=locked;
+ if(pdf)$('edge').disabled=locked||$('mode').value==='lossless';
  if(csv)$('key').disabled=locked||!inspect?.keys?.length;
  $('cancel').hidden=!locked;
  $('run').disabled=Boolean(job)||!files.length||(csv&&(!inspect?.keys?.length||!$('key').value))||(wav&&!inspect);
@@ -74,6 +75,7 @@ function showWave(id,info){
 }
 function settings(){
  const d=new FormData(form),value=id=>String(d.get(id)||''),n=id=>Number(d.get(id)),t=id=>d.has(id),delim=id=>value(id)==='tab'?'\t':value(id);
+ if(pdf)return {mode:value('mode'),edge:n('edge')};
  if(csv)return {key:value('key'),trim:t('trim'),beforeDelimiter:delim('beforeDelimiter'),afterDelimiter:delim('afterDelimiter')};
  if(wav)return {rate:n('rate'),crossfade:n('crossfade'),start:n('start'),end:value('end')===''?null:n('end'),fade:n('fade'),normalize:t('normalize'),noiseProfile:n('noiseProfile')};
  return {format:value('format'),target:n('target')*1024,maxEdge:n('maxEdge'),allowResize:t('allowResize'),includeOver:t('includeOver')};
@@ -114,7 +116,7 @@ function start(command,mode){
 }
 function accept(next){
  stop();clearResult();fileError('');inspect=null;resetKey();$('input-wave').hidden=true;
- const max=csv?2:wav?8:12,total=(csv?4:wav?24:48)*mb,each=(csv?2:wav?24:12)*mb;
+ const max=csv?2:wav?8:pdf?1:12,total=(csv?4:wav||pdf?24:48)*mb,each=(csv?2:wav||pdf?24:12)*mb;
  if(next.length>max||next.some(f=>!f.size||f.size>each)||next.reduce((n,f)=>n+f.size,0)>total){
   files=[];renderQueue();fileError('Too many files, an empty file, or a selection over the stated limit.');status.textContent='Adjust the file selection.';return false;
  }
@@ -122,7 +124,7 @@ function accept(next){
  renderQueue();
  if(csv&&files.length===2)start('reconcile-inspect','inspect');
  else if(wav&&files.length)start('wav-inspect','inspect');
- else status.textContent=files.length?'Files ready. Choose the size limit and format.':'Add files to get started.';
+ else status.textContent=files.length?(pdf?'PDF ready. Choose a compression mode.':'Files ready. Choose the size limit and format.'):'Add files to get started.';
  return true;
 }
 function updatePair(){return accept(staged.earlier&&staged.later?[staged.earlier,staged.later]:[]);}
@@ -160,7 +162,23 @@ function table(title,head,rows){
  grid.append(thead,tbody);box.append(grid);section.append(el('h3',title),box);$('details').append(section);
 }
 function present(r){
- clearResult();const report=r.report, url=setDownload($('download'),r.blob,r.filename);
+ clearResult();
+ if(pdf){
+  $('result').hidden=false;
+  const percent=r.smaller?((1-r.outputSize/r.inputSize)*100).toFixed(1):'0';
+  badges('Original '+fmtBytes(r.inputSize),'Result '+fmtBytes(r.outputSize),percent+'% smaller');
+  if(r.smaller){
+   setDownload($('download'),r.blob,r.filename);$('download').textContent='Download compressed PDF';
+   $('summary').textContent=r.reducedImages+' photo'+(r.reducedImages===1?'':'s')+' recompressed · '+r.compressedStreams+' page stream'+(r.compressedStreams===1?'':'s')+' losslessly compressed.';
+  }else{
+   $('download').hidden=true;
+   $('summary').textContent='No smaller version was found. Keep the original PDF.';
+  }
+  if(r.mode!=='lossless'&&r.skippedImages)$('details').append(el('p',r.skippedImages+' image'+(r.skippedImages===1?' was':'s were')+' left untouched because the format, quality check, or size limit prevented a safe reduction.'));
+  status.textContent=r.smaller?'Ready to download.':'Original unchanged.';
+  return;
+ }
+ const report=r.report, url=setDownload($('download'),r.blob,r.filename);
  $('download').textContent=wav?'Download WAV':'Download ZIP';$('result').hidden=false;
  if(report)setDownload($('report'),new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),image?'image-fit-report.json':'reconciliation-summary.json');
  if(image){

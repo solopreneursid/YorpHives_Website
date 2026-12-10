@@ -19,6 +19,6 @@ function page(s){
 }
 export async function addEngineStudio(source,out){
  const dir=join(out,'engine-studio');await mkdir(dir,{recursive:true});
- for(const name of ['studio.mjs','studio.css','engine-worker.mjs','budget-image.mjs','csv-engine.mjs','photo-pdf.mjs','scan-core.mjs','specs.mjs','reconcile.mjs','audio-studio.mjs','workbench-tools.mjs','workbench-tools.css'])await cp(join(source,'engine-studio',name),join(dir,name));
+ for(const name of ['studio.mjs','studio.css','engine-worker.mjs','budget-image.mjs','csv-engine.mjs','photo-pdf.mjs','scan-core.mjs','specs.mjs','reconcile.mjs','audio-studio.mjs','pdf-syntax.mjs','pdf-compress.mjs','workbench-tools.mjs','workbench-tools.css'])await cp(join(source,'engine-studio',name),join(dir,name));
  for(const s of studios){const folder=join(dir,s.id);await mkdir(folder);await writeFile(join(folder,'index.html'),s.advanced?advancedPage(s):page(s));}
 }

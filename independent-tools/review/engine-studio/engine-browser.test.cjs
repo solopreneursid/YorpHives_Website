@@ -27,7 +27,7 @@ async function photo(page,name,w,h,color){
   const localOrigin=new URL(base).origin;
   context.on('request',r=>{if(!['GET','HEAD'].includes(r.method())||(/^https?:/.test(r.url())&&new URL(r.url()).origin!==localOrigin))writes.push(r.url());});
   await pages.goto(base);
-  assert.equal(await pages.locator('#engine-studio .ft-engine-card').count(),7);
+  assert.equal(await pages.locator('#engine-studio .ft-engine-card').count(),8);
   await pages.locator('#ys-search').fill('Image Fit');await pages.locator('[data-ft-result-list] a[href$="/engine-studio/image-fit/"]').first().waitFor();
   await pages.locator('[data-ft-result-list] a[href$="/engine-studio/image-fit/"]').first().click();
   await pages.getByRole('heading',{name:'Image Fit',exact:true}).waitFor();

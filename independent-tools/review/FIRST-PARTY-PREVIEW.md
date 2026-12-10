@@ -4,7 +4,7 @@ This is a smaller, owner-only review build. It does not replace the production Y
 
 - The release manifest contains no runtime packages or vendor modules. Browser APIs still supply image and media codecs, compression streams, cryptography, and file access. These are not YorpHives codec implementations.
 - Clear QR images are decoded with original finder detection, format validation, data extraction, Reed–Solomon correction, and text parsing. Formats: Model 2 numeric, alphanumeric, and byte segments (UTF-8 or Latin-1); level M versions 1–26 and L/Q/H versions 1–6. No camera mode, claims for heavily distorted photos, or automatic code navigation.
-- New PDFs use original image-page or text/vector writers. Existing PDFs are not edited, rendered to images, compressed, redacted, compared, or OCRed. Business documents use PDF's standard Courier fonts; Office conversion exports supported text and cached cells, not layout.
+- New PDFs use original image-page or text/vector writers. Existing PDF editing, image export, redaction, comparison and OCR are not offered; supported compression is documented below. Business documents use PDF's standard Courier fonts; Office conversion exports supported text and cached cells, not layout.
 - Missing capabilities are absent from the workbench cards, search, file suggestions, related links, tool directory, offline asset inventory and processing layer. The Engine Sources page lists exclusions with no launch buttons. Old source and licenses are preserved outside the release in Git history/reference.
 - QR specifications reference: [ISO/IEC 18004](https://www.iso.org/standard/18004). New PDF output follows the ISO 32000/PDF 1.x object and cross-reference model; independent validation uses Poppler.
 
@@ -32,3 +32,21 @@ node build.mjs
 # From another shell: python3 serve.py ../review-dist
 node engine-studio/workbench-tools-browser.test.cjs
 ```
+
+## PDF Studio: Compress PDF
+
+Design reference: [ISO 32000-2 and its sponsored access](https://pdfa.org/sponsored-standards/), [PDF syntax errata](https://pdf-issues.pdfa.org/32000-2-2020/clause07.html), and [image semantics](https://pdf-issues.pdfa.org/32000-2-2020/clause08.html). This is original code, not a wrapper around a PDF library.
+
+- **Lossless:** wraps eligible uncompressed page-content operators in Flate, without changing the decoded bytes.
+- **Balanced / Smaller file:** also re-encode ordinary RGB JPEG image XObjects, after measuring decoded sample similarity. These modes are lossy for the changed images only; pages are never rasterized. Byte offsets and cross-references are rebuilt, including supported xref streams and compressed object entries. The preview refuses to export a larger result.
+- **Scope:** single-revision unsigned, unencrypted PDFs up to 24 MiB, within the published object/pixel budgets. Signed or signable, encrypted, linearized, hybrid/incrementally saved, malformed, and some less common index/length layouts are rejected without repair. Photos with masks, color profiles, incompatible metadata, non-RGB color, or unsupported filters are left untouched. Does not sanitize an input PDF or remove its existing actions or links.
+
+```sh
+node --test engine-studio/pdf-compress.test.mjs
+python3 engine-studio/pdf-qa-fixtures.py /tmp/pdf-fixtures
+node build.mjs
+# In a separate test shell, serve review-dist with serve.py and then:
+PDF_QA=/tmp/pdf-fixtures node engine-studio/pdf-compress-browser.test.cjs
+```
+
+The independent integration check compares selectable text and image properties with Poppler, and page layout, links, outline, colors and exact lossless render with MuPDF. Pillow, ReportLab, MuPDF, Poppler and Playwright are test-only. They are absent from the delivered artifact.

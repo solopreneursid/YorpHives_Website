@@ -7,6 +7,7 @@ export const studios=[
 
 // Independently implemented upgrades, with a shared inspect/preview/export workspace.
 studios.unshift(...[
+ {id:'pdf-compress',title:'Compress PDF',category:'PDF',icon:'PDF',label:'PDF Studio',description:'Make supported PDFs smaller without flattening text. Choose lossless, balanced, or smaller output.',keywords:'pdf studio compress optimize shrink scanned photo file size lossless balanced smaller reduce',advanced:true},
  {id:'batch-image-fit',title:'Batch Image Fit',category:'Image',icon:'IMG',label:'01 / Image',description:'Compress a batch to a real file-size limit. Keep the best fit, flag over-limit files, and download one ZIP.',keywords:'batch compress jpeg png webp image optimize resize zip target kb',advanced:true},
  {id:'csv-reconcile',title:'CSV Reconcile',category:'Data',icon:'CSV',label:'02 / Data',description:'Compare two exports by ID. See added, removed and changed records, with duplicate IDs flagged.',keywords:'csv compare reconcile spreadsheets differences merge match rows keyed order id data',advanced:true},
  {id:'wav-audio',title:'WAV Audio Studio',category:'Media',icon:'WAV',label:'03 / Audio',description:'Trim and join WAV clips, smooth the transitions, and preview the waveform before downloading.',keywords:'wav audio join crossfade trim normalize waveform sound clip',advanced:true}
