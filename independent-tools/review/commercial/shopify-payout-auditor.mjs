@@ -18,7 +18,7 @@ export const spec = {
  keywords:'shopify payouts payments bank deposit reconcile audit fees refunds monthly bookkeeping merchant finance csv',
  instructions:[
   'Export your payouts (one row per payout) from Shopify Payments, plus one bank-account CSV covering the same period and the expected deposit days after it. Unzip a Shopify ZIP export first.',
-  'The review uses exact amounts, currency, and the date window. Unique shared bank references are stronger evidence. An amount-and-date match is only a candidate for your review.',
+  'The review uses exact amounts, currency, and the date window. Unique shared bank references are stronger evidence. Credits with references claimed by other payout rows are not reassigned by amount and date.',
   'Optional transaction details may explain payout composition; they never change the payout or bank totals.'
  ],
  files:[
@@ -275,11 +275,26 @@ function matchPayouts(payouts,bank,days){
  }
  // Preserve undecided and blocked payouts as competing candidates: a bank credit still plausibly belongs to them.
  const remainingP=group(eligible.filter(p=>!decisions.get(p.record)?.b),r=>kamt(r));
- const remainingB=group(bankRows.filter(b=>!claimed.has(b.record)),r=>kamt(r));
+ // A same-currency explicit reference remains spoken for even when its payout wasn't assigned.
+ // Keep exact-reference confirmations above; do not give unresolved reference claims to another
+ // payout just because its amount and date happen to fit. Unrelated bank references stay available.
+ const ownedRefs=new Set(payouts.map(p=>kref(p.currency,p.ref)).filter(Boolean));
+ const available=[], reserved=[];
+ for(const b of bankRows){
+  if(claimed.has(b.record))continue;
+  if(b.ref&&ownedRefs.has(kref(b.currency,b.ref)))reserved.push(b);
+  else available.push(b);
+ }
+ const remainingB=group(available,r=>kamt(r)), reservedB=group(reserved,r=>kamt(r));
  for(const p of eligible){
   if(decisions.has(p.record))continue;
   const options=range(remainingB,p,p.day,p.day+days);
   if(!options.count){
+   const reservedOptions=range(reservedB,p,p.day,p.day+days);
+   if(reservedOptions.count){
+    decisions.set(p.record,{result:'Review ambiguous credit',candidates:showIds(reservedOptions),reason:'Amount and timing fit, but the bank reference is claimed by another payout. No match assigned.'});
+    continue;
+   }
    const earlier=range(remainingB,p,p.day-days,p.day-1),later=range(remainingB,p,p.day+days+1,p.day+days+7);
    const bounds=bank.coverage.get(p.currency),incomplete=!bounds||bounds[0]>p.day||bounds[1]<p.day+days;
    if(earlier.count||later.count){
@@ -328,7 +343,14 @@ function transactionDetails(t,payouts,issues) {
    const day=parseDay(date(row)), netValue=parseAmount(net(row),c);
    const optional=fn=>{const value=fn(row);return value?parseAmount(value,c):null;};
    const txType=limitText(type(row),100);if(!txType)throw Error('Transaction Type is blank.');
-   lines.push({record:row.record,id:pId,rawId,day,currency:c,net:netValue,amount:optional(amount),fee:optional(fee),type:txType,order:limitText(order(row)),group:undefined});
+   const amountValue=optional(amount), feeValue=optional(fee);
+   // Shopify's detailed transaction CSV defines Net as Amount minus the signed Fee.
+   // A genuinely missing operand is unknown, not zero. This does not validate summary fees.
+   const expectedNet=amountValue!==null&&feeValue!==null?amountValue-feeValue:null;
+   const inconsistentNet=expectedNet!==null&&netValue!==expectedNet;
+   if(inconsistentNet)issues.push(['Shopify transactions',row.record,rawId||pId,
+    'Transaction Net must equal Amount minus Fee: expected '+c+' '+money(expectedNet)+', reported '+c+' '+money(netValue)+'. The group was not attached.']);
+   lines.push({record:row.record,id:pId,rawId,day,currency:c,net:netValue,amount:amountValue,fee:feeValue,type:txType,order:limitText(order(row)),group:undefined,inconsistentNet});
   }catch(error){
    if(pId)failures.add(normalizeRef(pId));issues.push(['Shopify transactions',row.record,rawId||pId,error.message]);
   }
@@ -357,7 +379,9 @@ function transactionDetails(t,payouts,issues) {
   }
   const linked=byPayoutId.get(kref(first.currency,normalizeRef(first.id)))||[];
   let result='Unattached', attach=null;
-  if(failures.has(normalizeRef(first.id))||mismatchDays||duplicate){
+  if(records.some(l=>l.inconsistentNet)){
+   result='Transaction Net differs from Amount minus Fee; not attached';
+  }else if(failures.has(normalizeRef(first.id))||mismatchDays||duplicate){
    result='Incomplete, duplicate, or inconsistent transactions; not attached';
   }else if(linked.length===1&&linked[0].day===first.day&&!linked[0].duplicate){
    attach=linked[0];result='Linked by Payout ID';
@@ -407,13 +431,14 @@ function makeReadme(settings,b,tx){
   'Eligible: positive payouts with sent/deposited status, or positive rows if no status column was present, against positive bank credits.',
   'Reference match: unambiguous matching reference plus exact amount, currency and date window.',
   'Likely match: a unique exact-amount candidate in both directions and currency; not proof.',
+  'Credits with an explicit bank reference present on another same-currency payout stay unassigned if that reference does not resolve to a match.',
   'Non-credits and memo-filtered bank credits are not matched. Unassigned credits are not assumed to be Shopify.',
   'Bank rows filtered by memo: '+b.filtered+'. Bank rows skipped as non-credits: '+b.nonCredits+'.',
   '',
   '“CSV record” counts logical records with the header as record 1, not physical lines in a multiline CSV.',
   'Bank record lists on ambiguous rows are examples, not the complete set if more than 8 qualify.',
   'If your spreadsheet strips leading zeros from references, import those columns as text.',
-  tx.groups.length?'Optional transactions are grouped by Shopify Payout ID and payout currency. Transaction sums use only the records supplied. A date-based group is never attributed without a unique exact net total.':'No usable transaction groups were supplied; summary-component columns remain Shopify-exported totals.',
+  tx.groups.length?'Optional transactions are grouped by Shopify Payout ID and payout currency. Transaction sums use only the records supplied. When both Amount and Fee are present, an inconsistent Net prevents attachment. A date-based group is never attributed without a unique exact net total.':'No usable transaction groups were supplied; summary-component columns remain Shopify-exported totals.',
   '',
   'Shopify source format reference: '+SHOPIFY_GUIDE
  ].join('\n')+'\n';

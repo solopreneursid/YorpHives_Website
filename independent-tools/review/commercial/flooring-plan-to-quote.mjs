@@ -3,7 +3,7 @@ import {spreadsheet} from '../engine-studio/reconcile.mjs';
 
 export const limits=Object.freeze({rooms:30,vertices:96,area:1_000_000,dimension:1000});
 const currencies=['USD','INR','EUR','GBP','CAD','AUD','NZD','AED'];
-const MiB=1048576;
+const MiB=1048576, AREA_PRECISION=1_000_000_000n, DISPLAY_DIVISOR=1_000_000n;
 export const spec=Object.freeze({
  id:'flooring-plan-to-quote',
  title:'Flooring Plan-to-Quote',
@@ -64,11 +64,10 @@ export function polygonArea(points,width,height){
    if(intersects(a,b,p[j],p[(j+1)%n]))throw Error('Room lines cross or touch. Draw a simple outline.');
   }
  }
+ // Triangles relative to a room vertex avoid subtracting two large pixel
+ // products when a small room sits far from the image origin.
  let twice=0;
- for(let i=0;i<n;i++){
-  const [x,y]=p[i],[u,v]=p[(i+1)%n];
-  twice+=x*v-y*u;
- }
+ for(let i=1;i<n-1;i++)twice+=cross(p[0],p[i],p[i+1]);
  if(Math.abs(twice)<8)throw Error('The traced room has no usable area.');
  return Math.abs(twice)/2;
 }
@@ -88,11 +87,19 @@ function roomLabel(raw,i){
  if(name.length>70||/[\x00-\x1F\x7F]/.test(name))throw Error('Room '+(i+1)+' has an invalid or overly long name.');
  return name||'Room '+(i+1);
 }
-function ceilDivide(a,b){return (a+b-1n)/b;}
+function ceilMeasured(a,b,tolerance=0n){
+ const whole=a/b,remainder=a%b;
+ return whole+(remainder>0n&&(whole===0n||remainder>tolerance)?1n:0n);
+}
+function roundMoney(a,d,tolerance=0n){
+ const whole=a/d,remainder=a%d,half=d/2n;
+ return whole+(remainder>=half||(remainder>0n&&half-remainder<=tolerance)?1n:0n);
+}
 function fixed(n,d){
  const s=String(n).padStart(d+1,'0');
  return s.slice(0,-d)+'.'+s.slice(-d);
 }
+function workingArea(n){return fixed(n,9).replace(/(\.\d{3}\d*?)0+$/,'$1');}
 export function estimate(values={},customState={},hasPlanFile=false){
  const unit=values.unit||'ft',currency=values.currency||'USD';
  if(!['ft','m'].includes(unit)||!currencies.includes(currency))throw Error('Choose a supported unit and currency.');
@@ -104,25 +111,34 @@ export function estimate(values={},customState={},hasPlanFile=false){
  const scale=traced.length?traceScale(plan):0;
  const rooms=[...traced.map((r,i)=>({
   name:roomLabel(r?.name,i),source:'Calibrated trace',area:polygonArea(r?.points,plan.width,plan.height)*scale*scale
- })),...manual.map((r,i)=>({
-  name:roomLabel(r?.name,traced.length+i),source:'Manual dimensions',
-  area:Number(decimal(r?.length,3,'Room '+(traced.length+i+1)+' length',1n,1_000_000n))*
-       Number(decimal(r?.width,3,'Room '+(traced.length+i+1)+' width',1n,1_000_000n))/1_000_000
- }))];
- const area=rooms.reduce((sum,r)=>sum+r.area,0);
- if(!Number.isFinite(area)||area<0.001||area>limits.area)throw Error('Measured area must be between 0.001 and '+limits.area.toLocaleString('en-US')+' square units.');
- const areaMilli=BigInt(Math.round(area*1000));
+ })),...manual.map((r,i)=>{
+  const j=traced.length+i+1;
+  const areaNano=decimal(r?.length,3,'Room '+j+' length',1n,1_000_000n)*decimal(r?.width,3,'Room '+j+' width',1n,1_000_000n)*1000n;
+  return {name:roomLabel(r?.name,j-1),source:'Manual dimensions',area:Number(areaNano)/1e9,areaNano};
+ })];
+ const approxArea=rooms.reduce((sum,r)=>sum+r.area,0);
+ if(!Number.isFinite(approxArea)||approxArea<0.00099||approxArea>limits.area+0.00001)throw Error('Measured area must be between 0.001 and '+limits.area.toLocaleString('en-US')+' square units.');
+ const tracedArea=rooms.slice(0,traced.length).reduce((sum,r)=>sum+r.area,0);
+ const areaNano=rooms.reduce((sum,r)=>sum+(r.areaNano??BigInt(Math.round(r.area*1e9))),0n);
+ // Treat only floating-point jitter from drawing geometry as an exact boundary.
+ // Manually measured rectangles are exact through area, waste, boxes, and labor.
+ const traceJitter=traced.length?BigInt(Math.ceil(traced.length/2+Math.max(1,tracedArea)*1e9*Number.EPSILON*128)):0n;
+ if(areaNano+traceJitter<1_000_000n||
+    areaNano-traceJitter>BigInt(limits.area)*AREA_PRECISION)throw Error('Measured area must be between 0.001 and '+limits.area.toLocaleString('en-US')+' square units.');
+ const areaMilli=(areaNano+DISPLAY_DIVISOR/2n)/DISPLAY_DIVISOR;
  const waste=decimal(values.waste??'10',2,'Waste allowance',0n,10000n);
  const cover=decimal(values.coverage,3,'Coverage per box',1n,1_000_000n);
  const boxPrice=decimal(values.boxPrice??'0',2,'Price per box',0n,100_000_000n);
  const laborRate=decimal(values.laborRate??'0',2,'Labor rate',0n,100_000_000n);
- const targetMilli=ceilDivide(areaMilli*(10_000n+waste),10_000n);
- const boxes=ceilDivide(targetMilli,cover);
+ const wasteFactor=10_000n+waste;
+ const target=areaNano*wasteFactor,perMilliWithWaste=DISPLAY_DIVISOR*10_000n;
+ const targetMilli=ceilMeasured(target,perMilliWithWaste,traceJitter*wasteFactor);
+ const boxes=ceilMeasured(target,cover*perMilliWithWaste,traceJitter*wasteFactor);
  if(boxes>1_000_000n)throw Error('The estimate exceeds one million boxes. Check your scale and coverage per box.');
  const material=boxes*boxPrice;
- const labor=(areaMilli*laborRate+500n)/1000n;
+ const labor=roundMoney(areaNano*laborRate,AREA_PRECISION,traceJitter*laborRate);
  const total=material+labor;
- return {currency,unit,rooms,areaMilli,targetMilli,boxes,actualMilli:boxes*cover,waste,material,labor,total,boxPrice,laborRate,cover};
+ return {currency,unit,rooms,areaNano,areaMilli,targetMilli,boxes,actualMilli:boxes*cover,waste,material,labor,total,boxPrice,laborRate,cover};
 }
 
 export async function run({files={},values={},customState={},progress}={}){
@@ -135,14 +151,14 @@ export async function run({files={},values={},customState={},progress}={}){
  const area=n=>fixed(n,3)+' '+sqft;
  const quote=[
   ...d.rooms.map(r=>['Room',r.name,r.source,fixed(BigInt(Math.round(r.area*1000)),3),sqft,'','','']),
-  ['Order','Measured room area','Total before rounding individual room display',fixed(d.areaMilli,3),sqft,'','',''],
+  ['Order','Measured room area','Sum used before rounding the displayed area',workingArea(d.areaNano),sqft,'','',''],
   ['Order','Waste allowance','User-entered',fixed(d.waste,2),'%','','',''],
   ['Order','Area including waste','Rounded up to 0.001 square unit',fixed(d.targetMilli,3),sqft,'','',''],
   ['Order','Coverage per box','User-entered',fixed(d.cover,3),sqft,'','',''],
   ['Order','Whole boxes','All rooms use one product',String(d.boxes),'box','','',''],
   ['Order','Coverage purchased','Box count × coverage per box',fixed(d.actualMilli,3),sqft,'','',''],
   ['Cost','Material','Whole boxes × entered price',String(d.boxes),'box',fixed(d.boxPrice,2),fixed(d.material,2),d.currency],
-  ['Cost','Labor','Measured area × entered rate',fixed(d.areaMilli,3),sqft,fixed(d.laborRate,2),fixed(d.labor,2),d.currency],
+  ['Cost','Labor','Measured area × entered rate',workingArea(d.areaNano),sqft,fixed(d.laborRate,2),fixed(d.labor,2),d.currency],
   ['Cost','Estimated total','Excludes taxes and other project charges','','','',fixed(d.total,2),d.currency]
  ];
  return {

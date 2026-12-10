@@ -219,7 +219,13 @@ function checklistFor(form,index) {
   id:slot.id,label:slot.label,suggested:selected.slots.includes(slot.id),files:counted.get(slot.id)??0,hint:slotHint(slot,form.productKind)
  }));
 }
-function asDraft(form,index,checklist) {
+function reviewWarningsFor(form) {
+ // dateOrEmpty validates fixed-width ISO dates; compare calendar days without guessing a time zone.
+ return form.paymentDate&&form.deadline&&form.deadline<form.paymentDate
+  ?['The response deadline you entered is earlier than the payment date. Check both dates in your payment portal.']
+  :[];
+}
+function asDraft(form,index,checklist,reviewWarnings) {
  const category=reasons[form.reason].label;
  return [
   'CHARGEBACK REVIEW DRAFT',
@@ -232,6 +238,7 @@ function asDraft(form,index,checklist) {
   'Payment date: '+(form.paymentDate||'Not provided'),
   'Response deadline (copied by merchant): '+(form.deadline||'Not provided; confirm in your payment portal'),
   '',
+  ...(reviewWarnings.length?['DATE REVIEW',...reviewWarnings,'']:[]),
   'FACTUAL TIMELINE — MERCHANT ENTRY',
   form.timeline,
   '',
@@ -249,11 +256,12 @@ function asDraft(form,index,checklist) {
   ''
  ].join('\n');
 }
-function asChecklist(form,items){
+function asChecklist(form,items,reviewWarnings){
  return [
   'EVIDENCE CHECKLIST — '+reasons[form.reason].label.toUpperCase(),
   'These are suggestions, not requirements or a judgment about this dispute.',
   '',
+  ...(reviewWarnings.length?['DATE REVIEW',...reviewWarnings,'']:[]),
   ...reasons[form.reason].notes.map(n=>'• '+n),
   '',
   ...items.map(x=>[x.suggested?(x.files?'[Attached] ':'[Consider adding] '):'[Optional] ',x.label,': ',x.hint].join('')),
@@ -272,10 +280,11 @@ function asChecklist(form,items){
 export async function run({files={},values={},progress=()=>{}}={}){
  const form=readSelection(values),{packed,index}=await collect(files,progress);
  const checklist=checklistFor(form,index);
- const draft=asDraft(form,index,checklist);
+ const reviewWarnings=reviewWarningsFor(form);
+ const draft=asDraft(form,index,checklist,reviewWarnings);
  const suggestions=checklist.filter(c=>c.suggested),gaps=suggestions.filter(c=>!c.files).length;
  packed.set('01-review-draft.txt',T.encode(draft));
- packed.set('02-evidence-checklist.txt',T.encode(asChecklist(form,checklist)));
+ packed.set('02-evidence-checklist.txt',T.encode(asChecklist(form,checklist,reviewWarnings)));
  packed.set('03-attachment-index.json',T.encode(JSON.stringify({attachments:index,checklist:checklist.map(({id,suggested,files})=>({id,suggested,files}))},null,2)+'\n'));
  progress('Packing the local evidence bundle…');
  const zip=await makeZip(packed);
@@ -288,6 +297,7 @@ export async function run({files={},values={},progress=()=>{}}={}){
    {name:'chargeback-review-draft.txt',blob:new Blob([draft],{type:'text/plain;charset=utf-8'})}
   ],
   warnings:[
+   ...reviewWarnings,
    gaps?'Some suggested evidence types have no attached file. Verify what your processor asks for.':'Files were organized by type; their relevance and sufficiency were not checked.',
    'This packet is for review. Do not submit the ZIP. Follow your payment portal’s instructions for individual evidence files.',
    'Review the contents of the packet for private information before sharing it.'

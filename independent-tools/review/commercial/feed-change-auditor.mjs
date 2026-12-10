@@ -4,6 +4,18 @@ const LIMIT = 2 * 1024 * 1024;
 const MAX_ROWS = 5000;
 const MAX_FINDINGS = 125000;
 const STATES = new Set(['in_stock', 'out_of_stock', 'preorder', 'backorder']);
+// Active alphabetic codes from SIX (ISO 4217 Maintenance Agency), List One dated 2026-09-17.
+// Test/no-currency markers are not prices. This is not a Google country-eligibility list.
+const CURRENCY_CODES = new Set((
+ 'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BOV BRL BSD BTN BWP BYN BZD ' +
+ 'CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP ' +
+ 'GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR ' +
+ 'KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN ' +
+ 'MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD ' +
+ 'SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX ' +
+ 'USD USN UYI UYU UYW UZS VED VES VND VUV WST XAD XAF XAG XAU XBA XBB XBC XBD XCD XCG XDR XOF XPD ' +
+ 'XPF XPT XSU XUA YER ZAR ZMW ZWG'
+).split(' '));
 const WATCH = ['price', 'sale_price', 'availability', 'availability_date', 'link', 'image_link', 'gtin'];
 const trimmed = value => String(value ?? '').trim();
 const clip = (value, max = 180) => {
@@ -21,15 +33,15 @@ export const spec = {
  instructions:[
   'Use earlier and later exports for the same product catalog. Retain the Google column names such as id, title, description, link, image_link, price and availability.',
   'Compare up to 5,000 products and 2 MiB per file. IDs are matched exactly after trimming surrounding spaces. Duplicate IDs are not paired.',
-  'This checks selected rules locally. It does not visit your URLs, verify GTIN ownership, cover every catalog policy, or predict Google approval.'
+  'This checks selected rules locally, including calendar and currency-code formats. It does not visit your URLs, verify GTIN ownership or a currency’s availability in each market, or predict Google approval.'
  ],
  files:[
   {id:'earlier',label:'Earlier product feed',accept:'.csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain',maxMiB:2},
   {id:'later',label:'Later product feed',accept:'.csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain',maxMiB:2}
  ],
- fields:[{id:'currency',label:'Expected currency (optional)',type:'text',value:'',placeholder:'USD',help:'Adds a review flag when a price uses a different three-letter currency code.'}],
+ fields:[{id:'currency',label:'Expected currency (optional)',type:'text',value:'',placeholder:'USD',help:'Adds a review flag when a price uses a different currency. Each price is also checked against the local ISO currency-code list.'}],
  action:'Compare feeds',
- references:[['Google product data specification',URL_DATA_SPEC],['Google GTIN requirements','https://support.google.com/merchants/answer/6324461']]
+ references:[['Google product data specification',URL_DATA_SPEC],['Google GTIN requirements','https://support.google.com/merchants/answer/6324461'],['Google availability date format','https://support.google.com/merchants/answer/6324470']]
 };
 
 // Use decimal strings so formatting alone (09.00 vs 9.0) is not a price change.
@@ -40,10 +52,23 @@ function parsePrice(value){
  const whole = integer.replace(/^0+(?=\d)/,'');
  const significant = fraction.replace(/0+$/,'');
  return {
-  currency, digits:fraction.length,
+  currency, knownCurrency:CURRENCY_CODES.has(currency),digits:fraction.length,
   magnitude:BigInt(integer) * 1000000000000n + BigInt(fraction.padEnd(12,'0')),
   key:whole + (significant ? '.' + significant : '') + ' ' + currency
  };
+}
+function validAvailabilityDate(value){
+ // Merchant Center accepts a date-only form; a supplied date/time must be a real
+ // calendar value with a bounded zone offset, rather than just nonempty text.
+ const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?: ?(Z|([+-])(\d{2}):?(\d{2})))?)?$/.exec(value);
+ if(!m)return false;
+ const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]);
+ if(!year||month<1||month>12||day<1)return false;
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+ if(day>days||Number(m[4]??0)>23||Number(m[5]??0)>59||Number(m[6]??0)>59)return false;
+ const hours=Number(m[9]??0),minutes=Number(m[10]??0);
+ return hours<=14&&minutes<=59&&(hours!==14||minutes===0);
 }
 function webUrl(value){
  if(value.length > 2000 || !/^https?:\/\//i.test(value) || /\s/u.test(value)) return false;
@@ -89,15 +114,17 @@ function findings(product, currency){
  }
  if(!STATES.has(v.availability)) flag('availability'+(v.availability?'-invalid':'-missing'),'availability','Needs fix',v.availability?'Unsupported availability value.':'Required availability is blank.','Use in_stock, out_of_stock, preorder or backorder.');
  if((v.availability==='backorder'||v.availability==='preorder')&&!v.availability_date) flag('availability-date-missing','availability_date','Needs fix','No availability date for '+v.availability+'.','Add the expected availability date and confirm it matches the landing page.');
+ else if(v.availability_date&&!validAvailabilityDate(v.availability_date)) flag('availability-date-invalid','availability_date','Needs fix','Invalid calendar date, time, or time zone.','Use a real ISO date such as 2027-02-28 or 2027-02-28T10:00-0500.');
  const regular=parsePrice(v.price), sale=parsePrice(v.sale_price);
  for(const [field,p] of [['price',regular],['sale_price',sale]]){
   if(field==='sale_price'&&!v[field]) continue;
   if(!p){flag(field+(v[field]?'-invalid':'-missing'),field,'Needs fix',v[field]?'Price is not in amount + three-letter currency format.':'Required regular price is blank.','Use a decimal amount, a space and a three-letter uppercase currency code, for example 12.50 USD.'); continue;}
+  if(!p.knownCurrency){flag(field+'-unknown-currency',field,'Needs fix','Unknown or unsupported ISO 4217 currency code: '+p.currency+'.','Use the valid currency code for this offer, such as USD or JPY.');continue;}
   if(p.magnitude===0n) flag(field+'-zero',field,'Review','Zero price: accepted only in restricted use cases.','Confirm Google supports zero for your offer type.');
   if(p.digits>2) flag(field+'-precision',field,'Review','More than two decimal digits may be rounded by Google.','Review the price Google will display.');
   if(currency&&currency!==p.currency) flag(field+'-currency',field,'Review','Price currency is not '+currency+'.','Check currency against the destination and the landing page.');
  }
- if(regular&&sale){
+ if(regular?.knownCurrency&&sale?.knownCurrency){
   if(regular.currency!==sale.currency) flag('sale-currency','sale_price','Needs fix','Sale and regular prices use different currencies.','Use the same currency for both prices.');
   else if(sale.magnitude>=regular.magnitude) flag('sale-comparison','sale_price','Needs fix','Sale price is not lower than the regular price.','Lower the sale price or remove it if there is no sale.');
  }
@@ -114,7 +141,7 @@ const HEAD=['Status','Priority','Product ID','Field','Earlier record','Later rec
 const PRIORITY=['New issue','Ambiguous ID','Resolved issue','Changed value','Added product','Removed product','Existing issue'];
 
 export function compareFeeds(earlierText,laterText,currency=''){
- if(typeof currency !== 'string' || (currency && !/^[A-Z]{3}$/.test(currency))) throw Error('Use three uppercase letters for the expected currency, for example USD.');
+ if(typeof currency !== 'string' || (currency && !CURRENCY_CODES.has(currency))) throw Error('Use three uppercase letters from the ISO 4217 list for the expected currency, for example USD.');
  function read(text,label){
   try {
    const table=importTable(text);
