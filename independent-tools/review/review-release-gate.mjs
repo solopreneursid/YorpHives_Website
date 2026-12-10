@@ -17,10 +17,12 @@ export async function verifyReview(dir){
  const provenance=await json('engine-provenance.json');
  assert.equal(provenance.firstPartyOnly,false,'A mixed preview must not claim full first-party status.');
  assert.ok(provenance.blockers.length>0&&provenance.firstParty.some(t=>t.name==='Document Scanner'));
- assert.ok(provenance.bundledPackages.includes('fflate')&&provenance.bundledPackages.includes('docx'),'Bundled package provenance must be explicit.');
+ assert.ok(['pdf-lib','jsqr'].every(name=>provenance.bundledPackages.includes(name)),'Remaining engine provenance must be explicit.');
  const files=await walk(root);
- assert.ok(!files.some(p=>p==='data-adapted.mjs'||p==='assets/pica-resize.mjs'||/^(?:notices\/)?upstream\/(?:omni-tools|cyberchef|pica|squoosh)\//.test(p)),'Removed third-party implementation leaked into the preview.');
- assert.ok(!provenance.bundledPackages.includes('papaparse'),'Removed CSV package still bundled.');
+ assert.ok(!files.some(p=>p==='data-adapted.mjs'||p==='assets/pica-resize.mjs'||/^(?:notices\/)?upstream\/(?:omni-tools|cyberchef|pica|squoosh|jsbarcode)\//.test(p)),'Removed third-party implementation leaked into the preview.');
+ assert.ok(!['papaparse','fflate','docx','buffer','jsbarcode'].some(name=>provenance.bundledPackages.includes(name)),'Retired package still listed in preview.');
+ assert.ok(!files.some(p=>/^assets\/(?:data|office|jsbarcode)\.mjs(?:\.|$)/.test(p)),'Retired Office or ZIP runtime bundle shipped.');
+ assert.ok(files.includes('zip-write.mjs')&&files.includes('word-write.mjs')&&files.includes('barcode-write.mjs'),'Original format engines are missing.');
 assert.ok(!files.some(p=>/^(internal-pdf-thumbnails|internal-audio-edit|internal-audio-ui|sevenzip-local|sevenzip-worker|sevenzip-ui|sevenzip-reader|sevenzip-extract-worker|sevenzip-extract-ui)\.mjs$/.test(p)),'Internal engines must not be hosted');const known=new Set(manifest.files.map(f=>f.path));assert.equal(known.size,manifest.files.length);
  assert.deepEqual(files.filter(p=>p!=='release-manifest.json').sort(),[...known].sort());
  for(const f of manifest.files){assert.ok(!f.path.split('/').includes('..')&&!f.path.startsWith('/'));assert.ok(!f.path.split('/').some(x=>['node_modules','.git','.wrangler'].includes(x)),'Pages-excluded asset path: '+f.path);assert.ok(!/^(qualification\/|media-assets\/|full-engine-local-dist\/)|\.wasm$/i.test(f.path),'Restricted asset in review: '+f.path);const b=await readFile(join(root,f.path));assert.ok(b.length<=25*1024*1024);assert.equal(b.length,f.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),f.sha256);}

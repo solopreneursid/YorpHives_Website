@@ -1,4 +1,5 @@
 import {MiB} from './core.mjs';
+import {inspectZip,readZipText} from './safe-zip.mjs';
 import {PDFDocument,StandardFonts,rgb} from './vendor/pdf-lib.mjs';
 // A text-content report, not a layout-preserving Word/Excel renderer.
 export async function officeContentPdf(file,{operation,signal}={}){
@@ -7,36 +8,35 @@ export async function officeContentPdf(file,{operation,signal}={}){
  const check=()=>{if(signal?.aborted)throw Error('Cancelled.');};
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(bytes[0]!==80||bytes[1]!==75)throw Error('Not a supported Office ZIP file.');
- const {unzipSync}=await import('./assets/data.mjs');
- let expanded=0,count=0;
- const contents=unzipSync(bytes,{filter:f=>{
-  if(++count>400||f.originalSize>8*MiB||(expanded+=f.originalSize)>20*MiB)throw Error('Office archive exceeds safe expansion limits.');
-  if(f.name.split('/').some(p=>p==='..')||f.name.startsWith('/')||f.name.includes('\\'))throw Error('Unsafe Office archive path.');
-  return f.name.endsWith('.xml');
- }});
- const parse=name=>{
-  const raw=contents[name];if(!raw)throw Error('Missing '+name);
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
-  if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('XML declarations are unsupported.');
-  const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw Error('Invalid Office XML.');
+ const archive=inspectZip(bytes);
+ let expanded=0;
+ if(archive.entries.size>400)throw Error('Office archive exceeds the entry limit.');
+ for(const entry of archive.entries.values()){
+  if(entry.uncompressed>8*MiB||(expanded+=entry.uncompressed)>20*MiB)throw Error('Office archive exceeds safe expansion limits.');
+ }
+ const parse=async name=>{
+  check();
+  const payload=await readZipText(archive,name,8*MiB);
+  const doc=new DOMParser().parseFromString(payload,'application/xml');
+  if(doc.doctype||doc.getElementsByTagName('parsererror').length)throw Error('Invalid Office XML.');
   return doc;
  };
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const nodes=(el,tag)=>Array.from(el.getElementsByTagNameNS('*',tag));
  let lines=[];
  if(operation==='docx-content-pdf'){
-  const d=parse('word/document.xml');
+  const d=await parse('word/document.xml');
   for(const p of Array.from(d.getElementsByTagNameNS(ns,'p'))){
-   lines.push(Array.from(p.getElementsByTagNameNS(ns,'t'),t=>t.textContent).join(''));
+   lines.push(Array.from(p.getElementsByTagNameNS(ns,'*'),t=>t.localName==='t'?t.textContent:t.localName==='tab'?'\t':t.localName==='br'?'\n':'').join(''));
    if(lines.length>4000)throw Error('Too many paragraphs.');
   }
  }else{
-  const paths=Object.keys(contents).filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const paths=[...archive.entries.keys()].filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   if(!paths.length||paths.length>10)throw Error('Choose a workbook containing 1–10 standard worksheets.');
-  const strings=contents['xl/sharedStrings.xml']?nodes(parse('xl/sharedStrings.xml'),'si').map(s=>nodes(s,'t').map(t=>t.textContent).join('')):[];
+  const strings=archive.entries.has('xl/sharedStrings.xml')?nodes(await parse('xl/sharedStrings.xml'),'si').map(s=>nodes(s,'t').map(t=>t.textContent).join('')):[];
   for(const path of paths){
    lines.push('Worksheet '+path.match(/sheet(\d+)/)[1]);
-   for(const row of nodes(parse(path),'row')){
+   for(const row of nodes(await parse(path),'row')){
     const cells=nodes(row,'c');if(cells.length>50)throw Error('Worksheet exceeds 50 populated cells per row.');
     const values=cells.map(c=>{const t=c.getAttribute('t'),v=nodes(c,'v')[0]?.textContent||'';const value=t==='s'?strings[Number(v)]??'':t==='inlineStr'?nodes(c,'t').map(n=>n.textContent).join(''):v;
      return (c.getAttribute('r')||'cell')+': '+value+(nodes(c,'f').length?' [cached formula value]':'');});

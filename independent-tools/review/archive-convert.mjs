@@ -1,3 +1,4 @@
+import {makeZip} from './zip-write.mjs';
 // Bounded archive conversion. No filesystem extraction, no symlink materialization.
 import {inspectZip,readZipEntry,portableArchivePath} from './safe-zip.mjs';
 const MAX=32*1048576,ENTRY=12*1048576,COUNT=500,decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder();
@@ -50,6 +51,6 @@ export async function archiveConvert(file,from,to){
  }
  if(!entries.size)throw Error('Archive has no regular files.');const portable=new Set();for(const name of entries.keys()){const key=name.normalize('NFC').toLowerCase();if(portable.has(key))throw Error('Archive filenames collide on case-insensitive filesystems.');portable.add(key);}for(const key of portable){const parts=key.split('/');for(let i=1;i<parts.length;i++)if(portable.has(parts.slice(0,i).join('/')))throw Error('Archive contains a conflicting file and directory path.');}
  const note='Regular file contents preserved; directory-only entries and original filesystem metadata are not retained. No files extracted to disk.';
- if(to==='zip'){const {zipSync}=await import('./assets/data.mjs');const bytes=zipSync(Object.fromEntries(entries),{level:3});if(bytes.byteLength>MAX)throw Error('ZIP output exceeds 32 MB.');return {blob:new Blob([bytes],{type:'application/zip'}),note};}
+ if(to==='zip'){const bytes=await makeZip(entries);if(bytes.byteLength>MAX)throw Error('ZIP output exceeds 32 MB.');return {blob:new Blob([bytes],{type:'application/zip'}),note};}
  tar=writeTar(entries);return {blob:to==='tgz'?await stream(tar,'compress'):tar,note};
 }

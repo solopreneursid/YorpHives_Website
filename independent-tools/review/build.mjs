@@ -16,55 +16,27 @@ import {addGrowth} from './growth-build.mjs';
 import {restoreStudioDirectory} from './restore-studios.mjs';
 import {addEngineStudio} from './engine-studio/build.mjs';
 import {writeEngineProvenance} from './engine-provenance.mjs';
+import {barcodePattern} from './barcode-write.mjs';
 const root=dirname(fileURLToPath(import.meta.url)),src=resolve(root,'..'),out=resolve(src,'review-dist'),modules=join(root,'node_modules');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
-for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs','workspace-ui.mjs'])await cp(join(src,name),join(out,name));
-for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','json-table.mjs','plans.html','plans.mjs','studio-ops.mjs','batch-file-core.mjs','safe-zip.mjs','csv-clean-core.mjs','office-reader.mjs','pdf-money.mjs','business-proposal.mjs','business-templates.mjs','business-engine.mjs','text-extra.mjs','zip-extract.mjs','spreadsheet-engine.mjs','image-transform.mjs','pdf-form-sign.mjs','qr-engine.mjs','replacement-engine.mjs','code-scanner.mjs','svg-raster.mjs','universal-core.mjs','universal-worker.mjs','universal-ui.mjs','universal.css','archive-convert.mjs','universal-extension.mjs','conversion-presets.mjs','file-workflows.mjs','pcm-wav.mjs','audio-dsp.mjs','pcm-worker.mjs','archive-batch.mjs','productivity-core.mjs','productivity.mjs','productivity.css','file-handoff.mjs','workspace-studio.mjs','edit-history.mjs','pdf-comments.mjs','pdf-markup.mjs','markup-ui.mjs','icc-inspect.mjs','png-profile.mjs','photo-adjust.mjs','workspace-studio.css','local-projects.mjs','project-settings.mjs','offline-client.mjs','language.mjs','interface-strings.mjs','sponsors.html','sponsor-proposal.mjs','install-app.mjs','tool-languages.mjs','usage-metrics.mjs','usage-settings.mjs'])await cp(join(root,name),join(out,name));
+for(const name of ['core.mjs','image.mjs','pdf.mjs','native-media.mjs','office-pdf.mjs','safe-zip.mjs','smart-compress.mjs','quality-metrics.mjs','resampler.mjs','workspace-ui.mjs'])await cp(join(src,name),join(out,name));
+for(const name of ['index.html','preview.mjs','style.css','catalog.mjs','preview-worker.mjs','release-ops.mjs','xlsx-writer.mjs','pdf-edit.mjs','json-table.mjs','plans.html','plans.mjs','studio-ops.mjs','batch-file-core.mjs','zip-write.mjs','word-write.mjs','csv-clean-core.mjs','office-reader.mjs','pdf-money.mjs','business-proposal.mjs','business-templates.mjs','business-engine.mjs','text-extra.mjs','zip-extract.mjs','spreadsheet-engine.mjs','image-transform.mjs','pdf-form-sign.mjs','qr-engine.mjs','replacement-engine.mjs','code-scanner.mjs','barcode-write.mjs','svg-raster.mjs','universal-core.mjs','universal-worker.mjs','universal-ui.mjs','universal.css','archive-convert.mjs','universal-extension.mjs','conversion-presets.mjs','file-workflows.mjs','pcm-wav.mjs','audio-dsp.mjs','pcm-worker.mjs','archive-batch.mjs','productivity-core.mjs','productivity.mjs','productivity.css','file-handoff.mjs','workspace-studio.mjs','edit-history.mjs','pdf-comments.mjs','pdf-markup.mjs','markup-ui.mjs','icc-inspect.mjs','png-profile.mjs','photo-adjust.mjs','workspace-studio.css','local-projects.mjs','project-settings.mjs','offline-client.mjs','language.mjs','interface-strings.mjs','sponsors.html','sponsor-proposal.mjs','install-app.mjs','tool-languages.mjs','usage-metrics.mjs','usage-settings.mjs'])await cp(join(root,name),join(out,name));
 await cp(join(src,'vendor'),join(out,'vendor'),{recursive:true});
 // Use the exact registry release bundle, covered by the audit and retained notices.
 await cp(join(modules,'pdf-lib/dist/pdf-lib.esm.min.js'),join(out,'vendor/pdf-lib.mjs'));
 await cp(join(modules,'pdf-lib/LICENSE.md'),join(out,'vendor/licenses/pdf-lib.txt')).catch(async e=>{if(e.code!=='ENOENT')throw e;await cp(join(modules,'pdf-lib/LICENSE'),join(out,'vendor/licenses/pdf-lib.txt'));});
 const audit=JSON.parse(await readFile(join(root,'npm-audit.json'),'utf8'));
 if(!audit.metadata||audit.metadata.vulnerabilities.total!==0)throw Error('Preview dependency audit is not clean.');
-const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
-const used=new Set();
-for(const [name,contents] of Object.entries({data:"export {zipSync,unzipSync} from 'fflate';",office:"export {Document,Packer,Paragraph} from 'docx';"})){
- const r=await build({absWorkingDir:root,stdin:{contents,resolveDir:root},outfile:join(out,'assets',name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:true,legalComments:'linked',metafile:true});
- for(const path of Object.keys(r.metafile.inputs)){
-  const full=resolve(root,path),relativePath=relative(modules,full).replaceAll('\\','/');
-  if(relativePath.startsWith('..'))continue;
-  const segments=relativePath.split('/');const marker=segments.lastIndexOf('node_modules');const start=marker<0?0:marker+1;
-  const end=start+(segments[start].startsWith('@')?2:1);used.add('node_modules/'+segments.slice(0,end).join('/'));
- }
-}
-const allowed=new Set(['MIT','ISC','Apache-2.0','BSD-2-Clause','BSD-3-Clause','(MIT OR GPL-3.0-or-later)','MIT OR GPL-3.0-or-later','MIT/X11','(MIT AND Zlib)','0BSD']);
-const notices=[];
-for(const key of [...used].sort()){
- const p=lock.packages[key];if(!p||!allowed.has(p.license)||!p.integrity)throw Error('Unqualified distributed dependency '+key+' '+p?.license);
- const dir=join(root,key);const files=(await readdir(dir)).filter(n=>/^(licen[sc]e|notice|copying)/i.test(n));
- const legal=[];for(const name of files){const path=join(dir,name);if(!(await stat(path)).isFile())continue;// Pages deliberately excludes node_modules at any depth. Preserve the original bytes at an upload-safe URL.
-  const publicKey=key.replace(/(^|\/)node_modules(?=\/|$)/g,'$1packages');const dest=join(out,'notices',publicKey,name.endsWith('.txt')?name:name+'.txt');await mkdir(dirname(dest),{recursive:true});await cp(path,dest);legal.push(relative(out,dest).replaceAll('\\','/'));}
- if(!legal.length)throw Error('Missing distributed package notices: '+key);
- notices.push({package:key,version:p.version,license:p.license,integrity:p.integrity,notices:legal});
-}
-for(const [name,path,lic] of [['jsqr','dist/jsQR.js','LICENSE'],['jsbarcode','dist/JsBarcode.all.min.js','MIT-LICENSE.txt']]){
- const d=join(out,'notices','upstream',name);await mkdir(d,{recursive:true});await cp(join(src,'upstream',name,lic),join(d,'LICENSE.txt'));await cp(join(src,'upstream',name,'PROVENANCE.md'),join(d,'PROVENANCE.md'));
- // Wrap exact UMD source in CommonJS module scope, then build a self-hosted ESM bundle.
- const code=await readFile(join(src,'upstream',name,path),'utf8');
- // JsBarcode's browser distribution writes to window and discards its internal webpack return value.
- // Provide a private lexical window object rather than mutate the worker global or export empty CommonJS.
- const contents=name==='jsbarcode'?'const window = Object.create(null);\n'+code+'\nif(typeof window.JsBarcode!=="function")throw Error("JsBarcode export missing");\nexport default window.JsBarcode;\n':code;
- await build({stdin:{contents,sourcefile:name+(name==='jsbarcode'?'.mjs':'.cjs'),resolveDir:root},outfile:join(out,'assets',name+'.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
-}
-// Fail during the build, not after the full browser suite, if the adopted encoder is not callable.
-const {default:barcodeEngine}=await import(new URL('assets/jsbarcode.mjs',new URL('file://'+out+'/')).href);
-if(typeof barcodeEngine!=='function')throw Error('Barcode module export is not callable.');
+const notices=[]; // Remaining vendored engines retain notices below; no npm processing bundles are built.
+const qrNoticeDir=join(out,'notices','upstream','jsqr');await mkdir(qrNoticeDir,{recursive:true});
+await cp(join(src,'upstream','jsqr','LICENSE'),join(qrNoticeDir,'LICENSE.txt'));
+await cp(join(src,'upstream','jsqr','PROVENANCE.md'),join(qrNoticeDir,'PROVENANCE.md'));
+await build({stdin:{contents:await readFile(join(src,'upstream','jsqr','dist/jsQR.js'),'utf8'),sourcefile:'jsqr.cjs',resolveDir:root},outfile:join(out,'assets','jsqr.mjs'),bundle:true,format:'esm',platform:'browser',minify:false,legalComments:'inline'});
 for(const [value,format] of [['590123412345','EAN13'],['YORPHIVES','CODE39'],['Review123','CODE128']]){
- const data={};barcodeEngine(data,value,{format,displayValue:false});
- const bits=data.encodings?.map(e=>e.data).join('')||'';
+ const {bits}=barcodePattern(value,format);
  if(!/^[01]+$/.test(bits)||(format==='EAN13'&&bits.length!==95))throw Error('Barcode build self-test failed: '+format);
 }
-console.log('Barcode export and three encoder patterns verified');
+console.log('Original barcode encoder: three formats verified');
 const vendorHash=createHash('sha256').update(await readFile(join(out,'vendor/pdf-lib.mjs'))).digest('hex');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Generate usable, direct-addressable tool pages without indexing a review host.
@@ -86,7 +58,7 @@ await writeFile(join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
 await writeFile(join(out,'commercial-policy.json'),JSON.stringify(planPolicy,null,2));
 
 const v=await readdir(join(out,'vendor/licenses'));
-await writeFile(join(out,'notices.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Third-party notices</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Open-source notices</h1><p>YorpHives original application code and third-party libraries retain their respective rights. No claim of exclusive ownership of dependencies.</p><p><a href="./index.html">Return to tools</a></p><h2>pdf-lib and bundled components</h2><ul>'+v.map(x=>'<li><a href="./vendor/licenses/'+escape(x)+'">'+escape(x)+'</a></li>').join('')+'</ul><h2>Adopted source code</h2><ul><li><a href="./notices/upstream/jsqr/LICENSE.txt">jsQR Apache-2.0 license</a> · <a href="./notices/upstream/jsqr/PROVENANCE.md">Source provenance</a></li><li><a href="./notices/upstream/jsbarcode/LICENSE.txt">JsBarcode MIT license</a> · <a href="./notices/upstream/jsbarcode/PROVENANCE.md">Source provenance</a></li></ul><h2>Bundled package notices</h2><ul>'+notices.map(x=>'<li>'+escape(x.package)+' '+escape(x.version)+' ('+escape(x.license)+') '+x.notices.map(n=>'<a href="./'+escape(n)+'">'+escape(n.split('/').pop())+'</a>').join(' ')+'</li>').join('')+'</ul></main></body></html>');
+await writeFile(join(out,'notices.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Third-party notices</title><link rel="stylesheet" href="./style.css"></head><body><main><h1>Open-source notices</h1><p>YorpHives original application code and third-party libraries retain their respective rights. No claim of exclusive ownership of dependencies.</p><p><a href="./index.html">Return to tools</a></p><h2>pdf-lib and bundled components</h2><ul>'+v.map(x=>'<li><a href="./vendor/licenses/'+escape(x)+'">'+escape(x)+'</a></li>').join('')+'</ul><h2>Adopted source code</h2><ul><li><a href="./notices/upstream/jsqr/LICENSE.txt">jsQR Apache-2.0 license</a> · <a href="./notices/upstream/jsqr/PROVENANCE.md">Source provenance</a></li></ul><h2>Bundled package notices</h2><ul>'+notices.map(x=>'<li>'+escape(x.package)+' '+escape(x.version)+' ('+escape(x.license)+') '+x.notices.map(n=>'<a href="./'+escape(n)+'">'+escape(n.split('/').pop())+'</a>').join(' ')+'</li>').join('')+'</ul></main></body></html>');
 await writeFile(join(out,'_headers'),"/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; img-src 'self' blob:; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Cache-Control: no-store\n");
 await mkdir(join(out,'tools','converter'),{recursive:true});
 const converterTemplate=(await readFile(join(root,'universal.html'),'utf8')).replace('</head>',productivityHead+'</head>');

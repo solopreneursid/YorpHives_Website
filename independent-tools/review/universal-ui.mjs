@@ -1,3 +1,4 @@
+import {storeZip} from './zip-write.mjs';
 import {countEvent,bindDownload} from './usage-metrics.mjs';
 import {presets,validatePreset} from './conversion-presets.mjs';
 import {limits,formats,routes,validBatch,detectFormat,availableTargets,noteFor,needsDocument,convertOne} from './universal-core.mjs';
@@ -83,7 +84,7 @@ form.addEventListener('submit',async e=>{
    let delivery=result.blob,name=result.filename;
    // Firefox's direct WebP attachment path repeatedly timed out in actual download acceptance.
    // Deliver a single-entry ZIP instead, preserving original output bytes and the mixed-batch result.
-   if(r.to==='webp'&&/Firefox\//.test(navigator.userAgent)){const {zipSync}=await import('./assets/data.mjs');delivery=new Blob([zipSync({[result.filename]:new Uint8Array(await result.blob.arrayBuffer())},{level:0})],{type:'application/zip'});name=result.filename+'.zip';}
+   if(r.to==='webp'&&/Firefox\//.test(navigator.userAgent)){delivery=new Blob([storeZip({[result.filename]:new Uint8Array(await result.blob.arrayBuffer())})],{type:'application/zip'});name=result.filename+'.zip';}
    if(epoch!==state.epoch)return;
    total+=result.blob.size;r.result=result;r.deliveryName=name===result.filename?null:name;r.url=URL.createObjectURL(new Blob([delivery],{type:'application/octet-stream'}));r.state='Complete';countEvent('converter','success');if(['image/png','image/jpeg','image/webp'].includes(result.blob.type)&&result.blob.size<=4*1048576)r.previewUrl=URL.createObjectURL(result.blob);
   }catch(e){if(epoch!==state.epoch)return;r.error=String(e?.message||e);r.state='Failed';countEvent('converter','failure');}done++;render();

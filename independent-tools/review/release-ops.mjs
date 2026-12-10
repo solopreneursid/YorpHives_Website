@@ -1,3 +1,5 @@
+import {writeTextDocx} from './word-write.mjs';
+import {makeZip} from './zip-write.mjs';
 import {inspectZip} from './safe-zip.mjs';
 import {parseCsv,detectCsvDelimiter} from './csv-clean-core.mjs';
 import {rowsToJson} from './office-reader.mjs';
@@ -10,9 +12,9 @@ export async function releaseOperation(file,{operation}){
   return result(new Blob([Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')+'\n'],{type:'text/plain'}),'sha256.txt',file);
  }
  if(operation==='zip'){
-  const {zipSync}=await import('./assets/data.mjs');
-  let name=(file.name||'file').replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/^\.+|\.+$/g,'').slice(0,180)||'file';if(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)||['__proto__','constructor','prototype'].includes(name))name='file-'+name;
-  return result(new Blob([zipSync({[name]:new Uint8Array(await file.arrayBuffer())},{level:6})],{type:'application/zip'}),'archive.zip',file);
+
+  let name=(file.name||'file').replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/^\.+|\.+$/g,'').slice(0,180).replace(/[. ]+$/,'')||'file';if(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)||['__proto__','constructor','prototype'].includes(name))name='file-'+name;
+  return result(new Blob([await makeZip({[name]:new Uint8Array(await file.arrayBuffer())})],{type:'application/zip'}),'archive.zip',file);
  }
  if(operation==='zip-inspect'){
   const archive=inspectZip(await file.arrayBuffer());if(archive.entries.size>500)throw Error('Archive has too many entries.');const entries=[...archive.entries.values()].map(f=>({name:f.name,uncompressedBytes:f.uncompressed,compressedBytes:f.compressed}));const total=entries.reduce((n,f)=>n+f.uncompressedBytes,0);
@@ -30,15 +32,12 @@ export async function releaseOperation(file,{operation}){
   return result(new Blob([rowsToJson(rows,{trimHeaders:false})],{type:'application/json'}),'converted.json',file);
  }
  if(operation==='csv-xlsx'){
-  const {zipSync}=await import('./assets/data.mjs');
+
   const rows=csvRows(text);
-  return result(new Blob([writeTextWorkbook(rows,zipSync)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'converted.xlsx',file);
+  return result(new Blob([await writeTextWorkbook(rows,makeZip)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'converted.xlsx',file);
  }
  if(operation==='text-docx'){
-  const {Document,Packer,Paragraph}=await import('./assets/office.mjs');
-  const lines=text.split(/\r?\n/);if(lines.length>10000)throw Error('Too many lines.');
-  const doc=new Document({sections:[{children:lines.map(t=>new Paragraph({text:t}))}]});
-  return result(await Packer.toBlob(doc),'converted.docx',file);
+  return result(await writeTextDocx(text),'converted.docx',file);
  }
  throw Error('Unknown operation.');
 }

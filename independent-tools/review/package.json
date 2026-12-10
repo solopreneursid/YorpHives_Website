@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "buffer": "6.0.3",
-    "docx": "9.5.1",
-    "fflate": "0.8.3",
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {

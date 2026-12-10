@@ -1,3 +1,4 @@
+import {storeZip} from './zip-write.mjs';
 import {parseCsv,detectCsvDelimiter} from './csv-clean-core.mjs';
 // Local format routing; no new processing dependencies or network endpoints.
 import {MiB,staticImageHeader} from './core.mjs';
@@ -119,5 +120,5 @@ export async function packResults(entries){
   if(!(e.blob instanceof Blob)||!e.blob.size||!/^[a-zA-Z0-9_-]+\.(?:[a-z0-9]+|tar\.gz)$/.test(e.filename))throw Error('Invalid output file.');
   files[String(i+1).padStart(2,'0')+'-'+e.filename]=new Uint8Array(await e.blob.arrayBuffer());
  }
- const {zipSync}=await import('./assets/data.mjs');return {blob:new Blob([zipSync(files,{level:0})],{type:'application/zip'}),filename:'converted-files.zip'};
+ return {blob:new Blob([storeZip(files)],{type:'application/zip'}),filename:'converted-files.zip'};
 }

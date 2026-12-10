@@ -1,3 +1,4 @@
+import {makeZip} from './zip-write.mjs';
 // Adapted from first-party YorpHives batch-file-core.mjs at 2680e59fa93e70fb22c8633413a9970ee258bb87. Reuse qualified fflate instead of JSZip.
 // Local file utilities. Never upload or execute selected files.
 import {inspectZip,portableArchivePath} from './safe-zip.mjs';
@@ -82,7 +83,7 @@ async function inspectArchive(file){
   return outputText(result,'yorphives-zip-contents.txt','Listed '+entries.length+' ZIP entries without extracting files.');
 }
 async function makeArchive(files,rename,data){
-  const {zipSync}=await import('./assets/data.mjs');
+
   const prefix=String(data.prefix??'file').trim();
   if(rename&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(prefix))
     throw Error('Use a 1–32 character prefix of letters, digits, _ or -.');
@@ -92,7 +93,7 @@ async function makeArchive(files,rename,data){
       :uniqueName(files[i].name,used);
     zip[name]=new Uint8Array(await files[i].arrayBuffer());
   }
-  const blob=new Blob([zipSync(zip,{level:3})],{type:'application/zip'});
+  const blob=new Blob([await makeZip(zip)],{type:'application/zip'});
   if(blob.size>45*1048576)throw Error('The resulting ZIP exceeds 45 MB.');
   return {blob,filename:rename?'yorphives-renamed-files.zip':'yorphives-files.zip',
     summary:(rename?'Renamed and packaged ':'Packaged ')+files.length+' file(s). Originals are unchanged.'};
@@ -157,7 +158,7 @@ async function batchFindReplace(files,data) {
     throw Error('Enter search text up to 200 characters and replacement text up to 200 characters.');
   const textFile=/\.(txt|text|md|markdown|csv|tsv|json|jsonl|xml|html|htm|css|js|mjs|ts|jsx|tsx|py|yaml|yml|ini|cfg|log|svg|sql)$/i;
   const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
-  const {zipSync}=await import('./assets/data.mjs');
+
   const archive=Object.create(null),used=new Set();
   let totalBytes=0,totalMatches=0;
   const details=[];
@@ -188,7 +189,7 @@ async function batchFindReplace(files,data) {
     '\n\n'+details.join('\n')+'\n\nAll processing stayed in this browser. Original files are untouched.';
   if(totalMatches===0)return outputText(report+'\n','yorphives-no-matches.txt',
     'No matches found; no input files were changed.');
-  const blob=new Blob([zipSync(archive,{level:3})],{type:'application/zip'});
+  const blob=new Blob([await makeZip(archive)],{type:'application/zip'});
   if(blob.size>45*1048576)throw Error('The output ZIP exceeds 45 MB.');
   return {blob,filename:'yorphives-replaced-text-files.zip',
     summary:'Replaced '+totalMatches+' match(es) across '+files.length+' selected file(s). Originals untouched.',

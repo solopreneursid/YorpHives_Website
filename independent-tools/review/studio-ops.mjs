@@ -1,3 +1,4 @@
+import {makeZip} from './zip-write.mjs';
 import {MiB,pageOrder,imageHeader} from './core.mjs';
 import {PDFDocument} from './vendor/pdf-lib.mjs';
 import {processImage} from './image.mjs';
@@ -28,9 +29,9 @@ export async function studioOperation(files,o,progress=()=>{}){
   return save(d,'images.pdf',files.length);
  }
  if(op==='batch-image-converter'){
-  bounded(files,1,12,8*MiB,30*MiB);const {zipSync}=await import('./assets/data.mjs');const entries=Object.create(null);let total=0;
+  bounded(files,1,12,8*MiB,30*MiB);const entries=Object.create(null);let total=0;
   for(let i=0;i<files.length;i++){const r=await processImage(files[i],{...o,operation:'',target:null},progress);total+=r.blob.size;if(total>30*MiB)throw Error('Batch output exceeds 30 MB.');const ext=r.filename.split('.').at(-1);entries['image-'+String(i+1).padStart(2,'0')+'.'+ext]=new Uint8Array(await r.blob.arrayBuffer());}
-  return result(zipSync(entries,{level:3}),'converted-images.zip','application/zip','Converted '+files.length+' images. Originals unchanged.');
+  return result(await makeZip(entries),'converted-images.zip','application/zip','Converted '+files.length+' images. Originals unchanged.');
  }
  bounded(files,1,1,2*MiB,2*MiB);const text=new TextDecoder('utf-8',{fatal:true}).decode(await files[0].arrayBuffer());
  if(text.includes('\0'))throw Error('Choose a UTF-8 text file.');
