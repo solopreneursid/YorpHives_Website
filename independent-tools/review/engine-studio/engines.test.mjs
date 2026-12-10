@@ -55,3 +55,10 @@ test('PDF writer bounds invalid raster input and emits exact cross-reference off
   const at=Number(line.slice(0,10));assert.equal(text.slice(at).split('\n')[0],(i+1)+' 0 obj');
  }
 });
+test('Photo PDF uses the original orientation if encoded dimensions round to square',async()=>{
+ const square=Uint8Array.from([255,216,255,192,0,17,8,0,32,0,32,3,1,17,0,2,17,0,3,17,0,255,217]);
+ const auto=await photoPdf([square,square],{paper:'letter',orientation:'auto'},{orientations:['landscape','portrait']}).text();
+ assert.match(auto,/MediaBox \[0 0 792 612\][\s\S]*?MediaBox \[0 0 612 792\]/);
+ const fixed=await photoPdf([square],{paper:'letter',orientation:'portrait'},{orientations:['landscape']}).text();
+ assert.match(fixed,/MediaBox \[0 0 612 792\]/);
+});

@@ -97,13 +97,14 @@ zip.addEventListener('click',async()=>{
  catch(e){if(epoch===state.epoch)status.textContent=String(e.message||e);}finally{if(epoch===state.epoch){state.controller=null;setBusy(false);}}
 });
 input.addEventListener('change',()=>void add([...input.files]));
-const drop=el('uc-drop');drop.addEventListener('dragover',e=>{e.preventDefault();if(!state.busy&&!state.scanning)drop.classList.add('uc-drag');});drop.addEventListener('dragleave',()=>drop.classList.remove('uc-drag'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('uc-drag');void add([...e.dataTransfer.files]);});
+const drop=el('uc-drop');drop.addEventListener('dragover',e=>{e.preventDefault();if(!state.busy&&!state.scanning)drop.classList.add('uc-drag');});drop.addEventListener('dragleave',()=>drop.classList.remove('uc-drag'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('uc-drag');const files=[...e.dataTransfer.files];void encoderReady.then(()=>add(files));});
 all.addEventListener('change',()=>{if(!all.value)return;for(const row of state.rows)if(row.options.includes(all.value)){revoke(row);row.to=all.value;row.state='Ready';row.error='';}clearZip();render();});
 el('uc-settings').addEventListener('change',()=>{for(const r of state.rows){if(r.result){revoke(r);r.state='Ready';}}clearZip();render();});
 el('uc-clear').addEventListener('click',()=>{for(const r of state.rows)revoke(r);state.rows=[];clearZip();status.textContent='Choose files to begin.';render();});
 cancel.addEventListener('click',stop);
 window.addEventListener('pagehide',()=>{stop();for(const r of state.rows)revoke(r);clearZip();});
-(async()=>{try{const c=document.createElement('canvas');c.width=c.height=2;const b=await new Promise(r=>c.toBlob(r,'image/webp'));if(b?.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
+render();
+const encoderReady=(async()=>{try{const c=document.createElement('canvas');c.width=c.height=2;const b=await new Promise(r=>c.toBlob(r,'image/webp'));if(b?.type==='image/webp')state.encoders.push('webp');}catch{}state.scanning=false;render();})();
 render();
 
 const presetSelect=el('uc-preset'),presetStatus=el('uc-preset-status');

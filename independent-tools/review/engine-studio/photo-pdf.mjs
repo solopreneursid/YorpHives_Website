@@ -33,8 +33,9 @@ export function jpegFrame(bytes){
  throw Error('Unsupported JPEG frame.');
 }
 
-export function photoPdf(images,settings){
+export function photoPdf(images,settings,{orientations}={}){
  if(!Array.isArray(images)||images.length<1||images.length>20)throw Error('Create a PDF with 1–20 images.');
+ if(orientations!==undefined&&(!Array.isArray(orientations)||orientations.length!==images.length||Array.from(orientations).some(value=>!['portrait','landscape'].includes(value))))throw Error('Invalid original photo orientations.');
  const offsets=[0],parts=[];
  let length=0;
  function add(value){
@@ -51,7 +52,11 @@ export function photoPdf(images,settings){
  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
  object(2,'<< /Type /Pages /Count '+count+' /Kids ['+images.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
  for(const [i,bytes] of images.entries()){
-  const frame=jpegFrame(bytes),page=pageLayout(frame.width,frame.height,settings),id=3+i*3;
+  const frame=jpegFrame(bytes),id=3+i*3;
+  // A nearly square photo can become square when its encoded pixels are rounded.
+  // Keep the original orientation while fitting the actual encoded image.
+  const pageSettings=orientations&&(!settings?.orientation||settings.orientation==='auto')?{...settings,orientation:orientations[i]}:settings;
+  const page=pageLayout(frame.width,frame.height,pageSettings);
   const plane='q\n'+[page.drawWidth,0,0,page.drawHeight,page.left,page.bottom].map(fmt).join(' ')+' cm\n/Photo Do\nQ\n';
   object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+fmt(page.w)+' '+fmt(page.h)+'] /Resources << /XObject << /Photo '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>');
   object(id+1,'<< /Length '+T.encode(plane).byteLength+' >>\nstream\n',plane,'endstream');

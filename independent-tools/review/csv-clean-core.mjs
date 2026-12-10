@@ -36,17 +36,20 @@ export function cleanCsv(text,options={}){
  if(!rows.length)throw Error('The CSV file is empty.');
  const trim=options.trim!==false&&options.trim!=='false',dropBlank=options.dropBlank!==false&&options.dropBlank!=='false',dropDuplicates=options.dropDuplicates!==false&&options.dropDuplicates!=='false';
  const cleaned=rows.map(row=>row.map(cell=>trim?cell.trim():cell));
- const header=cleaned.shift();const width=header.length;
- if(cleaned.some(row=>row.length!==width))throw Error('Rows have different column counts. Fix the CSV structure before cleaning.');
+ const blank=row=>row.every(value=>!value);
+ const headerIndex=dropBlank?cleaned.findIndex(row=>!blank(row)):0;
+ if(headerIndex<0)throw Error('The CSV file has no header or data.');
+ const header=cleaned[headerIndex],width=header.length,source=cleaned.slice(headerIndex+1);
  const unique=new Set(),data=[];
- for(const row of cleaned){
-  if(dropBlank&&row.every(x=>!x))continue;
+ for(const row of source){
+  if(dropBlank&&blank(row))continue;
+  if(row.length!==width)throw Error('Rows have different column counts. Fix the CSV structure before cleaning.');
   const key=JSON.stringify(row);
   if(dropDuplicates&&unique.has(key))continue;
   unique.add(key);data.push(row);
  }
  const final=[header,...data].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
- return {text:final,removed:cleaned.length-data.length,rows:data.length,columns:width};
+ return {text:final,removed:cleaned.length-1-data.length,rows:data.length,columns:width};
 }
 
 // Original delimiter chooser ignores separators inside quoted fields.

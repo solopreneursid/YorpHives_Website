@@ -1,6 +1,7 @@
 import {MiB} from './core.mjs';
 import {inspectZip,readZipText} from './safe-zip.mjs';
 import {createPdf,fontStyles,rgb} from './pdf-output.mjs';
+import {worksheetTabs} from './office-reader.mjs';
 // A text-content report, not a layout-preserving Word/Excel renderer.
 export async function officeContentPdf(file,{operation,signal}={}){
  if(!(file instanceof Blob)||file.size<1||file.size>2*MiB)throw Error('Choose a DOCX or XLSX up to 2 MB.');
@@ -31,11 +32,11 @@ export async function officeContentPdf(file,{operation,signal}={}){
    if(lines.length>4000)throw Error('Too many paragraphs.');
   }
  }else{
-  const paths=[...archive.entries.keys()].filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  if(!paths.length||paths.length>10)throw Error('Choose a workbook containing 1–10 standard worksheets.');
+  const tabs=await worksheetTabs(archive);
   const strings=archive.entries.has('xl/sharedStrings.xml')?nodes(await parse('xl/sharedStrings.xml'),'si').map(s=>nodes(s,'t').map(t=>t.textContent).join('')):[];
-  for(const path of paths){
-   lines.push('Worksheet '+path.match(/sheet(\d+)/)[1]);
+  for(const [index,{name,path}] of tabs.entries()){
+   const label=/^[\x20-\x7e]+$/.test(name)?name:'[non-ASCII sheet name]';
+   lines.push('Worksheet '+(index+1)+' - '+label);
    for(const row of nodes(await parse(path),'row')){
     const cells=nodes(row,'c');if(cells.length>50)throw Error('Worksheet exceeds 50 populated cells per row.');
     const values=cells.map(c=>{const t=c.getAttribute('t'),v=nodes(c,'v')[0]?.textContent||'';const value=t==='s'?strings[Number(v)]??'':t==='inlineStr'?nodes(c,'t').map(n=>n.textContent).join(''):v;

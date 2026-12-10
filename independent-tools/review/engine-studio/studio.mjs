@@ -6,7 +6,18 @@ let files=[],active=null,urls=[],sourceUrl=null,sourceFile=null,corners=defaultC
 const mib=1024*1024;
 const node=(tag,text)=>{const v=document.createElement(tag);if(text!==undefined)v.textContent=String(text);return v;};
 const kb=n=>new Intl.NumberFormat(undefined,{maximumFractionDigits:1}).format(n/1024)+' KB';
-function setReady(){run.disabled=!files.length||active!==null;cancel.hidden=!active;}
+function setReady(){
+ run.disabled=!files.length||active!==null||detector!==null;cancel.hidden=!active;
+ if(tool==='document-scan')$('scan-auto').disabled=!sourceFile||Boolean(active||detector);
+}
+function stopDetection(){
+ if(detector){detector.terminate();detector=null;clearTimeout(detectTimer);detectTimer=null;setReady();}
+}
+function changedCorners(){
+ if(active)stop('Corners changed. Run again to scan the new selection.');
+ if(detector){stopDetection();$('scan-feedback').textContent='Manual corners selected.';}
+ paintCorners();clear();
+}
 function revoke(){for(const url of urls)URL.revokeObjectURL(url);urls=[];}
 function clear(){revoke();$('detail').replaceChildren();result.hidden=true;}
 function link(id,blob,name){const url=URL.createObjectURL(blob);urls.push(url);$(id).href=url;$(id).download=name;$(id).hidden=false;return url;}
@@ -36,7 +47,7 @@ function drawQueue(){
 }
 function showGuide(){
  if(files[0]===sourceFile&&sourceUrl!==null)return;
- if(detector){detector.terminate();detector=null;clearTimeout(detectTimer);}
+ stopDetection();
  if(sourceUrl){$('scan-image').removeAttribute('src');URL.revokeObjectURL(sourceUrl);sourceUrl=null;}
  sourceFile=files[0]||null;
  $('scan-guide').hidden=!sourceFile;
@@ -61,7 +72,7 @@ if(tool==='document-scan'){
   const fieldset=node('fieldset');fieldset.append(node('legend',name));
   for(const [axis,title] of [['x','Horizontal %'],['y','Vertical %']]){
    const label=node('label',title),f=node('input');f.type='number';f.min='0';f.max='100';f.step='.1';f.required=true;f.dataset.corner=i;f.dataset.axis=axis;
-   f.addEventListener('input',()=>{if(f.value!==''&&f.validity.valid){corners[i][axis]=Number(f.value)/100;paintCorners();clear();}});
+   f.addEventListener('input',()=>{if(f.value!==''&&f.validity.valid){corners[i][axis]=Number(f.value)/100;changedCorners();}});
    label.append(f);fieldset.append(label);
   }
   $('scan-fields').append(fieldset);
@@ -74,16 +85,16 @@ if(tool==='document-scan'){
  overlay.addEventListener('pointermove',e=>{
   if(dragged===null||!e.isPrimary)return;
   const r=overlay.getBoundingClientRect();if(!r.width||!r.height)return;
-  corners[dragged]={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};paintCorners();clear();
+  corners[dragged]={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};changedCorners();
  });
  for(const e of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(e,()=>{dragged=null;});
- $('scan-reset').addEventListener('click',()=>{corners=defaultCorners();paintCorners();clear();$('scan-feedback').textContent='Corners reset.';});
+ $('scan-reset').addEventListener('click',()=>{corners=defaultCorners();changedCorners();$('scan-feedback').textContent='Corners reset.';});
  $('scan-auto').addEventListener('click',()=>{
-  if(!sourceFile||detector)return;
+  if(!sourceFile||detector||active)return;
   let w;
   try{w=new Worker(new URL('./engine-worker.mjs',import.meta.url),{type:'module'});}catch{$('scan-feedback').textContent='Could not start the outline detector. Adjust the corners manually.';return;}
-  detector=w;$('scan-feedback').textContent='Looking for the page outline…';
-  const done=message=>{if(detector!==w)return;clearTimeout(detectTimer);detector=null;w.terminate();$('scan-feedback').textContent=message;};
+  detector=w;setReady();$('scan-feedback').textContent='Looking for the page outline…';
+  const done=message=>{if(detector!==w)return;stopDetection();$('scan-feedback').textContent=message;};
   detectTimer=setTimeout(()=>done('No outline in time. Set the corners manually.'),12000);
   w.onmessage=({data})=>{
    if(detector!==w)return;
@@ -110,7 +121,7 @@ drop.addEventListener('dragleave',()=>drop.classList.remove('es-drag'));
 drop.addEventListener('drop',event=>{event.preventDefault();drop.classList.remove('es-drag');select([...(event.dataTransfer?.files||[])]);});
 cancel.addEventListener('click',()=>stop('Cancelled. Your files are still selected.'));
 form.addEventListener('change',()=>{if(active)stop('Options changed. Run again with the new settings.');clear();});
-window.addEventListener('pagehide',()=>{stop();clear();if(detector){detector.terminate();clearTimeout(detectTimer);detector=null;}if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}});
+window.addEventListener('pagehide',()=>{stop();clear();stopDetection();if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}});
 window.addEventListener('pageshow',()=>{if(tool==='document-scan'&&files.length&&!sourceUrl)showGuide();});
 function settings(){
  const v=new FormData(form);
@@ -145,7 +156,9 @@ function show(output){
   $('summary').textContent=output.pages+' '+(output.pages===1?'page':'pages')+' · '+kb(output.blob.size)+'. Pages are in the order shown above.';
  }else{
   const p=output.report;
-  $('download').textContent='Download cleaned CSV';link('download',new Blob([output.csv],{type:'text/csv;charset=utf-8'}),'cleaned-table.csv');
+  const tab=p.delimiter==='tab';
+  $('download').textContent=tab?'Download cleaned TSV':'Download cleaned CSV';
+  link('download',new Blob([output.csv],{type:tab?'text/tab-separated-values;charset=utf-8':'text/csv;charset=utf-8'}),tab?'cleaned-table.tsv':'cleaned-table.csv');
   link('report',new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'}),'column-profile.json');
   $('summary').textContent=p.outputRows+' of '+p.inputRows+' rows kept · '+p.duplicatesRemoved+' duplicates removed · '+p.blankRemoved+' blank rows removed · '+p.cellsTrimmed+' cells trimmed · '+p.protectedCells+' formula-like cells escaped on export.';
   $('detail').append(node('h3','Column profile'),showTable(['Column','Missing','Unique values','Numbers','Boolean','Text'],p.columns.map(x=>[x.name,x.missing,x.uniqueNonblank,x.types.number,x.types.boolean,x.types.text]),'Column profile'));
@@ -154,7 +167,7 @@ function show(output){
  result.hidden=false;
 }
 form.addEventListener('submit',event=>{
- event.preventDefault();if(!files.length||active||!form.reportValidity())return;
+ event.preventDefault();if(!files.length||active||detector||!form.reportValidity())return;
  if(tool==='document-scan'){for(const input of $('scan-fields').querySelectorAll('input'))if(!input.reportValidity())return;}
  clear();progress.textContent='Processing on this device…';
  let worker;

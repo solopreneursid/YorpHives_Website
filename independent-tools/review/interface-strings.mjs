@@ -1,5 +1,6 @@
 // Exact interface strings; user-entered content is never translated.
 export const interfaceStrings=Object.freeze([
+ ['Columns to export, e.g. 3,1-2','निर्यात करने वाले कॉलम, जैसे 3,1-2','Columnas para exportar, p. ej., 3,1-2'],
   [
     "Output format",
     "आउटपुट प्रारूप",

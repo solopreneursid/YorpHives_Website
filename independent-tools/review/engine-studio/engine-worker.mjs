@@ -64,7 +64,7 @@ async function compose(files,settings,progress){
  if(!files.length||files.length>20||files.reduce((sum,file)=>sum+file.size,0)>60*MiB)throw Error('Choose 1–20 images totaling at most 60 MB.');
  const dpi=Number(settings.dpi);
  if(![110,160,220].includes(dpi))throw Error('Invalid output setting.');
- const frames=[];let total=0;
+ const frames=[],orientations=[];let total=0;
  for(let i=0;i<files.length;i++){
   const bitmap=await decode(files[i]);let result=null;
   try{
@@ -75,10 +75,11 @@ async function compose(files,settings,progress){
    if(jpg.type!=='image/jpeg')throw Error('JPEG output is unavailable in this browser.');
    const bytes=new Uint8Array(await jpg.arrayBuffer());total+=bytes.length;
    if(total>34*MiB)throw Error('PDF images exceed 34 MB. Use the smaller output setting.');
-   frames.push(bytes);progress('Prepared page '+(i+1)+' of '+files.length);
+   frames.push(bytes);orientations.push(page.w>page.h?'landscape':'portrait');
+   progress('Prepared page '+(i+1)+' of '+files.length);
   }finally{bitmap.close();if(result){result.surface.width=1;result.surface.height=1;}}
  }
- return {blob:photoPdf(frames,settings),pages:frames.length};
+ return {blob:photoPdf(frames,settings,{orientations}),pages:frames.length};
 }
 async function table(files,settings){
  if(files.length!==1||files[0].size<1||files[0].size>2*MiB)throw Error('Choose one UTF-8 CSV up to 2 MB.');

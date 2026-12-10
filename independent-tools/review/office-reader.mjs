@@ -4,6 +4,7 @@ import { inspectZip, readZipText } from './safe-zip.mjs';
 const MAIN='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const DRAW='http://schemas.openxmlformats.org/drawingml/2006/main';
 const REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const STRICT_REL='http://purl.oclc.org/ooxml/officeDocument/relationships';
 const xmlEscape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const descendants = (node, local) => Array.from(node.getElementsByTagNameNS('*',local));
 function xml(source) {
@@ -12,16 +13,37 @@ function xml(source) {
   if(doc.doctype||doc.getElementsByTagName('parsererror').length||doc.getElementsByTagNameNS('*','parsererror').length)throw new Error('A document component is not valid XML.');
   return doc;
 }
-function relationId(node){return node.getAttributeNS(REL,'id')||node.getAttribute('r:id');}
-function relationships(document,base){
+function relationId(node){return node.getAttributeNS(REL,'id')||node.getAttributeNS(STRICT_REL,'id')||node.getAttribute('r:id');}
+function relationships(document,base,{typed=false}={}){
   const map=new Map();
   for(const item of descendants(document,'Relationship')){
     if(item.getAttribute('TargetMode')==='External')continue;
     const id=item.getAttribute('Id'),target=item.getAttribute('Target');if(!id||!target)continue;
     let url;try{url=new URL(target,`https://local.invalid/${base}`)}catch{continue}
     const prefix=base.startsWith('xl/')?'/xl/':'/ppt/';if(url.origin!=='https://local.invalid'||!url.pathname.startsWith(prefix))continue;
-    if(map.has(id))throw Error('Duplicate document relationship ID.');let path;try{path=decodeURIComponent(url.pathname.slice(1));}catch{throw Error('Invalid document relationship path.');}if(path.includes('\\')||path.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Invalid document relationship path.');map.set(id,path);
+    if(map.has(id))throw Error('Duplicate document relationship ID.');let path;try{path=decodeURIComponent(url.pathname.slice(1));}catch{throw Error('Invalid document relationship path.');}if(path.includes('\\')||path.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Invalid document relationship path.');map.set(id,typed?{path,type:item.getAttribute('Type')}:path);
   }return map;
+}
+// A workbook's tab order is defined by <sheets>, not by the names of the
+// components in its ZIP. Use internal worksheet relationships only.
+export async function worksheetTabs(archive){
+  const workbook=xml(await readZipText(archive,'xl/workbook.xml',2_000_000));
+  const rels=xml(await readZipText(archive,'xl/_rels/workbook.xml.rels',2_000_000));
+  const map=relationships(rels,'xl/workbook.xml',{typed:true});
+  const tabs=[],targets=new Set(),sheets=descendants(workbook,'sheet');
+  if(sheets.length>100)throw Error('The workbook has too many sheet tabs.');
+  const isType=(type,kind)=>type===REL+'/'+kind||type===STRICT_REL+'/'+kind;
+  for(const [i,sheet] of sheets.entries()){
+    const ref=map.get(relationId(sheet));
+    if(!ref)throw Error('Could not find a workbook sheet.');
+    if(isType(ref.type,'chartsheet'))continue;
+    if(!isType(ref.type,'worksheet')||!archive.entries.has(ref.path)||targets.has(ref.path))throw Error('Invalid or unsupported worksheet relationship.');
+    targets.add(ref.path);
+    tabs.push({name:sheet.getAttribute('name')||`Sheet ${i+1}`,path:ref.path});
+    if(tabs.length>10)throw Error('Choose a workbook containing 1–10 standard worksheets.');
+  }
+  if(!tabs.length)throw Error('Choose a workbook containing 1–10 standard worksheets.');
+  return tabs;
 }
 function colName(index){let s='';for(let n=index+1;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;}
 function colIndex(ref){const m=/^([A-Za-z]{1,3})[1-9]\d*$/.exec(ref||'');if(!m)return null;let n=0;for(const c of m[1].toUpperCase())n=n*26+c.charCodeAt(0)-64;return n-1;}
