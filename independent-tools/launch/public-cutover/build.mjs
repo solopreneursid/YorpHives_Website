@@ -78,7 +78,7 @@ function publicHtml(html,path){
   .replace(/<script\b[^>]*\bsrc="[^"]*\/(?:offline-client|install-app)\.mjs"[^>]*><\/script>/gi,'')
   .replace(/(<title>[^<]+) Preview<\/title>/gi,'$1</title>');
  html=html.replaceAll('Free Tools · Private preview','YorpHives Free Tools')
-  .replaceAll('This preview has no file upload service or account requirement.','There is no file upload service or account requirement.')
+  .replaceAll('The preview has no file upload service or account requirement.','There is no file upload service or account requirement.')
   .replaceAll('This is a preview; use test copies.','Always keep a copy of your original files.')
   .replaceAll('Preview only; use non-sensitive test files.','Your originals stay on your device.')
   .replaceAll('All available review tools','Free Tools A–Z')
