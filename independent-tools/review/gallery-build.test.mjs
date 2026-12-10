@@ -10,6 +10,11 @@ assert.equal(scoped.namespace,'/free-tools-next/');
 for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next',scoped]]){
  const routes=manifest.files.filter(f=>f.path.endsWith('.html'));
  assert.equal(routes.length,85);
+ const galleryCss=await read(root,'gallery.css');
+ assert.match(galleryCss,/\.yh-brand main\.es-wrap\{padding-block-end:clamp\(2rem,4vw,3.5rem\)/);
+ assert.match(galleryCss,/input\[type=file\]:focus-visible\)\{\s*outline:3px/);
+ assert.match(await read(root,'productivity.css'),/\.yp-settings pre\{white-space:pre-wrap;overflow-wrap:anywhere\}/);
+ assert.match(await read(root,'engine-studio/workbench-tools.css'),/\.aw-grid\{[^}]*align-items:start/);
  for(const f of routes){
   const h=await read(root,f.path);
   assert.match(h,/data-gallery="(?:directory|operation|studio|report|utility|reference)"/,f.path);
@@ -18,6 +23,7 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
   assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
   const workspace=h.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
   assert.ok(workspace,f.path);
+  assert.match(h,/<main\b[^>]*\btabindex="-1"/i,f.path);
   assert.doesNotMatch(workspace[1],/<footer\b/i,f.path);
   assert.equal([...h.matchAll(/<footer\b/gi)].length,1,f.path);
   assert.match(h,/<\/main>[\s\S]*?<footer class="yhb-footer" data-yh-site-footer>/i,f.path);

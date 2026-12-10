@@ -1,7 +1,7 @@
 .aw-main .aw-title{background:#16392e;color:#f3faed;padding:clamp(1.15rem,4vw,2.25rem);border-radius:1.2rem;margin-block:1.25rem;max-width:none}
 .aw-title h1{margin:.32rem 0 .4rem;line-height:1.06}.aw-title p{max-width:53ch;color:#d0e3d8}
 .aw-title .es-kicker{color:#c8e7b4}.aw-title .es-private{display:inline-block;margin-top:.2rem;color:#daebd1;border:1px solid #538474;background:#224a3c}
-.aw-grid{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr)}
+.aw-grid{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);align-items:start}
 .aw-slots{display:grid;gap:.65rem}.aw-drop{min-height:6.4rem;align-items:flex-start;text-align:left;justify-content:center;padding:1rem}
 .aw-drop span{font-size:.89rem}.aw-drop[data-over="true"]{background:#dfecd9;border-color:#237447}
 .aw-pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.aw-pair>*{min-width:0}.aw-pair input{max-width:100%;box-sizing:border-box}

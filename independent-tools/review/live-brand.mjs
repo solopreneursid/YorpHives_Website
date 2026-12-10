@@ -40,7 +40,8 @@ function brandPage(html,path){
  const first=html.match(/<main\b[^>]*>/i);
  if(!first)throw Error('Branding needs a main landmark: '+path);
  const main=first[0],id=main.match(/\bid=["']([\w-]+)["']/i)?.[1]??'yh-main';
- const mainTag=id==='yh-main'&&!/\bid=/.test(main)?main.slice(0,-1)+' id="yh-main">':main;
+ const mainAttrs=(/\sid\s*=/i.test(main)?'':' id="yh-main"')+(/\stabindex\s*=/i.test(main)?'':' tabindex="-1"');
+ const mainTag=main.slice(0,-1)+mainAttrs+'>';
  let before=html.slice(0,first.index),after=html.slice(first.index+main.length);
  const bodyMatch=before.match(/<body\b[^>]*>/i);
  if(!bodyMatch)throw Error('Missing page body before main: '+path);

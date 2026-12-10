@@ -17,7 +17,14 @@ body.yh-brand{background:radial-gradient(ellipse at 95% 4%,#e0f2f3 0%,transparen
 .yhb-header .yhb-preview{color:#e0f8f8;background:#ffffff0c;border-color:#4d7585}
 .yhb-header :focus-visible,.ft-hero :focus-visible,.ga-tool-hero :focus-visible{outline-color:#82f2d4}
 .yhb-breadcrumb a{color:#06576c}.yhb-breadcrumb{margin-bottom:1.05rem;font-size:.78rem}.yhb-breadcrumb strong{color:#405762}
+/* Studio shells have no trailing padding of their own; match the other layouts. */
+.yh-brand main.es-wrap{padding-block-end:clamp(2rem,4vw,3.5rem)}
 .yh-brand .yhb-footer{background:#091d2d;color:#e0eff3;border-top:2px solid #2b4e5e}
+.yhb-footer :focus-visible{outline-color:var(--ga-pop)}
+@media(max-width:760px){
+ .yhb-footer-main{align-items:flex-start}
+ .yhb-footer-links a,.yhb-footer-bottom a,.yh-brand .yhb-mobile summary{min-height:44px;align-content:center}
+}
 .yhb-footer-main,.yhb-footer-bottom{padding-block:1rem}.yhb-footer .yhb-word small,.yhb-footer-bottom{color:#b7cfd8}.yhb-footer-links strong{color:#8ae2cf}.yhb-footer a{color:#e0eff3}
 .ga-sr{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px!important;padding:0!important}
 .ga-kicker{margin:0 0 .55rem;color:#09616c;font-size:.7rem;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
@@ -134,3 +141,8 @@ body[data-gallery=operation] main{max-width:1100px}
 .yh-brand .ft-pin[aria-pressed=true],.yh-brand #save-current[aria-pressed=true]{color:#075c63;border-color:#79b9b3;background:#dff5ee}
 .yh-brand .es-panel .es-kicker,.yh-brand .com-guide .es-kicker{color:var(--ga-link)}
 .yh-brand a:not(.yhb-brand):hover{text-underline-offset:3px}
+
+/* The overlaid file input is transparent; show its focus on the drop target. */
+.yh-brand :is(.es-drop,.uc-drop,.com-drop,#file-label):has(input[type=file]:focus-visible){
+ outline:3px solid var(--ga-focus);outline-offset:4px
+}
