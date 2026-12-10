@@ -16,6 +16,12 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
   assert.ok(h.includes('href="'+prefix+'/gallery.css"'),f.path);
   assert.match(h,/<meta name="theme-color" content="#081b29">/i,f.path);
   assert.match(h,/<meta name="robots" content="noindex,nofollow">/i,f.path);
+  const workspace=h.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  assert.ok(workspace,f.path);
+  assert.doesNotMatch(workspace[1],/<footer\b/i,f.path);
+  assert.equal([...h.matchAll(/<footer\b/gi)].length,1,f.path);
+  assert.match(h,/<\/main>[\s\S]*?<footer class="yhb-footer" data-yh-site-footer>/i,f.path);
+
  }
  for(const alias of ['index.html','tools/index.html','freemium-preview/replacements.html','commercial/index.html']){
   const page=await read(root,alias);
@@ -45,6 +51,12 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
  const studioLinks=[...studios.matchAll(/href="([^"]*\/engine-studio\/[a-z-]+\/)"/g)].map(m=>m[1]);
  assert.equal(studioLinks.length,8);assert.equal(new Set(studioLinks).size,8);
  assert.match(dir,/Find a tool<\/label><span aria-hidden="true"><kbd>Ctrl<\/kbd>/);
+ const wav=await read(root,'engine-studio/wav-audio/index.html');
+ assert.match(wav,/id="run"[^>]*>Render audio<\/button>/);
+ assert.match(wav,/id="download"/);
+ const credits=await read(root,'notices.html');
+ assert.match(credits,/>Engine inventory<\/a>/);
+ assert.match(await read(root,'tools/settings/index.html'),/>Legal and credits<\/a>/);
  const utility=await read(root,'tools/reverse-sales-tax-calculator/index.html');
  assert.match(utility,/id="growth-output" hidden/);assert.match(utility,/Calculate pre-tax amount/);
  assert.match(await read(root,'tools/converter/index.html'),/id="uc-image-presets" hidden/);

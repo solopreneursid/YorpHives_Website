@@ -52,8 +52,7 @@ export function galleryPage(html,path){
   const batch=slug==='batch-find-replace';
   html=html.replace(/<main([^>]*)><header>[\s\S]*?<\/header>/,'<main$1><section class="ga-tool-hero" aria-labelledby="ga-title"><div><p class="ga-kicker">'+label+'</p><h1 id="ga-title">'+name+'</h1><p>'+summary+'</p><span class="ga-chip">●&nbsp; On-device processing</span></div>'+tile(tone,'ga-tool-medal')+'</section>');
   html=html.replace('<h2 id="tool-title">','<h2 id="tool-title" class="ga-sr">').replace('<p id="tool-description">','<p id="tool-description" class="ga-sr">');
-  html=html.replace('<button type="button" id="back">','<button type="button" id="back" hidden>')
-   .replace(/<footer><a href="\/plans\.html">[\s\S]*?<\/footer>/,'<footer class="ga-tool-credits"><a href="/notices.html">Legal &amp; credits</a></footer>');
+  html=html.replace('<button type="button" id="back">','<button type="button" id="back" hidden>');
 
   html=html.replace('<label id="file-label">Choose file','<label id="file-label"><span class="ga-upload-heading">'+tile(tone)+'<span><strong>Add files</strong><small>Drop files here or browse your device</small></span></span>');
   html=html.replace('<form id="tool-form">','<form id="tool-form">'+(noFile?'':step('Bring in your files','01')))

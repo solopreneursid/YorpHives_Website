@@ -54,7 +54,12 @@ function brandPage(html,path){
  if(!/<\/head>/i.test(head))throw Error('Missing page head: '+path);
  head=head.replace(/<\/head>/i,'<link rel="stylesheet" href="/live-brand.css"><link rel="stylesheet" href="/gallery.css"></head>');
  before=before.slice(at).replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<a\b(?=[^>]*\bclass=["'](?:skip|skip-link|com-skip)["'])[^>]*>[\s\S]*?<\/a>/gi,'');
- after=after.replace(/<\/body>/i,footer(id)+'</body>');
+ // The shared site footer owns navigation and credits. Older workspace
+ // templates have a second link strip inside main; do not render it.
+ const endMain=after.search(/<\/main\s*>/i);
+ if(endMain<0)throw Error('Missing main end tag: '+path);
+ const workspace=after.slice(0,endMain).replace(/<footer\b[^>]*>[\s\S]*?<\/footer\s*>/gi,'');
+ after=workspace+after.slice(endMain).replace(/<\/body>/i,footer(id)+'</body>');
  return head+header(id)+before+mainTag+breadcrumb(title,{business:/^commercial\/[a-z0-9-]+\/index\.html$/.test(path)})+after;
 }
 export async function applyLiveBrand(source,out){

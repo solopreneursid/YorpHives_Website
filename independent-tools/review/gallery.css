@@ -65,7 +65,7 @@ body.yh-brand{background:radial-gradient(ellipse at 95% 4%,#e0f2f3 0%,transparen
 .yh-brand .ga-link-grid li{min-width:0;display:block;margin:0;padding:0}.ga-link-grid a{display:flex;min-height:52px;justify-content:space-between;align-items:center;gap:.7rem;overflow-wrap:anywhere;padding:.76rem .9rem;text-decoration:none;color:#14485c!important;font-weight:720;border:1px solid #c8e0e5;border-radius:13px;background:linear-gradient(#fbfcfd,#eaf6f5);box-shadow:0 3px 0 #d4e9e8}.ga-link-grid a span:last-child{color:#107285}
 .ga-feature-card:hover,.ga-link-grid a:hover,.yh-brand .ft-engine-card:hover,.yh-brand .com-card:hover,.yh-brand .ys-card:hover,.yh-brand .ft-shortcut:hover{transform:translateY(-2px);border-color:#75afb6}
 .ga-feature-card:active,.ga-link-grid a:active{transform:translateY(3px);box-shadow:none}
-.yh-brand .ft-rail a,.yh-brand main>footer a{color:var(--ga-link)}
+.yh-brand .ft-rail a{color:var(--ga-link)}
 body[data-gallery=operation] main{max-width:1100px}
 .yh-brand .ga-tool-hero,.yh-brand .es-wrap .es-top,.yh-brand .uc-main .uc-hero,.yh-brand .tool-wrap .st-intro{position:relative;display:flex;align-items:center;justify-content:space-between;gap:clamp(.55rem,4vw,2.35rem);isolation:isolate;background:radial-gradient(ellipse at 90% 20%,#165567,transparent 65%),linear-gradient(125deg,#102b41,#12394c);border:1px solid #2e596b;border-radius:23px;padding:clamp(1.2rem,4vw,2.35rem);margin:.5rem 0 1.4rem;box-shadow:0 5px 0 #081e30,0 14px 28px #0a435738;color:#fff}
 .yh-brand .ga-tool-hero h1,.yh-brand .es-wrap .es-top h1{margin:0;color:#fff;font-size:clamp(1.86rem,5vw,3.9rem);letter-spacing:-.075em;line-height:1.02;font-weight:840;overflow-wrap:anywhere}
@@ -116,7 +116,6 @@ body[data-gallery=operation] main{max-width:1100px}
 .yh-brand .ft-engine-grid{margin-top:1rem}
 .yh-brand main .yp-bar [hidden],.yh-brand #growth-output[hidden]{display:none!important}
 .yh-brand #growth-output{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--ga-border)}
-.yh-brand .ga-tool-credits{margin-block:1rem}
 @media(max-width:500px){.ga-search-heading span{display:none}}
 .yh-brand .uc-presets summary{cursor:pointer;font-weight:770;color:var(--yhb-accent)}
 .yh-brand .uc-presets[open] summary{margin-bottom:1rem}

@@ -38,7 +38,12 @@ export async function verifyReview(dir){
   for(const a of actions)assert.ok(a.available&&exists.has(a.href.slice(1)+'index.html'),a.href);
  }
  for(const p of files.filter(x=>x.endsWith('.html'))){
-  const html=await readFile(join(root,p),'utf8');assert.match(html,/data-yh-site-brand/,p);assert.match(html,/data-yh-site-footer/,p);assert.doesNotMatch(html,/In qualification|Some options pending|OCR pending|Browse other existing search-visible tools/);
+  const html=await readFile(join(root,p),'utf8');assert.match(html,/data-yh-site-brand/,p);
+  const workspace=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  assert.ok(workspace,p);
+  assert.doesNotMatch(workspace[1],/<footer\b/i,p+' contains a redundant workspace footer');
+  assert.equal([...html.matchAll(/<footer\b/gi)].length,1,p+' must retain one site footer');
+assert.match(html,/data-yh-site-footer/,p);assert.doesNotMatch(html,/In qualification|Some options pending|OCR pending|Browse other existing search-visible tools/);
   for(const match of html.matchAll(/href="\/((?:tools|engine-studio|commercial)\/[^"]+)"/g)){
    const f=match[1].split(/[?#]/)[0];assert.ok(exists.has(f)||exists.has(f+'index.html'),'Missing visible link '+p+' -> '+f);
   }
