@@ -25,3 +25,16 @@ test('Harbor theme does not use violet for surface, text or control colors',()=>
   assert.ok(hue<234||hue>315,'Unexpected violet value '+m[0]);
  }
 });
+test('featured cards keep lighter surface tints and strong text contrast',()=>{
+ const feature=theme.match(/\.ga-feature-card\{([^}]+)\}/)?.[1];
+ assert.match(feature,/background:linear-gradient\(145deg,var\(--ga-soft\),#fff 94%\)/);
+ assert.match(feature,/border:1px solid color-mix\(in srgb,var\(--ga-b\) 38%,#fff\)/);
+ for(const tone of ['coral','mint','blue']){
+  const values=theme.match(new RegExp('body\\.yh-brand\\[data-tone='+tone+'\\]\\{([^}]+)\\}'))?.[1];
+  const token=name=>values.match(new RegExp('--ga-'+name+':#([a-f0-9]{6})'))[1];
+  assert.ok(luminance(token('soft'))>luminance(token('a')),tone+' card is lighter than its icon');
+  assert.ok(ratio(token('on'),token('soft'))>=7,tone+' card text stays legible');
+ }
+ assert.ok(ratio(color('ga-drop-ink'),color('ga-drop-card'))>=7,'file-picker text and status');
+ assert.ok(ratio('14485c',color('ga-link-card'))>=7,'related and everyday tool labels');
+});
