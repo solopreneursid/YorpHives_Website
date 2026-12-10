@@ -13,7 +13,8 @@ export async function verifyReview(dir){
  assert.deepEqual(manifest.runtimeDependencies,[]);assert.equal(manifest.noUpload,true);
  assert.equal(policy.mode,'review');for(const key of ['checkoutEnabled','adsEnabled','indexingEnabled'])assert.equal(policy[key],false);assert.equal(policy.premium.available,false);
  assert.equal((await json('sponsor-policy.json')).enabled,false);assert.equal((await json('sponsor-policy.json')).placements.length,0);const pwa=await json('app.webmanifest');assert.equal(pwa.start_url,'/tools/');assert.equal(pwa.scope,'/');assert.equal(seo.indexingApproved,false);assert.equal(seo.canonicalOriginApproved,false);
- for(const t of localizedCatalog.filter(t=>!t.newStudio)){assert.ok(localizedTitles[t.id]?.hi&&localizedTitles[t.id]?.es,'Missing localized tool title: '+t.id);assert.ok(localizedDescriptions[t.id]?.hi&&localizedDescriptions[t.id]?.es,'Missing localized description: '+t.id);}
+ for(const t of localizedCatalog.filter(t=>!t.newStudio&&!t.everyday)){assert.ok(localizedTitles[t.id]?.hi&&localizedTitles[t.id]?.es,'Missing localized tool title: '+t.id);assert.ok(localizedDescriptions[t.id]?.hi&&localizedDescriptions[t.id]?.es,'Missing localized description: '+t.id);}
+ const everyday=localizedCatalog.filter(t=>t.everyday);assert.equal(everyday.length,5);for(const t of everyday)assert.ok(seo.candidates.some(c=>c.path===t.path&&c.title===t.title));
  const provenance=await json('engine-provenance.json');
  assert.equal(provenance.firstPartyOnly,true);
  assert.deepEqual(provenance.processingServicesUsed,[]);assert.deepEqual(provenance.bundledPackages,[]);

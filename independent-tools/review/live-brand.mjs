@@ -24,8 +24,8 @@ function footer(id){
  const body='<div><strong>Explore</strong>'+a(home,'Home')+a(ventures,'HQventures')+a('/tools/','Free tools')+a('/tools/?category=business#ys-group-business','Business tools')+'</div><div><strong>Connect</strong>'+a(connect,'HQconnect')+a(brandProfile.origin+'/#contact','Contact')+a(privacy,'Privacy policy')+'</div>';
  return '<footer class="yhb-footer" data-yh-site-footer><div class="yhb-footer-main"><a class="yhb-brand" href="'+home+'" aria-label="YorpHives home">'+logo+'</a><div class="yhb-footer-links">'+body+'</div></div><div class="yhb-footer-bottom"><span>© 2026 YorpHives</span><span>Useful things, made simple.</span><a href="#'+esc(id)+'">Back to top</a></div></footer>';
 }
-function breadcrumb(name){
- return '<nav class="yhb-breadcrumb" aria-label="Breadcrumb">'+a(home,'Home')+'<span aria-hidden="true">/</span>'+a('/tools/','Free tools')+'<span aria-hidden="true">/</span><strong aria-current="page">'+name+'</strong></nav>';
+function breadcrumb(name,{business=false}={}){
+ return '<nav class="yhb-breadcrumb" aria-label="Breadcrumb">'+a(home,'Home')+'<span aria-hidden="true">/</span>'+a('/tools/','Free tools')+'<span aria-hidden="true">/</span>'+(business?a('/tools/?category=business#ys-group-business','Business Studio')+'<span aria-hidden="true">/</span>':'')+'<strong aria-current="page">'+name+'</strong></nav>';
 }
 const cleanTitle=s=>s.replace(/\s*[|·–-]\s*YorpHives[\s\S]*$/i,'').trim().slice(0,140);
 function brandPage(html,path){
@@ -50,9 +50,9 @@ function brandPage(html,path){
  head=head.replace(/<meta name="theme-color" content="[^"]+">/i,'<meta name="theme-color" content="#141527">');
  if(!/<\/head>/i.test(head))throw Error('Missing page head: '+path);
  head=head.replace(/<\/head>/i,'<link rel="stylesheet" href="/live-brand.css"><link rel="stylesheet" href="/gallery.css"></head>');
- before=before.slice(at).replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<a\b(?=[^>]*\bclass=["'](?:skip|skip-link)["'])[^>]*>[\s\S]*?<\/a>/gi,'');
+ before=before.slice(at).replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,'').replace(/<a\b(?=[^>]*\bclass=["'](?:skip|skip-link|com-skip)["'])[^>]*>[\s\S]*?<\/a>/gi,'');
  after=after.replace(/<\/body>/i,footer(id)+'</body>');
- return head+header(id)+before+mainTag+breadcrumb(title)+after;
+ return head+header(id)+before+mainTag+breadcrumb(title,{business:/^commercial\/[a-z0-9-]+\/index\.html$/.test(path)})+after;
 }
 export async function applyLiveBrand(source,out){
  const path=join(out,'tools','brand-icon.webp'),logoBytes=await readFile(path);

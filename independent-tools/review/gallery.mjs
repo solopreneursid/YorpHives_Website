@@ -25,11 +25,17 @@ function toneFor(key){
 }
 const tile=(tone,size='')=>'<span class="ga-symbol '+size+'" data-tone="'+tone+'" aria-hidden="true">'+galleryIcon(tone)+'</span>';
 export const galleryArt=()=>'<div class="ga-hero-art" aria-hidden="true"><span class="ga-orbit"></span><span class="ga-star ga-star-one">✦</span><span class="ga-star ga-star-two">✧</span>'+tile('mint','ga-piece ga-piece-a')+tile('coral','ga-piece ga-piece-b')+tile('blue','ga-piece ga-piece-c')+'</div>';
-export const featuredMarkup='<section class="ga-featured" aria-label="Featured tools" data-ft-home><div><p class="ft-kicker">Editor’s picks</p><h2>Three good places to start.</h2></div><div class="ga-feature-grid">'+[
- ['coral','engine-studio/pdf-compress/','Compress PDF','Shrink the file, keep the text.'],
- ['mint','engine-studio/batch-image-fit/','Batch Image Fit','Resize a whole batch to fit a limit.'],
- ['blue','engine-studio/csv-reconcile/','CSV Reconcile','See what changed between two exports.']
-].map(([tone,path,name,desc])=>'<a class="ga-feature-card" data-tone="'+tone+'" href="/'+path+'">'+tile(tone)+'<span><strong>'+name+'</strong><small>'+desc+'</small></span><i aria-hidden="true">↗</i></a>').join('')+'</div></section>';
+const features=[
+ ['coral','pdf-compress','Shrink the file, keep the text.'],
+ ['mint','batch-image-fit','Resize a whole batch to fit a limit.'],
+ ['blue','csv-reconcile','See what changed between two exports.']
+];
+export const featuredStudioIds=new Set(features.map(x=>x[1]));
+export const featuredMarkup='<div class="ga-feature-grid" aria-label="Featured studios">'+features.map(([tone,id,desc])=>{
+ const s=studios.find(t=>t.id===id);
+ if(!s)throw Error('Unknown featured studio: '+id);
+ return '<a class="ga-feature-card" data-tone="'+tone+'" href="'+esc(s.path)+'">'+tile(tone)+'<span><strong>'+esc(s.title)+'</strong><small>'+esc(desc)+'</small></span><i aria-hidden="true">↗</i></a>';
+}).join('')+'</div>';
 function step(title,num){
  return '<div class="ga-step"><span aria-hidden="true">'+num+'</span><strong>'+title+'</strong></div>';
 }
@@ -46,14 +52,17 @@ export function galleryPage(html,path){
   const batch=slug==='batch-find-replace';
   html=html.replace(/<main([^>]*)><header>[\s\S]*?<\/header>/,'<main$1><section class="ga-tool-hero" aria-labelledby="ga-title"><div><p class="ga-kicker">'+label+'</p><h1 id="ga-title">'+name+'</h1><p>'+summary+'</p><span class="ga-chip">●&nbsp; On-device processing</span></div>'+tile(tone,'ga-tool-medal')+'</section>');
   html=html.replace('<h2 id="tool-title">','<h2 id="tool-title" class="ga-sr">').replace('<p id="tool-description">','<p id="tool-description" class="ga-sr">');
+  html=html.replace('<button type="button" id="back">','<button type="button" id="back" hidden>')
+   .replace(/<footer><a href="\/plans\.html">[\s\S]*?<\/footer>/,'<footer class="ga-tool-credits"><a href="/notices.html">Legal &amp; credits</a></footer>');
+
   html=html.replace('<label id="file-label">Choose file','<label id="file-label"><span class="ga-upload-heading">'+tile(tone)+'<span><strong>Add files</strong><small>Drop files here or browse your device</small></span></span>');
   html=html.replace('<form id="tool-form">','<form id="tool-form">'+(noFile?'':step('Bring in your files','01')))
    .replace('<div id="fields" class="grid"></div>','<div class="ga-options">'+step(noFile?'Fill in the details':batch?'Set the text to replace':'Set your options',noFile?'01':'02')+'<div id="fields" class="grid"></div></div>');
-  html=html.replace('<button type="submit" id="run">Process</button>','<button type="submit" id="run">'+(batch?'Replace text across files':'Process')+'</button>');
+  html=html.replace('<button type="submit" id="run">Process</button>','<button type="submit" id="run">'+(batch?'Replace text across files':t[0]==='image-smart'?'Check quality and compress':name)+'</button>');
   if(batch)html=html.replace('<p id="limits"></p>','<p id="limits"></p><p class="ga-context-hint">Leave “Replace with” empty to remove the matched text. Save the result without overwriting your originals.</p>');
  }
  const toolHero=(inside,category)=>'<section class="ga-tool-hero"><div><p class="ga-kicker">'+category+'</p>'+inside+'<span class="ga-chip">●&nbsp; On-device processing</span></div>'+tile(tone,'ga-tool-medal')+'</section>';
- if(isConverter||isFiles)html=html.replace(/(<main\b[^>]*>)<header\b[^>]*>([\s\S]*?)<\/header>/,(_,start,inside)=>start+toolHero(inside.replace(/<p class="brand">[^<]*<\/p>/,''),isConverter?'Convert files':'File tools'));
+ if(isConverter||isFiles)html=html.replace(/(<main\b[^>]*>)<header\b[^>]*>([\s\S]*?)<\/header>/,(_,start,inside)=>start+toolHero(inside.replace(/<p class="brand">[^<]*<\/p>/,'').replace(/<a class="uc-back"[^>]*>[^<]*<\/a>/,''),isConverter?'Convert files':'File tools'));
  if(isPhoto||isGrowth)html=html.replace(/(<main\b[^>]*>)(?:<p><a[^>]*>[\s\S]*?<\/p>)?(<h1>[\s\S]*?<\/h1><p>[\s\S]*?<\/p>)/,(_,start,inside)=>start+toolHero(inside,isPhoto?'Image tools':'Everyday utility'));
  if(studio||isCommercial){
   html=html.replace(/(<section class="es-top\b[^>]*>)([\s\S]*?)(<\/section>)/,(_,start,inside,end)=>start+'<div class="ga-studio-copy">'+inside+'</div>'+tile(tone,'ga-tool-medal')+end);

@@ -67,7 +67,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(filterId(b)===filter)));
   for(const b of root.querySelectorAll('[data-ft-pin]'))paintPin(b,saved);
   if(directory){
-   directory.closest('.ft-directory-head').hidden=filter==='business'&&total>0;
+   directory.closest('.ft-directory-head').hidden=filter!=='all'&&filter!=='saved'&&total>0;
    if(filter==='all'){directory.replaceChildren('Pick a ',make('em','category.'));}
    else directory.textContent=filter==='saved'?'Saved workspaces':groups.find(g=>g.dataset.ysGroup===filter)?.querySelector('h2')?.textContent||'Browse tools';
   }
@@ -109,7 +109,7 @@ for(const root of document.querySelectorAll('[data-yh-studios]')){
   if(!input.value)url.searchParams.delete('q');
   if(url.hash==='#ys-group-business'&&filter!=='business')url.hash='';
   history.replaceState(history.state,'',url);
-  const target=filter==='business'?root.querySelector('[data-ys-group=business]:not([hidden])'):directory;
+  const target=groups.find(g=>g.dataset.ysGroup===filter&&!g.hidden)||directory;
   if(b.hasAttribute('data-ft-filter'))target?.scrollIntoView({block:'start'});
  }));
  window.addEventListener('storage',update);

@@ -34,10 +34,23 @@ for(const [root,prefix,manifest] of [[base,'',flat],[namespace,'/free-tools-next
  }
  const dir=await read(root,'index.html');
  assert.equal(dir.match(/class="ga-feature-card"/g)?.length,3);
+ const studios=dir.match(/id="engine-studio"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(studios);
+ const studioLinks=[...studios.matchAll(/href="([^"]*\/engine-studio\/[a-z-]+\/)"/g)].map(m=>m[1]);
+ assert.equal(studioLinks.length,8);assert.equal(new Set(studioLinks).size,8);
+ assert.match(dir,/Find a tool<\/label><span aria-hidden="true"><kbd>Ctrl<\/kbd>/);
+ const utility=await read(root,'tools/reverse-sales-tax-calculator/index.html');
+ assert.match(utility,/id="growth-output" hidden/);assert.match(utility,/Calculate pre-tax amount/);
+ assert.match(await read(root,'tools/converter/index.html'),/id="uc-image-presets" hidden/);
+ const commercial=await read(root,'commercial/flooring-plan-to-quote/index.html');
+ assert.match(commercial,/aria-label="Breadcrumb"[\s\S]*?category=business#ys-group-business">Business Studio/);
+ assert.doesNotMatch(commercial,/class="com-skip"/);
+
  assert.equal(dir.match(/class="ga-symbol ga-piece/g)?.length,3);
  assert.match(dir,/aria-label="Everyday tools"[\s\S]*?class="ga-link-grid"/);
  const batch=await read(root,'tools/batch-find-replace/index.html');
  assert.match(batch,/Bring in your files[\s\S]*?id="files"[\s\S]*?Set the text to replace[\s\S]*?id="fields"[\s\S]*?id="run">Replace text across files/);
+ assert.match(batch,/id="back" hidden/);assert.doesNotMatch(batch,/>Release evidence</);
  for(const id of ['workspace','files','run','fields','download','status'])assert.equal(batch.match(new RegExp('id="'+id+'"','g'))?.length,1,id);
  for(const route of ['engine-studio/pdf-compress','commercial/flooring-plan-to-quote','tools/converter','tools/photo-workspace','tools/business-days-calculator']){
   const h=await read(root,route+'/index.html');

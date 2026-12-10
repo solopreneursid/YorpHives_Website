@@ -108,3 +108,16 @@ body[data-gallery=operation] main{max-width:1100px}
 /* Keep report and document cards together under the Business heading. */
 .yh-brand .ys-tool-kind{display:block;margin:0 0 .25rem;color:#744485;font-weight:780;font-size:.68rem;letter-spacing:.085em;text-transform:uppercase}
 .yh-brand .ys-group[data-ys-group=business]{scroll-margin-top:.75rem}
+
+/* One directory search and one studio grid; keep keyboard access without a second control. */
+.ga-search-heading{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.ga-search-heading span{font-size:.72rem;color:var(--yhb-copy);white-space:nowrap}
+.ga-search-heading kbd{font:inherit;padding:.1rem .25rem;border:1px solid #d8cdec;border-radius:4px;background:#fff}
+.yh-brand .ft-engine-grid{margin-top:1rem}
+.yh-brand main .yp-bar [hidden],.yh-brand #growth-output[hidden]{display:none!important}
+.yh-brand #growth-output{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--ga-border)}
+.yh-brand .ga-tool-credits{margin-block:1rem}
+@media(max-width:500px){.ga-search-heading span{display:none}}
+.yh-brand .uc-presets summary{cursor:pointer;font-weight:770;color:var(--yhb-accent)}
+.yh-brand .uc-presets[open] summary{margin-bottom:1rem}
+.yh-brand .uc-related{font-size:.85rem}
