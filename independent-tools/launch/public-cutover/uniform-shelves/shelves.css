@@ -1,0 +1,155 @@
+/* Free Tools only. Shelves are real scroll containers, not paginated copies of cards. */
+body[data-yh-site-tools=directory].yh-brand .yh-studios{
+  --sh-gap:12px;
+  --sh-column:calc((100% - 2 * var(--sh-gap)) / 3);
+  --sh-short-column:calc((100% - 3 * var(--sh-gap)) / 4);
+  --sh-card:10.5rem;
+  --sh-recent:6.9rem;
+  --sh-short:3.65rem;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios>.ys-group[data-shelf-category]{
+  grid-template-columns:minmax(0,1fr);
+}
+body[data-yh-site-tools=directory].yh-brand .ys-group[data-shelf-category]>.ys-grid{grid-column:1;grid-row:auto}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list]:not([data-shelf-static]){
+  display:grid;
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:var(--sh-column);
+  gap:var(--sh-gap);
+  align-items:stretch;
+  justify-content:start;
+  min-width:0;
+  margin:0;
+  padding:3px 2px 10px;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scroll-snap-type:inline mandatory;
+  scroll-padding-inline:2px;
+  scrollbar-width:thin;
+  scrollbar-color:#809b7c #eef2e7;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=shortcut]{grid-auto-columns:var(--sh-short-column)}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list]>*{
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  scroll-snap-align:start;
+  align-self:stretch;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list]:focus-visible{
+  outline:2px solid #32734e;
+  outline-offset:2px;
+  border-radius:8px;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list] :is(a,button):focus-visible{
+  outline:2px solid #226046;
+  outline-offset:-3px;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-head]{
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  align-items:center;
+  column-gap:10px;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-head]>div:first-child{flex:1 1 16rem;min-width:0}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-head] .st-all-new{margin:0}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-simple]{
+  display:grid;align-items:center;gap:8px 12px;grid-template-columns:minmax(0,1fr) auto
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-simple] :is(.ga-kicker,[data-shelf-list]){grid-column:1/-1}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-simple] h2{grid-column:1;margin:0}
+.sh-controls{
+  display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto
+}
+.sh-controls[hidden]{display:none!important}
+body[data-yh-site-tools] .sh-controls button{
+  display:grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0;
+  border:1px solid #779578;border-radius:10px;background:#e8f1df;color:#234832;
+  box-shadow:0 2px 0 #b3c7a8;cursor:pointer
+}
+body[data-yh-site-tools] .sh-controls button[aria-disabled=true]{box-shadow:none;background:#f4f6ed;border-color:#c8d5c2;color:#547054;cursor:default}
+body[data-yh-site-tools] .sh-controls button[aria-disabled=false]:hover{background:#d9eccf}
+body[data-yh-site-tools] .sh-controls button:focus-visible{outline:2px solid #226046;outline-offset:2px}
+
+/* Every main tool card has the same width and height, including multi-line titles. */
+body[data-yh-site-tools=directory].yh-brand .yh-studios
+:is([data-shelf-list=category]>.ys-card,[data-shelf-list=showcase]>.fp-feature-item,[data-shelf-list=showcase]>.ft-engine-card){
+  block-size:var(--sh-card);margin:0;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios .ys-group[data-shelf-category]
+:is(.ys-card-main,.ys-card:has(.ft-pin) .ys-card-main){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:36px minmax(0,1fr);
+  width:100%;height:100%;min-height:0;padding:12px 13px;gap:9px;align-items:start;
+  border-radius:inherit;text-align:start;position:relative
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios
+:is([data-shelf-list=category] .ys-icon,[data-shelf-list=showcase] .ga-symbol){
+  width:36px;height:36px;margin:0;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=category] .ys-arrow{
+  position:absolute;top:12px;inset-inline-end:14px;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=category] .st-family{
+  position:absolute;top:12px;inset-inline-start:60px;inset-inline-end:54px;
+  height:36px;display:flex;align-items:center;padding:0;line-height:1.25;overflow-wrap:anywhere
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios .ys-group[data-shelf-category] .ys-card-copy h3,
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] :is(.ga-feature-card,.ft-engine-card) strong{
+  display:block;min-height:2.44em;margin:0 0 4px;padding:0;color:#203c2d;
+  font-size:1rem;line-height:1.22;font-weight:760;letter-spacing:-.022em;overflow-wrap:anywhere
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=category] .ys-card-copy p,
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] :is(.ga-feature-card small,.ft-engine-card>span){
+  display:block;margin:0;color:#405b48;font-size:.86rem;line-height:1.42;overflow-wrap:anywhere
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] :is(.ga-feature-card,.ft-engine-card){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:36px 1fr;align-items:start;
+  padding:12px 13px;gap:9px;height:100%;width:100%;min-height:0;box-sizing:border-box;grid-column:auto;position:relative
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] .ft-engine-card{
+  height:var(--sh-card);grid-template-rows:36px minmax(2.44em,auto) 1fr;row-gap:6px
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] .ft-engine-card>small{
+  align-self:center;padding-inline-end:22px;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] .ft-engine-card>b{
+  position:absolute;inset-inline-end:13px;top:11px;font-size:0;
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=showcase] .ft-engine-card>b::after{content:"↗";font-size:1rem}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=new] a{
+  min-height:0;height:var(--sh-recent);padding:11px 12px
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=new] strong{
+  min-height:2.44em;font-size:.95rem;line-height:1.22;overflow-wrap:anywhere
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-list=shortcut] :is(a,.ft-shortcut){
+  box-sizing:border-box;width:100%;height:var(--sh-short);min-height:0;align-items:center;margin:0;line-height:1.25
+}
+body[data-yh-site-tools=directory].yh-brand .yh-studios .ft-results-list{grid-auto-rows:1fr;align-items:stretch}
+body[data-yh-site-tools=directory].yh-brand .yh-studios .ft-result{min-height:61px;height:100%;box-sizing:border-box}
+
+/* Related actions stay in a compact, equal-height grid; none are hidden to fit. */
+body[data-yh-site-tools]:not([data-yh-site-tools=directory]) main :is(.st-related-grid,[data-st-existing-related]){
+  grid-auto-rows:1fr;align-items:stretch;
+}
+body[data-yh-site-tools]:not([data-yh-site-tools=directory]) main :is(.st-related-grid,[data-st-existing-related]) a{
+  width:100%;height:100%;min-height:3.5rem;box-sizing:border-box;
+}
+@media(max-width:900px){
+  body[data-yh-site-tools=directory].yh-brand .yh-studios{
+    --sh-column:calc((100% - var(--sh-gap)) / 2);
+    --sh-short-column:calc((100% - 2 * var(--sh-gap)) / 3);
+  }
+}
+@media(max-width:570px){
+  body[data-yh-site-tools=directory].yh-brand .yh-studios{
+    --sh-gap:10px;
+    --sh-column:calc(100% - 34px);
+    --sh-short-column:calc(100% - 62px);
+  }
+  body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-head]>div:first-child{flex-basis:100%}
+  body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-head] :is(.ys-count,.ft-engine-badge){margin-inline-end:auto}
+  body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-simple] h2{grid-column:1/-1}
+  body[data-yh-site-tools=directory].yh-brand .yh-studios [data-shelf-simple] .sh-controls{grid-column:1/-1}
+}
