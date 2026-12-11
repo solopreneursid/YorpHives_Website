@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "sourceSha": "51fc6d830c92fa3e48fa3c8942a1b912b18c81ef",
-  "assetFingerprint": "38179937b6a34ab8c60ec00b6729a994c14b23e0eb108cb19d0a97f9ba4611d6",
-  "originHomepage": "78cf8766f2995dc309fd2ef84c87f409d09e54e3c85348eb9ea789983c6a3aa0",
-  "transformedHomepage": "0a4db3fcaf3b46805da53dab778af7b5779faa0305d5a0ed385455f73794c3f8",
+  "assetFingerprint": "c8345387806142a1854bc5fff4858b9eeccb812303a5896cc18d1664e0e073df",
+  "originHomepage": "7396a528b1c140f60a1ab1c8e6caab15321108a842978f65e25d0064a9a4587e",
+  "transformedHomepage": "2a49708ffce622c32e961b68da6aaaa3e1a1733a3df1152a34f002c9f3d033d3",
   "evidenceRun": 48050959835,
   "exactOrigin": true,
   "exactArtifact": true,
@@ -14,5 +14,6 @@
   "toolsDesignPolishRevision": "eb6208b40a56a0ae947dedd1b90b427a458d7ba4",
   "toolsStableLayoutRevision": "f5d4df11df4a21da811fd37993da4bb9d68e3d17",
   "toolsUniformShelvesRevision": "dd7f7d0f05e21c3c803adf5e2eafce8fe03af066",
-  "homeLiveShowcaseRevision": "45d24dfb387be87e99a18f282f13aa1e863775a8"
+  "homeLiveShowcaseRevision": "45d24dfb387be87e99a18f282f13aa1e863775a8",
+  "homeClassicShowcaseRevision": "0488e72521c64d097303572519fc8cbbc67f0f38"
 }
