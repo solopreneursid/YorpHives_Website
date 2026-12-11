@@ -1,0 +1,101 @@
+name: Free Tools public cutover qualification (no deployment)
+on:
+  push:
+    branches: [candidate/free-tools-public-cutover-20261210]
+    paths:
+      - '.github/workflows/free-tools-public-cutover-checks.yml'
+      - 'independent-tools/launch/public-cutover/**'
+permissions:
+  contents: read
+concurrency:
+  group: free-tools-public-cutover-candidate-checks
+  cancel-in-progress: true
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 08c982fc025e3836992b9c2b7cde63b3db16927f
+          path: legacy-source
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Rebuild and verify the immutable cutover candidate
+        run: |
+          bash independent-tools/launch/public-cutover/qualification.sh "$GITHUB_WORKSPACE/legacy-source" "$RUNNER_TEMP/cutover"
+          tar -czf "$RUNNER_TEMP/qualified-candidate.tar.gz" -C "$RUNNER_TEMP/cutover" dist candidate-manifest.json live-baseline.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: exact-cutover-candidate-read-only
+          path: ${{ runner.temp }}/qualified-candidate.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+  browser:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {profile: chromium-desktop, engine: chromium}
+          - {profile: chromium-android, engine: chromium}
+          - {profile: firefox-desktop, engine: firefox}
+          - {profile: webkit-desktop, engine: webkit}
+          - {profile: webkit-iphone, engine: webkit}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 08c982fc025e3836992b9c2b7cde63b3db16927f
+          path: legacy-source
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: exact-cutover-candidate-read-only
+          path: ${{ runner.temp }}/qualified
+      - name: Run browser and route checks on the qualified candidate
+        env:
+          PROFILE: ${{ matrix.profile }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/qualified"
+          tar --no-same-owner --no-same-permissions -xzf "$input/qualified-candidate.tar.gz" -C "$input"
+          node legacy-source/scripts/release-verify-local.mjs "$input/dist" 51fc6d830c92fa3e48fa3c8942a1b912b18c81ef 813b16c35a800fb2565e0d3f733eb9221d9946d729ce616fa1a4d2c40431bfd8 production
+          npm install --prefix "$RUNNER_TEMP/qa" --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1 miniflare@5.20261208.1 esbuild@0.25.12
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          if ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          node independent-tools/launch/namespace/worker-local.cjs "$GITHUB_WORKSPACE/legacy-source" "$input/dist" >"$RUNNER_TEMP/worker.log" 2>&1 &
+          sim=$!
+          trap 'kill "$sim" 2>/dev/null || true; cat "$RUNNER_TEMP/worker.log"' EXIT
+          for attempt in {1..35}; do curl -fsS http://127.0.0.1:8769/tools/ >/dev/null 2>&1 && break; sleep 1; done
+          node independent-tools/launch/public-cutover/verify-http.mjs http://127.0.0.1:8769 "$input/candidate-manifest.json" "$input/live-baseline.json"
+          node independent-tools/launch/public-cutover/browser-check.cjs "$PROFILE" "$input/candidate-manifest.json" "$RUNNER_TEMP/browser-report.json"
+          if [[ "$PROFILE" == 'chromium-desktop' ]]; then
+            REVIEW_URL=http://127.0.0.1:8769/tools/workbench/ node independent-tools/review/commercial/suite-browser.test.cjs
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: cutover-evidence-${{ matrix.profile }}
+          path: |
+            ${{ runner.temp }}/browser-report.json
+            ${{ runner.temp }}/worker.log
+          retention-days: 7
+          if-no-files-found: warn
