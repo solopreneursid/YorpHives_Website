@@ -1,12 +1,13 @@
 {
   "schema": 1,
   "sourceSha": "51fc6d830c92fa3e48fa3c8942a1b912b18c81ef",
-  "assetFingerprint": "813b16c35a800fb2565e0d3f733eb9221d9946d729ce616fa1a4d2c40431bfd8",
-  "originHomepage": "58c4161e1bddc8c706b005a1c7fee77670c40882d3ccc2687d46f5b8ea2760fc",
-  "transformedHomepage": "db438f1e81e488974e04fd48135ed54a81547d0fbcc85174d2f9d651b5d98af3",
+  "assetFingerprint": "e42bef232e749a735b573ba54ee8d1171b5ab90398e7668cf6a19b659628fc32",
+  "originHomepage": "23ace1b827946436b65de69832ecf6d34be9e59312ec69d39b10c53233a07860",
+  "transformedHomepage": "0bc0ea705910882d8a452d7e0ddd8fddb3d4d378781aa1428a5d834a0a6c285e",
   "evidenceRun": 48050959835,
   "exactOrigin": true,
   "exactArtifact": true,
   "exactTransformed": true,
-  "releaseQualificationRun": 48697172569
+  "releaseQualificationRun": 48697172569,
+  "homepageNavigationRevision": "2fa9860ab55e449059cb4d2065aef22806f0f4e5"
 }
