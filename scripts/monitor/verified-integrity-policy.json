@@ -1,11 +1,12 @@
 {
   "schema": 1,
-  "sourceSha": "08c982fc025e3836992b9c2b7cde63b3db16927f",
-  "assetFingerprint": "c50f9a82fbff79d8130238af50594ff7ae738d6d16dc367b68616aed5977431b",
+  "sourceSha": "51fc6d830c92fa3e48fa3c8942a1b912b18c81ef",
+  "assetFingerprint": "813b16c35a800fb2565e0d3f733eb9221d9946d729ce616fa1a4d2c40431bfd8",
   "originHomepage": "58c4161e1bddc8c706b005a1c7fee77670c40882d3ccc2687d46f5b8ea2760fc",
   "transformedHomepage": "db438f1e81e488974e04fd48135ed54a81547d0fbcc85174d2f9d651b5d98af3",
   "evidenceRun": 48050959835,
   "exactOrigin": true,
   "exactArtifact": true,
-  "exactTransformed": true
+  "exactTransformed": true,
+  "releaseQualificationRun": 48697172569
 }
