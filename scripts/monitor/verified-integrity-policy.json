@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "sourceSha": "51fc6d830c92fa3e48fa3c8942a1b912b18c81ef",
-  "assetFingerprint": "4855a9a71361ba49ccb3d23b8ba6f9fd7e633a8499f3bd521449b46d569d2d91",
+  "assetFingerprint": "768314f742c930172c62a29e07f8cb429f66ae769555e075eb4511a8d1301aeb",
   "originHomepage": "23ace1b827946436b65de69832ecf6d34be9e59312ec69d39b10c53233a07860",
   "transformedHomepage": "0bc0ea705910882d8a452d7e0ddd8fddb3d4d378781aa1428a5d834a0a6c285e",
   "evidenceRun": 48050959835,
@@ -10,5 +10,6 @@
   "exactTransformed": true,
   "releaseQualificationRun": 48697172569,
   "homepageNavigationRevision": "2fa9860ab55e449059cb4d2065aef22806f0f4e5",
-  "toolsSiteAlignmentRevision": "c13ab940975e168c3c8d18d5b42a40ab39daa54f"
+  "toolsSiteAlignmentRevision": "c13ab940975e168c3c8d18d5b42a40ab39daa54f",
+  "toolsDesignPolishRevision": "eb6208b40a56a0ae947dedd1b90b427a458d7ba4"
 }
