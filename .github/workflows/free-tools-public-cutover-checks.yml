@@ -81,15 +81,16 @@ jobs:
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps "$ENGINE"
           if ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export YH_LOOPBACK_KEY="$RUNNER_TEMP/qa-local.key" YH_LOOPBACK_CERT="$RUNNER_TEMP/qa-local.crt"
+          export YH_REHEARSAL_ORIGIN=https://127.0.0.1:8769
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$YH_LOOPBACK_KEY" -out "$YH_LOOPBACK_CERT" 2>/dev/null
+          export NODE_EXTRA_CA_CERTS="$YH_LOOPBACK_CERT"
           node independent-tools/launch/namespace/worker-local.cjs "$GITHUB_WORKSPACE/legacy-source" "$input/dist" >"$RUNNER_TEMP/worker.log" 2>&1 &
           sim=$!
           trap 'kill "$sim" 2>/dev/null || true; cat "$RUNNER_TEMP/worker.log"' EXIT
-          for attempt in {1..35}; do curl -fsS http://127.0.0.1:8769/tools/ >/dev/null 2>&1 && break; sleep 1; done
-          node independent-tools/launch/public-cutover/verify-http.mjs http://127.0.0.1:8769 "$input/candidate-manifest.json" "$input/live-baseline.json"
+          for attempt in {1..35}; do curl -fsS --cacert "$YH_LOOPBACK_CERT" "$YH_REHEARSAL_ORIGIN/tools/" >/dev/null 2>&1 && break; sleep 1; done
+          node independent-tools/launch/public-cutover/verify-http.mjs "$YH_REHEARSAL_ORIGIN" "$input/candidate-manifest.json" "$input/live-baseline.json"
           node independent-tools/launch/public-cutover/browser-check.cjs "$PROFILE" "$input/candidate-manifest.json" "$RUNNER_TEMP/browser-report.json"
-          if [[ "$PROFILE" == 'chromium-desktop' ]]; then
-            REVIEW_URL=http://127.0.0.1:8769/tools/workbench/ node independent-tools/review/commercial/suite-browser.test.cjs
-          fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

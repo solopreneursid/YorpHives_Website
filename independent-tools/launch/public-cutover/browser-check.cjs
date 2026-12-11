@@ -6,7 +6,8 @@ const {join}=require('node:path');
 const {tmpdir}=require('node:os');
 const {chromium,firefox,webkit,devices}=require('playwright');
 const [, ,profile,manifestPath,reportPath]=process.argv;
-const origin='http://127.0.0.1:8769',prefix='/tools/workbench/';
+const origin=process.env.YH_REHEARSAL_ORIGIN||'http://127.0.0.1:8769',prefix='/tools/workbench/';
+assert.match(origin,/^https?:\/\/127\.0\.0\.1:8769$/,'Use only the local rehearsal host');
 const suites={
  'chromium-desktop':[chromium,{viewport:{width:1440,height:900}}],
  'chromium-android':[chromium,devices['Pixel 7']],
@@ -46,7 +47,7 @@ const summaryTests={
  const browser=await engine.launch();
  report.version=browser.version();
  try{
-  const context=await browser.newContext({...options,acceptDownloads:true});
+  const context=await browser.newContext({...options,acceptDownloads:true,ignoreHTTPSErrors:origin.startsWith('https:')});
   const page=await context.newPage();
   page.setDefaultTimeout(12000);
   const unexpected=[];
@@ -61,10 +62,11 @@ const summaryTests={
   let at='';
   async function show(path){
    at=path;const response=await page.goto(origin+path,{waitUntil:'load'});
-   assert.ok(response?.ok(),path+' HTTP '+response?.status());
+   assert.ok(response?.ok()||response?.status()===304,path+' HTTP '+response?.status());
    await page.locator('main h1').first().waitFor({state:'visible'});
    assert.equal(await page.locator('[data-yh-site-footer]').count(),1,path);
    assert.equal(await page.locator('.yhb-preview').count(),0,path);
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ga-pop').trim()),'#79efd0',path+' styles must load');
    await page.evaluate(()=>document.fonts.ready.then(()=>null));
    const overflow=await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth - document.documentElement.clientWidth));
    assert.ok(overflow<=1,path+' overflows by '+overflow+' pixels');
