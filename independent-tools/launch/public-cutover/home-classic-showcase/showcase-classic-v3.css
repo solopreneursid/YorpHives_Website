@@ -1,0 +1,6 @@
+/* Keep the original grid and faces. The site-wide reduced-motion rule
+   flattens card faces, so only the current face may paint in that mode. */
+@media(prefers-reduced-motion:reduce){
+ #home #live-showcase .showcase-flipper{transform:none!important}
+ #home #live-showcase .showcase-face[inert]{visibility:hidden}
+}
