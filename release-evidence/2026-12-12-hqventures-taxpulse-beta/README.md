@@ -1,0 +1,5 @@
+# TaxPulse Global public beta listing
+
+On December 12, 2026 the founder asked to make the example-only beta public and replace the existing TaxPulse card under HQventures. The card now points to https://taxpulse-global-beta.exuberantbluebird1.chatgpt.site/ and states that the beta uses fictional files. The private pilot, legacy product domain, origin site release, GlobalGOV card and advertising paths are unchanged.
+
+Only the TaxPulse card literal in the existing homepage wrapper changed. The homepage Worker wrapper is not the origin site deploy. The new wrapper version is `fb6973f8-8f03-4dfc-b6ac-50ce296712cb` (deployment `ad870dcd-4c59-4c3e-80b0-b5388cb60ad1`). The retained previous wrapper version is `7015acbd-0435-4f72-9ec1-0f36cbed969a`. The exact expected HTML is the independently pinned previous homepage with that one card replaced. Its SHA-256 is `dc0b17643657cbedd3dfbad2967b7e141899d6d7a5ccb84434771c950aa9c0db`; verification still requires the same origin manifest and tool asset hashes.
